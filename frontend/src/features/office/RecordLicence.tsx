@@ -3,6 +3,7 @@ import { ErrorMessage } from '@/shared/ui/feedback'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
+import { useId } from 'react'
 import { z } from 'zod'
 import type { LicenceDates } from '@/features/learner/licenceDates'
 import { api, unwrap } from '@/shared/api/client'
@@ -19,6 +20,7 @@ type DatesForm = z.infer<typeof schema>
 
 export function RecordLicence({ learnerId, dates }: { learnerId: string; dates: LicenceDates }) {
   const queryClient = useQueryClient()
+  const formId = useId()
   const { register, handleSubmit, formState: { errors } } = useForm<DatesForm>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -54,20 +56,20 @@ export function RecordLicence({ learnerId, dates }: { learnerId: string; dates: 
       </p>
       <form noValidate className="mt-4 grid gap-4" onSubmit={handleSubmit((values) => save.mutate(values))}>
         <div className="grid gap-2">
-          <Label htmlFor="number">Licence number</Label>
-          <Input id="number" className="h-11" aria-invalid={Boolean(errors.number)} aria-describedby="number-error" {...register('number')} />
-          <p id="number-error" className="text-sm text-destructive empty:hidden">{errors.number?.message}</p>
+          <Label htmlFor={`${formId}-number`}>Licence number</Label>
+          <Input id={`${formId}-number`} className="h-11" aria-invalid={Boolean(errors.number)} aria-describedby={`${formId}-number-error`} {...register('number')} />
+          <p id={`${formId}-number-error`} className="text-sm text-destructive empty:hidden">{errors.number?.message}</p>
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="issued_on">Issue date</Label>
-          <Input id="issued_on" type="date" className="h-11" aria-invalid={Boolean(errors.issued_on)} aria-describedby="issue-error" {...register('issued_on')} />
-          <p id="issue-error" className="text-sm text-destructive empty:hidden">{errors.issued_on?.message}</p>
+          <Label htmlFor={`${formId}-issue`}>Issue date</Label>
+          <Input id={`${formId}-issue`} type="date" className="h-11" aria-invalid={Boolean(errors.issued_on)} aria-describedby={`${formId}-issue-error`} {...register('issued_on')} />
+          <p id={`${formId}-issue-error`} className="text-sm text-destructive empty:hidden">{errors.issued_on?.message}</p>
         </div>
         {!dates.has_licence_track && (
           <div className="grid gap-2">
-            <Label htmlFor="expires_on">Expiry date</Label>
-            <Input id="expires_on" type="date" className="h-11" aria-invalid={Boolean(errors.expires_on)} aria-describedby="expiry-error" {...register('expires_on')} />
-            <p id="expiry-error" className="text-sm text-destructive empty:hidden">{errors.expires_on?.message}</p>
+            <Label htmlFor={`${formId}-expiry`}>Expiry date</Label>
+            <Input id={`${formId}-expiry`} type="date" className="h-11" aria-invalid={Boolean(errors.expires_on)} aria-describedby={`${formId}-expiry-error`} {...register('expires_on')} />
+            <p id={`${formId}-expiry-error`} className="text-sm text-destructive empty:hidden">{errors.expires_on?.message}</p>
           </div>
         )}
         {save.isError && <ErrorMessage className="text-sm text-destructive">{save.error.message}</ErrorMessage>}

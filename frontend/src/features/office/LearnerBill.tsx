@@ -47,18 +47,20 @@ function AmountEntry({ kind, save, busy }: { kind: 'payment' | 'charge'; save: (
       <fieldset disabled={busy} className="grid gap-2">
         <legend className="mb-2 font-semibold">{kind === 'payment' ? 'Record payment' : 'Add a charge'}</legend>
         {kind === 'payment' ? (
-          <Label className="grid gap-1">Payment method
-            <NativeSelect name="method">
+          <div className="grid gap-1">
+            <Label htmlFor={`${id}-method`}>Payment method</Label>
+            <NativeSelect id={`${id}-method`} name="method">
               <option value="cash">Cash</option><option value="card">Card</option><option value="upi">UPI</option>
             </NativeSelect>
-          </Label>
+          </div>
         ) : (
           <>
-            <Label className="grid gap-1">Charge type
-              <NativeSelect name="kind">
+            <div className="grid gap-1">
+              <Label htmlFor={`${id}-kind`}>Charge type</Label>
+              <NativeSelect id={`${id}-kind`} name="kind">
                 <option value="government_fee">Government fee</option><option value="licence_service">Licence service</option>
               </NativeSelect>
-            </Label>
+            </div>
             <Label className="grid gap-1">Description<Input name="description" required maxLength={120} className="h-11" /></Label>
           </>
         )}

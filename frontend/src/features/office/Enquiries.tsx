@@ -141,9 +141,9 @@ export function EnquiryDetail() {
           <p>Source: {person.data.source || 'Not provided'} · Vehicle: {person.data.wants || 'Not provided'}</p>
           <p>Licence status (self-reported): {licenceLabels[person.data.self_reported_licence_status]}</p>
           <p>Pick-up: {person.data.pickup_address || 'Not provided'}</p>
-          {person.data.is_enquiry && <Enrol key={id} person={person.data} />}
+          {person.data.is_enquiry && <Enrol key={`enrol-${id}`} person={person.data} />}
           {(person.data.is_enquiry || person.data.trial_lesson) && (
-            <EnquiryTrial key={id} person={person.data} refreshTrial={refreshTrial} />
+            <EnquiryTrial key={`trial-${id}`} person={person.data} refreshTrial={refreshTrial} />
           )}
           <h2 className="text-lg font-semibold">Follow-ups</h2>
           {person.data.follow_ups.length === 0 && <p>No follow-ups recorded.</p>}

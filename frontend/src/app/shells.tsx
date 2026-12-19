@@ -94,7 +94,7 @@ export function DesktopShell({ nav, children }: ShellProps) {
         <Account />
         </div>
       </header>
-      <main className="mx-auto max-w-[1800px] px-4 py-6 wrap-anywhere lg:px-8 print:p-0">
+      <main className="mx-auto max-w-[1800px] px-4 py-6 wrap-anywhere [--content-scroll-offset:10.75rem] sm:[--content-scroll-offset:8rem] lg:px-8 xl:[--content-scroll-offset:5rem] print:p-0">
         {children}
       </main>
     </div>

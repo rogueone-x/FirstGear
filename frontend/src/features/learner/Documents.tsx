@@ -78,13 +78,17 @@ export function Documents({ id, office = false }: { id: string; office?: boolean
     {(Object.keys(labels) as Kind[]).map(kind => {
       const doc = documents.find(d => d.kind === kind)
       const signed = kind === 'signature' && signed_at
+      const upload = change.variables
+      const changingThisDocument = upload && ('kind' in upload ? upload.kind === kind : upload.check === doc?.id)
+      const openingThisDocument = open.variables === kind
       return <div key={kind} className="grid min-w-0 gap-2 border-t pt-4">
         <b>{labels[kind]}</b>
         {doc || signed ? <>
           <span className="text-muted-foreground">{signed ? 'Signed' : doc?.checked_at
             ? `Checked by ${doc.checked_by} · ${new Date(doc.checked_at).toLocaleString()}` : 'Waiting for Office'}</span>
-          <Button className="h-11" variant="outline" onClick={() => open.mutate(kind)}>Open {labels[kind]}</Button>
-          {open.variables === kind && open.data && <Preview file={open.data} />}
+          <Button className="h-11" variant="outline" disabled={open.isPending && openingThisDocument}
+            onClick={() => open.mutate(kind)}>Open {labels[kind]}</Button>
+          {openingThisDocument && open.data && <Preview file={open.data} />}
           {office && doc && !doc.checked_at && <Button className="h-11" onClick={() => change.mutate({ check: doc.id })}>Mark checked</Button>}
         </> : <>
           <Badge variant="outline">Missing</Badge>
@@ -96,9 +100,11 @@ export function Documents({ id, office = false }: { id: string; office?: boolean
                 event.target.value = ''
               }} />}
         </>}
+        {changingThisDocument && change.isPending && <p role="status">Saving {labels[kind]}…</p>}
+        {changingThisDocument && change.error && <ErrorMessage>{change.error.message}</ErrorMessage>}
+        {openingThisDocument && open.error && <ErrorMessage>{open.error.message}</ErrorMessage>}
       </div>
     })}
-    {(change.error || open.error) && <ErrorMessage>{(change.error || open.error)?.message}</ErrorMessage>}
   </fieldset></Card></StepTarget>
 }
 

@@ -7,7 +7,7 @@ import { Label } from '@/shared/ui/label'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { Input } from '@/shared/ui/input'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
@@ -38,6 +38,7 @@ const paiseFromRupees = (value: string) => {
 function FineReview({ fine, vehicle, onSaved }: {
   fine: Fine, vehicle: Vehicle, onSaved: () => Promise<void>
 }) {
+  const formId = useId()
   const [mode, setMode] = useState<'lesson' | 'note'>(fine.suggested_lesson ? 'lesson' : 'note')
   const [lessonId, setLessonId] = useState(fine.suggested_lesson?.id ?? '')
   const [note, setNote] = useState('')
@@ -70,21 +71,23 @@ function FineReview({ fine, vehicle, onSaved }: {
         {fine.suggested_lesson.pickup_starts_at
           ? ` (pick-up from ${time(fine.suggested_lesson.pickup_starts_at)})` : ''}.</>
       : 'No lesson matches this vehicle and time.'}</p>
-    <Label>Who had the vehicle?
-      <NativeSelect value={mode} onChange={(event) => setMode(event.target.value as 'lesson' | 'note')}>
+    <div className="grid gap-2">
+      <Label htmlFor={`${formId}-mode`}>Who had the vehicle?</Label>
+      <NativeSelect id={`${formId}-mode`} value={mode} onChange={(event) => setMode(event.target.value as 'lesson' | 'note')}>
         <option value="lesson">A lesson (confirm or correct)</option>
         <option value="note">Someone else (enter a note)</option>
       </NativeSelect>
-    </Label>
+    </div>
     {mode === 'lesson'
-      ? <Label>Lesson
-        <NativeSelect required value={lessonId} onChange={(event) => setLessonId(event.target.value)}>
+      ? <div className="grid gap-2">
+        <Label htmlFor={`${formId}-lesson`}>Lesson</Label>
+        <NativeSelect id={`${formId}-lesson`} required value={lessonId} onChange={(event) => setLessonId(event.target.value)}>
           <option value="">Choose a lesson</option>
           {choices.map((lesson) => <option key={lesson.id} value={lesson.id}>
             {time(lesson.starts_at)} · {lesson.learner.name} with {lesson.instructor.name}
           </option>)}
         </NativeSelect>
-      </Label>
+      </div>
       : <Label>Who had the vehicle?
         <Input required value={note} onChange={(event) => setNote(event.target.value)} />
       </Label>}
@@ -125,6 +128,7 @@ export function Vehicles() {
 }
 
 export function VehiclePage() {
+  const expenseTypeId = useId()
   const { vehicleId } = useParams()
   const token = useToken()
   const queryClient = useQueryClient()
@@ -273,12 +277,13 @@ export function VehiclePage() {
       <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
         <h2 className="text-xl font-semibold">Expenses</h2>
         <form onSubmit={(event) => { void addExpense(event) }} className="mt-4 grid gap-3 sm:grid-cols-4">
-          <Label>Type
-            <NativeSelect
+          <div className="grid gap-2">
+            <Label htmlFor={expenseTypeId}>Type</Label>
+            <NativeSelect id={expenseTypeId}
               value={expenseKind} onChange={(event) => setExpenseKind(event.target.value as ExpenseKind)}>
               {expenseKinds.map((kind) => <option key={kind} value={kind}>{label(kind)}</option>)}
             </NativeSelect>
-          </Label>
+          </div>
           <Label>Amount (₹)
             <Input
               type="text" inputMode="decimal" required value={amount}

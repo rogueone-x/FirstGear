@@ -7,7 +7,7 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { Input } from '@/shared/ui/input'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { HoursSummary } from '@/features/instructor/Hours'
 import { api, ApiError, unwrap } from '@/shared/api/client'
@@ -56,6 +56,7 @@ function Editor({ instructor, onSaved }: {
   const [affected, setAffected] = useState<Instructor['affected_lessons']>([])
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const shiftId = useId()
 
   /** Leave that affects today's lessons opens their Recovery Plan. */
   async function saveLeave(save: () => Promise<LeaveRecorded>) {
@@ -133,11 +134,14 @@ function Editor({ instructor, onSaved }: {
           <legend className="font-semibold">Weekly shifts and breaks (local time)</legend>
           {shifts.map((shift, index) => (
             <div key={index} className="flex flex-wrap items-end gap-2 rounded-md border p-3">
-              <Label>Day<NativeSelect value={shift.weekday} onChange={(event) =>
-                setShifts(shifts.map((item, i) => i === index
-                  ? { ...item, weekday: Number(event.target.value) } : item))}>
-                {days.map((day, i) => <option key={day} value={i}>{day}</option>)}
-              </NativeSelect></Label>
+              <div className="grid gap-2">
+                <Label htmlFor={`${shiftId}-${index}`}>Day</Label>
+                <NativeSelect id={`${shiftId}-${index}`} value={shift.weekday}
+                  onChange={(event) => setShifts(shifts.map((item, i) => i === index
+                    ? { ...item, weekday: Number(event.target.value) } : item))}>
+                  {days.map((day, i) => <option key={day} value={i}>{day}</option>)}
+                </NativeSelect>
+              </div>
               {(['start_time', 'end_time', 'break_start', 'break_end'] as const).map((field) =>
                 <Label key={field}>{field.replace('_', ' ')}<Input
                   type="time" required={field === 'start_time' || field === 'end_time'}

@@ -5,7 +5,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Controller, useFieldArray, useForm } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
 import { profileKey, useLearnerProfile } from '@/features/learner/learnerProfile'
 import { lessonTime } from '@/features/learner/lessonTime'
@@ -37,6 +37,7 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
     resetOptions: { keepDirtyValues: true },
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'availability' })
+  const hasPickup = Boolean(useWatch({ control, name: 'pickup_address' })?.trim())
 
   const save = useMutation({
     mutationFn: (values: Values) => unwrap(api.PUT('/api/learners/{learner_id}/profile', {
@@ -64,8 +65,10 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
           </Label>
           <Label className="gap-2">
             Pick-up area (optional)
-            <Input className="h-11" maxLength={100} {...register('pickup_area')} />
-            <span className="font-normal text-muted-foreground">Helps us suggest instructors who are nearby.</span>
+            <Input className="h-11 read-only:bg-muted" maxLength={100} readOnly={!hasPickup} {...register('pickup_area')} />
+            <span className="font-normal text-muted-foreground">
+              {hasPickup ? 'Helps us suggest instructors who are nearby.' : 'Add a pick-up address to set an area.'}
+            </span>
           </Label>
           <Label className="flex min-h-11 items-center gap-2 text-sm font-medium">
             <Controller control={control} name="woman_instructor_must" render={({ field }) => (
@@ -81,18 +84,20 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
           {fields.map((field, index) => (
             <fieldset key={field.id} className="grid min-w-0 gap-2 rounded-lg bg-muted/50 p-4">
               <legend className="px-1 text-sm font-medium">Weekly time {index + 1}</legend>
-              <Label className="gap-2">Choice
-                <NativeSelect {...register(`availability.${index}.kind`)}>
+              <div className="grid gap-2">
+                <Label htmlFor={`${field.id}-kind`}>Choice</Label>
+                <NativeSelect id={`${field.id}-kind`} {...register(`availability.${index}.kind`)}>
                   <option value="cant">Can’t do (required)</option>
                   <option value="prefer">Prefer (when possible)</option>
                 </NativeSelect>
-              </Label>
-              <Label className="gap-2">Day
-                <NativeSelect
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor={`${field.id}-day`}>Day</Label>
+                <NativeSelect id={`${field.id}-day`}
                   {...register(`availability.${index}.weekday`, { valueAsNumber: true })}>
                   {weekdays.map((day, value) => <option key={day} value={value}>{day}</option>)}
                 </NativeSelect>
-              </Label>
+              </div>
               <div className="grid min-w-0 gap-2 sm:grid-cols-2">
                 <Label className="grid min-w-0 gap-1 text-sm">Start time
                   <Input type="time" step={1} required className="h-11 min-w-0" {...register(`availability.${index}.from_time`)} />

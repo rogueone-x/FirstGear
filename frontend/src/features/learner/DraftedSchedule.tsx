@@ -1,7 +1,8 @@
 import { Card } from '@/shared/ui/card'
 import { ErrorMessage } from '@/shared/ui/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { ArrowDown } from 'lucide-react'
 import type { useDraft } from '@/features/learner/courseDraft'
 import { LessonCard } from '@/features/learner/LessonCard'
 import { MoveLesson } from '@/features/learner/MoveLesson'
@@ -14,6 +15,7 @@ const expiryFormat = new Intl.DateTimeFormat('en-IN', {
 
 export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft: ReturnType<typeof useDraft> }) {
   const client = useQueryClient()
+  const confirmationId = useId()
   const [editing, setEditing] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
 
@@ -51,6 +53,7 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
   const { id, status, expires_at: expiresAt, lessons, still_to_schedule: remaining } = draft.data
   const isEditing = lessons.some((lesson) => lesson.id === editing && lesson.can_move)
   if (status === 'none' || (status === 'accepted' && !remaining && !notice)) return null
+  const canAccept = status === 'ready' && id && lessons.length > 0
 
   return (
     <Card asChild className="grid gap-3 p-4 sm:p-5"><section id="draft-schedule" aria-labelledby="draft-title">
@@ -62,6 +65,11 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
         <p>Accept before <time dateTime={expiresAt}>{expiryFormat.format(new Date(expiresAt))} IST</time>.</p>
       )}
       {!!remaining && <p>{remaining} {remaining === 1 ? 'lesson is' : 'lessons are'} still unscheduled.</p>}
+      {canAccept && lessons.length > 4 && (
+        <Button asChild variant="outline" className="justify-self-start">
+          <a href={`#${confirmationId}`}><ArrowDown />Go to schedule confirmation</a>
+        </Button>
+      )}
       {lessons.map((lesson) => (
         <div key={lesson.id} id={status === 'ready' ? `lesson-${lesson.id}` : undefined} tabIndex={-1} className="grid gap-2">
           <LessonCard lesson={lesson} />
@@ -80,8 +88,9 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
           )}
         </div>
       ))}
-      {id && lessons.length > 0 && (
-        <Button className="h-11" disabled={accept.isPending || isEditing} onClick={() => accept.mutate(id)}>
+      {canAccept && (
+        <Button id={confirmationId} className="h-11 scroll-mt-(--content-scroll-offset)"
+          disabled={accept.isPending || isEditing} onClick={() => accept.mutate(id)}>
           {accept.isPending ? 'Confirming…' : `Accept all ${lessons.length}`}
         </Button>
       )}
