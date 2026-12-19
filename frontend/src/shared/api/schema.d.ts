@@ -148,6 +148,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fines_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fines/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fines_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instructors": {
         parameters: {
             query?: never;
@@ -859,6 +891,41 @@ export interface components {
          * @enum {string}
          */
         ExpiryWarningEnum: "expiring" | "expired";
+        Fine: {
+            id: string;
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            happened_at: string;
+            amount_paise: number;
+            reason: string;
+            suggested_lesson: components["schemas"]["FineLesson"] | null;
+            lesson: components["schemas"]["FineLesson"] | null;
+            responsible_note: string;
+            /** Format: date-time */
+            confirmed_at: string | null;
+        };
+        FineConfirm: {
+            lesson_id?: number;
+            responsible_note?: string;
+        };
+        FineInput: {
+            vehicle_id: number;
+            /** Format: date-time */
+            happened_at: string;
+            amount_paise: number;
+            reason: string;
+        };
+        FineLesson: {
+            id: string;
+            learner: components["schemas"]["Ref"];
+            instructor: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            pickup_starts_at: string | null;
+        };
         FollowUp: {
             id: string;
             note: string;
@@ -1278,6 +1345,7 @@ export interface components {
             breakdowns: components["schemas"]["VehicleBreakdown"][];
             cost_this_month_paise: number;
             breakdown_count: number;
+            fines: components["schemas"]["Fine"][];
         };
         VehicleBreakdown: {
             id: string;
@@ -1592,6 +1660,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fines_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FineInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fine"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fines_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FineConfirm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fine"];
                 };
             };
             default: {

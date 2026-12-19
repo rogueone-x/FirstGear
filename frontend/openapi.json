@@ -416,6 +416,105 @@
                 }
             }
         },
+        "/api/fines": {
+            "post": {
+                "operationId": "fines_create",
+                "tags": [
+                    "fines"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FineInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Fine"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/fines/{id}/confirm": {
+            "post": {
+                "operationId": "fines_confirm_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "fines"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FineConfirm"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Fine"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/instructors": {
             "get": {
                 "operationId": "instructors_list",
@@ -2841,6 +2940,135 @@
                 "type": "string",
                 "description": "* `expiring` - expiring\n* `expired` - expired"
             },
+            "Fine": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "happened_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "amount_paise": {
+                        "type": "integer"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "suggested_lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FineLesson"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FineLesson"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "responsible_note": {
+                        "type": "string"
+                    },
+                    "confirmed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "confirmed_at",
+                    "happened_at",
+                    "id",
+                    "lesson",
+                    "reason",
+                    "responsible_note",
+                    "suggested_lesson",
+                    "vehicle"
+                ]
+            },
+            "FineConfirm": {
+                "type": "object",
+                "properties": {
+                    "lesson_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "responsible_note": {
+                        "type": "string"
+                    }
+                }
+            },
+            "FineInput": {
+                "type": "object",
+                "properties": {
+                    "vehicle_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "happened_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "amount_paise": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "happened_at",
+                    "reason",
+                    "vehicle_id"
+                ]
+            },
+            "FineLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "pickup_starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "learner",
+                    "pickup_starts_at",
+                    "starts_at"
+                ]
+            },
             "FollowUp": {
                 "type": "object",
                 "properties": {
@@ -4231,6 +4459,12 @@
                     },
                     "breakdown_count": {
                         "type": "integer"
+                    },
+                    "fines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Fine"
+                        }
                     }
                 },
                 "required": [
@@ -4239,6 +4473,7 @@
                     "cost_this_month_paise",
                     "due_dates",
                     "expenses",
+                    "fines",
                     "id",
                     "lessons",
                     "model",
