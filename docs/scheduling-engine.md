@@ -5,11 +5,13 @@ The heart of the product. One set of rules, used in three places: drafting a cou
 ## Interface
 
 ```ts
-findSlots(request, school, limit) -> { options: Option[], closest: NearMiss[] }
+findSlots(request, school) -> { options: Option[], closest: NearMiss[] }
 
 type Request = {
-  learner, kind, minutes, hasPickup,
-  window: { from, to },        // dates to search
+  learner,                     // with their licences, "can't" times and driving test days
+  vehicleType, licenceKind,    // licenceKind is "full" for Refresher, otherwise "learners"
+  minutes, hasPickup,
+  firstDay, lastDay,           // dates to search, both included
   near?: Time,                 // "as close as possible to this"
   replacing?: LessonId,        // ignore this lesson when checking clashes
 }
@@ -17,7 +19,7 @@ type Option   = { instructor, vehicle, start, score, reason }   // best first
 type NearMiss = { instructor, vehicle, start, breaks: Need[] }  // only when options is empty
 ```
 
-`school` is a snapshot: instructors, shifts, leave, vehicles, papers and existing lessons for the window. The caller loads it, so the engine itself does no reading or writing.
+`school` is a snapshot: instructors, shifts, leave, vehicles, papers and existing lessons for the window. The caller loads it, so the engine itself does no reading or writing. It is `find_slots` in `backend/scheduling/engine.py`. Until ticket 04 it returns only the options, earliest first, with no `near`, `score`, `reason` or `closest`.
 
 ## Steps
 
@@ -33,7 +35,7 @@ type NearMiss = { instructor, vehicle, start, breaks: Need[] }  // only when opt
 |---|---|
 | `INSTRUCTOR_FREE` | No overlap with the instructor's busy time, buffer included |
 | `VEHICLE_FREE` | No overlap with the vehicle's busy time, buffer included |
-| `LEARNER_FREE` | No overlap with the learner's other lessons |
+| `LEARNER_FREE` | No overlap with the learner's other lessons, buffer included |
 | `ONE_A_DAY` | At most one lesson or driving test a day per learner |
 | `VEHICLE_TYPE` | Scooter or car, as the course requires |
 | `VEHICLE_FIT` | In service, and papers valid on that date |

@@ -1,0 +1,43 @@
+from datetime import timedelta
+
+from drf_spectacular.utils import extend_schema_field
+from rest_framework import serializers
+
+from common.serializers import RefSerializer
+
+LONGEST_SEARCH = timedelta(days=14)  # A week either side of a day
+
+
+@extend_schema_field(str)  # Ids are strings everywhere in the JSON
+class IdField(serializers.IntegerField):
+    pass
+
+
+class SlotsQuerySerializer(serializers.Serializer):
+    learner_id = IdField()
+    to = serializers.DateField(help_text="Included. At most 14 days after `from`.")
+    replacing = IdField(required=False, help_text="The learner's lesson that is being moved.")
+
+    def get_fields(self):
+        # "from" is a Python keyword, so it can't be declared above.
+        return {**super().get_fields(), "from": serializers.DateField()}
+
+    def validate(self, asked):
+        if asked["to"] < asked["from"]:
+            raise serializers.ValidationError(
+                {"to": "The end date can't be before the start date."}
+            )
+        if asked["to"] - asked["from"] > LONGEST_SEARCH:
+            raise serializers.ValidationError({"to": "Choose dates no more than 14 days apart."})
+        return asked
+
+
+class OptionSerializer(serializers.Serializer):
+    instructor = RefSerializer()
+    vehicle = RefSerializer()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+
+
+class SlotsSerializer(serializers.Serializer):
+    options = OptionSerializer(many=True)

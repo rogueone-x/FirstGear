@@ -12,6 +12,11 @@ class Course(Record):
     vehicle_type = models.CharField(max_length=7, choices=VehicleType.choices)
     has_rto_help = models.BooleanField(default=False)
 
+    @property
+    def is_refresher(self):
+        """For people who already hold a full licence."""
+        return self.code == "refresher"
+
     class Meta:
         db_table = "courses"
 

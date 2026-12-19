@@ -57,7 +57,7 @@ The statement doesn't say how many theory classes there are. Three is our defaul
 | `fines` | vehicle_id, happened_at, amount_paise, reason, lesson_id, responsible_note, confirmed_at |
 
 - A vehicle is out of service while it has a breakdown without `returned_at`.
-- Papers are valid up to and including `due_on`. A late **service** raises an Attention Item but doesn't block the vehicle. The other four kinds do.
+- Papers are valid up to and including `due_on`. A late **service** raises an Attention Item but doesn't block the vehicle. The other four kinds do, and so does having none on record. With several of one kind, the latest counts.
 
 ## Lessons
 
