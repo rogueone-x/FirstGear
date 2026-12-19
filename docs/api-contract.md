@@ -455,6 +455,18 @@ command in the same process as the replaced Clock.
 | `GET /business?period=` | O | `today`, `week` or `month` |
 | `GET /business/export?period=` | O | CSV (ticket 44; not implemented yet) |
 
+### Business outcomes
+
+`GET /business` also returns `vehicles: [{name,cost_paise,breakdowns}]` for every
+vehicle, counting all expenses by `spent_on` and incidents by `reported_at`
+independently. `first_try` and `conversion` each contain `{count,total,percent}`
+(one decimal, null percent for zero total). The first is passes among driving
+tests on `test_on` with attempt 1 and a passed/failed result. The second counts
+distinct people with at least one enrolment by now among all people created
+in the period. Use the same inclusive Kolkata start through Clock now as income,
+including today for date fields and excluding expenses/tests created after now.
+`has_data` continues to describe income and receipts only.
+
 ### Business income and dues (ticket 34)
 
 `GET /business?period=today|week|month` is Office-only; absent `period` means

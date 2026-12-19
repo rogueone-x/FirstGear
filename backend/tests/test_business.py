@@ -13,6 +13,45 @@ from learners.models import Person
 IST = ZoneInfo("Asia/Kolkata")
 
 
+def test_seed_outcomes(demo_office, mailoutbox):
+    client = demo_office
+    loaded = client.post("/api/demo/load", {"snapshot": "monday"}).json()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {loaded['token']}")
+    for month in (10, 11, 12):
+        client.post("/api/demo/clock", {"now": f"2026-{month}-28T23:59:00+05:30"})
+        data = client.get("/api/business?period=month").json()
+        assert data["conversion"] == {"count": 7, "total": 8, "percent": 87.5}
+        assert data["first_try"] == {"count": 1, "total": 2, "percent": 50}
+        assert len(data["vehicles"]) == 18
+        assert {v["name"]: (v["cost_paise"], v["breakdowns"]) for v in data["vehicles"]
+                if v["cost_paise"] or v["breakdowns"]} == {"Car 1": (50000, 0), "Car 7": (140000, 2)}
+    client.post("/api/demo/clock", {"now": "2026-12-11T13:59:00+05:30"})
+    for period, total in (("today", 1), ("week", 2)):
+        data = client.get("/api/business", {"period": period}).json()
+        assert data["conversion"] == {"count": total, "total": total, "percent": 100}
+        assert data["first_try"] == {"count": 1, "total": 1, "percent": 100}
+        assert not any(row["breakdowns"] or row["cost_paise"] for row in data["vehicles"])
+    assert not mailoutbox
+
+
+def test_result_filter_and_conversion_date(office, log_in, clock, priya):
+    from licensing.models import RTOTest
+
+    clock.advance(days=1)
+    person = priya.person
+    course = Course.objects.create(code="car", price_paise=100, lesson_minutes=45)
+    person.enrolments.create(course=course, included_lessons=1, price_paise=100)
+    for kind, attempt, result in [("learners", 1, "passed"), ("driving", 2, "passed"),
+                                  ("driving", 1, "pending"), ("driving", 1, "failed")]:
+        RTOTest.objects.create(person=person, kind=kind, attempt=attempt, result=result,
+                               test_on=clock.now().date())
+    client = log_in(office)
+    data = client.get("/api/business?period=today").json()
+    assert data["first_try"] == {"count": 0, "total": 1, "percent": 0}
+    assert data["conversion"] == {"count": 0, "total": 0, "percent": None}
+    assert client.get("/api/business?period=week").json()["conversion"]["count"] == 1
+
+
 @pytest.fixture
 def demo_office(api, transactional_db):
     call_command("create_demo_logins")

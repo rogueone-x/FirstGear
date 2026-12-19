@@ -116,6 +116,9 @@ Based on prototype variant C, with parts of B.
 - **Add a fine:** enter vehicle and time, see the lesson, then confirm or correct it.
 
 ### Business
+
+The period applies to vehicle costs and breakdowns and both outcome ratios.
+Each ratio shows the count, denominator and percentage, or “Not enough data yet”.
 - **Switch:** today, this week, this month.
 - **Shows:** income by course and by payment method, who owes money, cost and breakdowns per vehicle, first-try pass rate, enquiries that became learners, and hours and pay.
 - **Export:** CSV, or print to PDF.

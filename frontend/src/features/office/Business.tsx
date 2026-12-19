@@ -32,7 +32,7 @@ export function Business() {
   }
 
   return <main className="mx-auto max-w-5xl space-y-6 p-6">
-    <h1 className="text-2xl font-bold">Business · income and dues</h1>
+    <h1 className="text-2xl font-bold">Business</h1>
     <div role="group" aria-label="Business period" className="flex flex-wrap gap-2">
       {periods.map((option) => <button key={option.value} type="button"
         aria-pressed={period === option.value} onClick={() => setPeriod(option.value)}
@@ -71,6 +71,21 @@ export function Business() {
           </ul>
         </section>
       </>}
+      <section className="rounded-lg border bg-card p-4">
+        <h2 className="text-lg font-semibold">Outcomes · {range}</h2>
+        {([['First-try driving test passes', data.first_try], ['Enquiries that enrolled', data.conversion]] as const)
+          .map(([label, ratio]) => <p key={label}>{label}: {ratio.percent === null ? 'Not enough data yet'
+            : `${ratio.count} of ${ratio.total} (${ratio.percent}%)`}</p>)}
+      </section>
+      <section className="rounded-lg border bg-card p-4">
+        <h2 className="text-lg font-semibold">Vehicles · {range}</h2>
+        {data.vehicles.length ? <table className="w-full text-right">
+          <thead><tr><th className="text-left">Vehicle</th><th>Running cost</th><th>Breakdowns</th></tr></thead>
+          <tbody>{data.vehicles.map((row, index) => <tr key={index} className="border-t">
+            <td className="py-2 text-left">{row.name}</td><td>{money(row.cost_paise)}</td><td>{row.breakdowns}</td>
+          </tr>)}</tbody>
+        </table> : <p>Not enough data yet</p>}
+      </section>
       <section className="rounded-lg border bg-card p-4">
         <h2 className="text-lg font-semibold">Who owes money · as of {data.to_date} (Asia/Kolkata)</h2>
         {data.dues.length ? <ul>{data.dues.map((due) => <li key={due.learner_id}

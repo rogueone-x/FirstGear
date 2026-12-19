@@ -3375,6 +3375,18 @@
             "Business": {
                 "type": "object",
                 "properties": {
+                    "vehicles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleFigures"
+                        }
+                    },
+                    "first_try": {
+                        "$ref": "#/components/schemas/Ratio"
+                    },
+                    "conversion": {
+                        "$ref": "#/components/schemas/Ratio"
+                    },
                     "period": {
                         "$ref": "#/components/schemas/PeriodEnum"
                     },
@@ -3427,9 +3439,11 @@
                     }
                 },
                 "required": [
+                    "conversion",
                     "courses",
                     "dues",
                     "extra_lessons_paise",
+                    "first_try",
                     "from_date",
                     "government_fees_paise",
                     "has_data",
@@ -3439,7 +3453,8 @@
                     "receipts_paise",
                     "refresher_lessons_paise",
                     "school_charges_paise",
-                    "to_date"
+                    "to_date",
+                    "vehicles"
                 ]
             },
             "BusinessCourse": {
@@ -5764,6 +5779,27 @@
                 "type": "string",
                 "description": "* `needs_work` - Needs work\n* `getting_there` - Getting there\n* `confident` - Confident"
             },
+            "Ratio": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "percent": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "count",
+                    "percent",
+                    "total"
+                ]
+            },
             "ReasonsEnum": {
                 "enum": [
                     "LEARNER_AVAILABLE",
@@ -6369,6 +6405,25 @@
                     "amount_paise",
                     "kind",
                     "spent_on"
+                ]
+            },
+            "VehicleFigures": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "cost_paise": {
+                        "type": "integer"
+                    },
+                    "breakdowns": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "breakdowns",
+                    "cost_paise",
+                    "name"
                 ]
             },
             "VehicleInput": {

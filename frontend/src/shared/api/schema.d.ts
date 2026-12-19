@@ -982,6 +982,9 @@ export interface components {
             can_override: boolean;
         };
         Business: {
+            vehicles: components["schemas"]["VehicleFigures"][];
+            first_try: components["schemas"]["Ratio"];
+            conversion: components["schemas"]["Ratio"];
             period: components["schemas"]["PeriodEnum"];
             /** Format: date */
             from_date: string;
@@ -1696,6 +1699,12 @@ export interface components {
          * @enum {string}
          */
         RatingEnum: "needs_work" | "getting_there" | "confident";
+        Ratio: {
+            count: number;
+            total: number;
+            /** Format: double */
+            percent: number | null;
+        };
         /**
          * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
          *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
@@ -1896,6 +1905,11 @@ export interface components {
             amount_paise: number;
             /** Format: date */
             spent_on: string;
+        };
+        VehicleFigures: {
+            name: string;
+            cost_paise: number;
+            breakdowns: number;
         };
         VehicleInput: {
             due_dates: components["schemas"]["DueDates"];

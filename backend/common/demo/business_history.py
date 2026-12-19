@@ -6,7 +6,7 @@ from random import Random
 from common.demo.monday import create, on_day
 from courses.models import Enrolment
 from finance.models import Charge, Payment
-from fleet.models import Breakdown
+from fleet.models import Breakdown, VehicleExpense
 from learners.models import Person
 from licensing.models import RTOTest
 
@@ -62,6 +62,11 @@ def seed_business_history(office, courses, vehicles):
                        test_on=day, result="passed" if index == 3 else "failed")
         for number in range(2):
             when = on_day("14:00", date(2026, month, 4 + number * 7))
+            create(VehicleExpense, vehicle=vehicles["Car 7"], created_at=when,
+                   spent_on=when.date(), kind="repair", amount_paise=60000 + number * 20000)
+            if number == 0:
+                create(VehicleExpense, vehicle=vehicles["Car 1"], created_at=when,
+                       spent_on=when.date(), kind="fuel", amount_paise=50000)
             create(
                 Breakdown, created_at=when, vehicle=vehicles["Car 7"],
                 reported_by=office, reported_at=when, returned_at=when + timedelta(hours=2),

@@ -4,12 +4,12 @@
 
 **Blocked by:** 25 (Enrol an Enquiry); 28 (Driving tests and reserved car); 32 (Vehicle costs); 34 (Business: income and dues)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W20; stories 75, 76, 77
 
-- [ ] A table shows running cost and number of breakdowns per vehicle
-- [ ] In the seeded history, Car 7 clearly breaks down the most
-- [ ] The first-try pass rate counts only first driving tests with a result
-- [ ] Conversion counts Enquiries that enrolled
-- [ ] All follow the period switch and match a hand count of the seed data
+- [x] A table shows running cost and number of breakdowns per vehicle
+- [x] In the seeded history, Car 7 clearly breaks down the most
+- [x] The first-try pass rate counts only first driving tests with a result
+- [x] Conversion counts Enquiries that enrolled
+- [x] All follow the period switch and match a hand count of the seed data
