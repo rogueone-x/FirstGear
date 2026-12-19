@@ -1,3 +1,5 @@
+import { CalendarDays, Check, Plus } from 'lucide-react'
+import { cn } from 'cn'
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { BackLink, TaskLink, useEntryState } from '@/app/navigation'
@@ -6,13 +8,14 @@ import { BookLesson } from '@/features/learner/BookLesson'
 import { money } from '@/features/learner/bill'
 import { useDraft } from '@/features/learner/courseDraft'
 import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
-import { LessonRows } from '@/features/learner/LessonCard'
+import { lessonStatus } from '@/features/learner/LessonCard'
+import { kindText } from '@/features/learner/LessonDetails'
 import { useLicenceDates } from '@/features/learner/licenceDates'
-import { useHome, useSchedule } from '@/features/learner/queries'
+import { useHome, useSchedule, type Lesson } from '@/features/learner/queries'
 import { api, unwrap } from '@/shared/api/client'
-import { count, dateText, dayAndTime } from '@/shared/format'
+import { count, dateText, dayAndTime, isoDay, shortDay, timeRange } from '@/shared/format'
 import { Button } from '@/shared/ui/button'
-import { Loaded, Notice, Outcome, PageHeader, Refusal, RowArrow, rowLink, Rows, Section, useChange } from '@/shared/ui/page'
+import { Loaded, Notice, Outcome, PageHeader, Refusal, RowArrow, rowLink, Rows, Section, Tag, useChange } from '@/shared/ui/page'
 import { useMe } from '@/shared/useMe'
 
 const FIRST = 7
@@ -44,6 +47,36 @@ function Changes() {
   </Section>
 }
 
+function ScheduleRows({ lessons }: { lessons: Lesson[] }) {
+  if (lessons.length === 0) return null
+
+  return <Rows>{lessons.map((lesson) => {
+    const [weekday, date] = shortDay(lesson.starts_at).split(', ')
+    return <li key={lesson.id}>
+      <TaskLink back="Schedule" id={`lesson-${lesson.id}`} to={`/learner/lessons/${lesson.id}`} className={rowLink}>
+        <time dateTime={isoDay(lesson.starts_at)}
+          className="flex w-14 shrink-0 flex-col justify-center self-stretch border-r pr-2 text-[.8125rem] leading-tight font-medium">
+          <span>{weekday},</span><span>{date}</span>
+        </time>
+        <span className="flex min-w-0 flex-1 flex-col gap-1 min-[460px]:flex-row min-[460px]:items-center min-[460px]:gap-3">
+          <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="font-semibold tabular-nums">
+              {timeRange(lesson.starts_at, lesson.ends_at)}{lesson.kind !== 'course' && ` · ${kindText(lesson.kind)}`}
+            </span>
+            <span className="text-[.8125rem] text-muted-foreground">{lesson.instructor.name} · {lesson.vehicle.name}</span>
+            {lesson.changed_by_school && <Tag tone="warning">Changed by the school</Tag>}
+          </span>
+          <span className="flex items-center gap-1.5 text-[.8125rem] text-muted-foreground">
+            {lesson.status === 'confirmed' && <Check aria-hidden className="size-4 shrink-0" />}
+            {lessonStatus(lesson)}
+          </span>
+        </span>
+        <RowArrow />
+      </TaskLink>
+    </li>
+  })}</Rows>
+}
+
 export function Lessons() {
   const { hash } = useLocation()
   const { draft, schedule, kind, price, remaining, notice } = useBooking()
@@ -60,6 +93,7 @@ export function Lessons() {
   return (
     <div className="grid gap-5">
       <PageHeader title="Schedule" actions={kind && <Button asChild><TaskLink back="Schedule" id="find-lesson" to="/learner/lessons/book">
+        <Plus aria-hidden />
         {kind === 'extra' ? `Find an extra lesson · ${money(price!)}` : 'Find a lesson'}</TaskLink></Button>} />
       {notice && <p>{notice}</p>}
       {draft.data?.status === 'ready' && draft.data.lessons.length > 0 && draft.data.expires_at && <Notice>
@@ -71,19 +105,27 @@ export function Lessons() {
       <Changes />
       <Loaded query={schedule} what="your schedule">{({ upcoming, past: earlier }) => <>
         <Section id="upcoming-title" title="Coming up">
-          {unreserved && <Rows><li><TaskLink back="Schedule" id="pending-test" to="/learner/course/test" className={rowLink}>
-            <span className="grid"><span className="font-medium">Driving test · {dateText(testDate(unreserved))}</span>
-              <span className="text-[.8125rem] text-muted-foreground">Not confirmed yet · {nextTestStep(licence.data!).title}</span></span><RowArrow />
-          </TaskLink></li></Rows>}
+          {unreserved && <TaskLink back="Schedule" id="pending-test" to="/learner/course/test"
+            className={cn(rowLink, 'rounded-lg border bg-card px-3')}>
+            <span aria-hidden className="flex shrink-0 items-center self-stretch border-r pr-3">
+              <CalendarDays className="size-5 text-muted-foreground" />
+            </span>
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <time dateTime={testDate(unreserved)} className="text-[.8125rem] text-muted-foreground">{dateText(testDate(unreserved))}</time>
+              <span className="font-semibold">Driving test</span>
+              <span className="text-[.8125rem] text-muted-foreground">Not confirmed yet · {nextTestStep(licence.data!).title}</span>
+            </span>
+            <RowArrow />
+          </TaskLink>}
           {upcoming.length === 0 && <p>Nothing is booked.{kind === null && remaining === null && ' Office can help you set up a course.'}</p>}
-          <LessonRows lessons={all ? upcoming : upcoming.slice(0, FIRST)} back="Schedule" to={(lesson) => `/learner/lessons/${lesson.id}`} />
+          <ScheduleRows lessons={all ? upcoming : upcoming.slice(0, FIRST)} />
           {!all && upcoming.length > FIRST && <Button variant="outline" className="justify-self-start" onClick={() => setAll('1')}>Show {upcoming.length - FIRST} more</Button>}
           {remaining === 0 && <p className="text-muted-foreground">No more included lessons to book.{price ? ` An extra lesson is ${money(price)} including GST.` : ''}</p>}
         </Section>
         <details open={past === '1'} onToggle={(event) => setPast(event.currentTarget.open ? '1' : '')}>
           <summary className="min-h-11 cursor-pointer py-2 font-semibold">Past lessons ({earlier.length})</summary>
           {earlier.length === 0 ? <p>No lesson history yet.</p>
-            : <LessonRows lessons={earlier} back="Schedule" to={(lesson) => `/learner/lessons/${lesson.id}`} />}
+             : <ScheduleRows lessons={earlier} />}
         </details>
       </>}</Loaded>
       <TaskLink back="Schedule" id="availability" to="/learner/preferences" className="inline-flex min-h-11 items-center justify-self-start text-primary underline">Availability and pick-up</TaskLink>

@@ -1,3 +1,4 @@
+import { ArrowRight, CalendarCheck, CalendarDays, Car, Check, ClipboardList, CreditCard, IdCard, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { TaskLink } from '@/app/navigation'
@@ -11,10 +12,28 @@ import { joiningState, useHome, useJoining } from '@/features/learner/queries'
 import { clockTime, count, dateText, dayAndTime, isoDay, longDay, money, shortDay } from '@/shared/format'
 import { Button } from '@/shared/ui/button'
 import { ErrorMessage } from '@/shared/ui/feedback'
-import { Facts, Loaded, Notice, PageHeader, RowArrow, rowLink, Rows, Section } from '@/shared/ui/page'
+import { Loaded, Notice, PageHeader, RowArrow, rowLink, Rows, Section, Tag } from '@/shared/ui/page'
 import { useMe } from '@/shared/useMe'
 
-type ToDo = { key: string; title: string; detail: string; to: string; due?: string; wait?: boolean; first?: boolean }
+const taskIcons = {
+  draft: CalendarCheck,
+  joining: ClipboardList,
+  bill: CreditCard,
+  licence: IdCard,
+  theory: ClipboardList,
+  test: CalendarDays,
+}
+
+type ToDo = {
+  key: keyof typeof taskIcons
+  title: string
+  detail: string
+  to: string
+  amount?: string
+  due?: string
+  wait?: boolean
+  first?: boolean
+}
 
 /** What the learner has to do, the nearest deadline first, and then what they are waiting for. */
 export function useToDo() {
@@ -38,7 +57,7 @@ export function useToDo() {
   if (bill.data && bill.data.balance_paise > 0) {
     const due = bill.data.reminder_due_on
     items.push({
-      key: 'bill', title: `Pay ${money(bill.data.balance_paise)} at Office`,
+      key: 'bill', title: 'Pay at Office', amount: money(bill.data.balance_paise),
       detail: due ? `Due by your test on ${dateText(due)}` : 'No due date recorded', to: '/learner/course/bill',
       ...(due && { due: `${due}T23:59:59+05:30` }),
     })
@@ -65,12 +84,22 @@ export function useToDo() {
 }
 
 export function ToDoRows({ items, back }: { items: ToDo[]; back: string }) {
-  return <Rows>{items.map((item) => <li key={item.key}>
-    <TaskLink back={back} id={`todo-${item.key}`} to={item.to} className={rowLink}>
-      <span className="grid"><span className="font-medium">{item.title}</span>
-        <span className="text-[.8125rem] text-muted-foreground">{item.detail}{item.wait && ' · nothing for you to do'}</span></span><RowArrow />
-    </TaskLink>
-  </li>)}</Rows>
+  return <Rows>{items.map((item) => {
+    const Icon = taskIcons[item.key]
+    return <li key={item.key}>
+      <TaskLink back={back} id={`todo-${item.key}`} to={item.to} className={rowLink}>
+        <span aria-hidden className="flex shrink-0 items-center self-stretch border-r pr-3">
+          <Icon className="size-5 text-muted-foreground" />
+        </span>
+        <span className="grid min-w-0 flex-1">
+          <span className="font-medium">{item.title}</span>
+          <span className="text-[.8125rem] text-muted-foreground">{item.detail}{item.wait && ' · nothing for you to do'}</span>
+        </span>
+        {item.amount && <span className="font-semibold tabular-nums">{item.amount}</span>}
+        <RowArrow />
+      </TaskLink>
+    </li>
+  })}</Rows>
 }
 
 const VISIBLE = 2
@@ -103,16 +132,38 @@ export function Home() {
           </Notice>}
           <section aria-labelledby="next-title" className="grid gap-2">
             <h2 id="next-title">{unsure ? 'Next event' : 'Next confirmed event'}</h2>
-            {next ? <div className={`grid gap-2 rounded-lg border p-3 ${own ? 'border-warning/30 bg-warning-surface' : ''}`}>
-              {own && <p className="font-semibold text-warning">{changes(next).length > 0 ? 'The school changed this' : own.text.split('\n')[0]}</p>}
-              <p className="text-[1.0625rem] font-semibold tabular-nums">
-                {today ? 'Today' : shortDay(next.starts_at)}, {clockTime(next.starts_at)} · {kindText(next.kind)}
-              </p>
-              {own && <ChangeFacts lesson={next} />}
-              <Facts facts={[['Pick-up', pickup(next)], ['With', `${next.instructor.name} · ${next.vehicle.name}`]]} />
-              {unsure && <p>The test time stands. Check with Office about the car.</p>}
-              <TaskLink back="Today" id="next-lesson" className="inline-flex min-h-11 items-center justify-self-start underline"
-                to={next.kind === 'test' ? '/learner/course/test' : `/learner/lessons/${next.id}`}>{own ? 'View change' : 'View details'}</TaskLink>
+            {next ? <div className={`rounded-lg border ${own ? 'border-warning/30 bg-warning-surface' : ''}`}>
+              <div className="grid gap-3 p-3">
+                {own && <p className="font-semibold text-warning">{changes(next).length > 0 ? 'The school changed this' : own.text.split('\n')[0]}</p>}
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
+                  <div className="grid gap-0.5 tabular-nums">
+                    <span className="text-[.8125rem] text-muted-foreground">{today ? 'Today' : shortDay(next.starts_at)}</span>
+                    <time dateTime={next.starts_at} className="text-xl font-semibold">{clockTime(next.starts_at)}</time>
+                  </div>
+                  <div className="grid gap-1 border-l pl-3">
+                    <h3 className="text-[1.0625rem]">{kindText(next.kind)}</h3>
+                    {!unsure && next.status === 'confirmed' && <Tag>
+                      <Check aria-hidden className="mr-1 inline size-3.5 align-text-bottom" />Confirmed
+                    </Tag>}
+                  </div>
+                </div>
+                {own && <ChangeFacts lesson={next} />}
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t pt-3">
+                  <div className="col-span-2 grid grid-cols-subgrid">
+                    <dt className="flex items-start gap-2 text-muted-foreground"><MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />Pick-up</dt>
+                    <dd>{pickup(next)}</dd>
+                  </div>
+                  <div className="col-span-2 grid grid-cols-subgrid">
+                    <dt className="flex items-start gap-2 text-muted-foreground"><Car aria-hidden className="mt-0.5 size-4 shrink-0" />With</dt>
+                    <dd>{next.instructor.name} · {next.vehicle.name}</dd>
+                  </div>
+                </dl>
+                {unsure && <p>The test time stands. Check with Office about the car.</p>}
+              </div>
+              <TaskLink back="Today" id="next-lesson" className="flex min-h-11 items-center justify-between gap-2 rounded-b-lg border-t px-3 font-medium underline hover:bg-muted/60"
+                to={next.kind === 'test' ? '/learner/course/test' : `/learner/lessons/${next.id}`}>
+                {own ? 'View change' : 'View details'}<ArrowRight aria-hidden className="size-4 shrink-0" />
+              </TaskLink>
             </div> : <div className="grid justify-items-start gap-2">
               <p>You have nothing booked.</p>
               {home.data?.road_lesson_notice ? <p>{home.data.road_lesson_notice}</p>

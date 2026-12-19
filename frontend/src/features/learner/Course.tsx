@@ -1,3 +1,4 @@
+import { Car, Check, ClipboardList, CreditCard, IdCard } from 'lucide-react'
 import { Navigate, useLocation } from 'react-router'
 import { BackLink, TaskLink } from '@/app/navigation'
 import { Attempts, balanceText, nextTestStep, TestState } from '@/features/TestState'
@@ -29,20 +30,32 @@ export function Course() {
   const joins = joining.data?.course ? joiningState(joining.data) : null
   const due = bill.data?.reminder_due_on
   const expiry = licence.data?.expiry_warning ? licence.data.licence?.expires_on : null
+  const fullLicenceOnly = licence.data?.has_licence_track === false
   const rows = [
-    { key: 'joining', name: 'Joining', due: null, text: joining.data
+    { key: 'joining', name: 'Joining', icon: joins && !joins.missing && !joins.unchecked ? Check : ClipboardList, due: null, text: joining.data
       ? !joins ? 'Not enrolled yet' : joins.missing > 0 ? `${joins.missing} to send or sign${joins.unchecked ? `, ${joins.unchecked} awaiting check` : ''}`
         : joins.unchecked > 0 ? `${count(joins.unchecked, 'document')} awaiting Office check` : 'Complete' : unknown(joining) },
-    { key: 'test', name: licence.data?.has_licence_track === false ? 'Licence' : 'Licence and tests', due: expiry, text: licence.data
+    { key: 'test', name: fullLicenceOnly ? 'Licence' : 'Licence and tests', icon: fullLicenceOnly ? IdCard : Car, due: expiry, text: licence.data
       ? licence.data.has_licence_track ? `${nextTestStep(licence.data).title}${expiry ? ` · licence valid until ${dateText(expiry)}` : ''}`
         : licence.data.licence ? `Full licence valid until ${dateText(licence.data.licence.expires_on)}` : 'Full licence not recorded' : unknown(licence) },
-    { key: 'bill', name: 'Payments', due, text: bill.data ? balanceText(bill.data) : unknown(bill) },
+    { key: 'bill', name: 'Payments', icon: CreditCard, due, text: bill.data ? balanceText(bill.data) : unknown(bill) },
   ].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
   return <div className="grid gap-4">
     <PageHeader title="Course" context={joining.data?.course} />
-    <Rows>{rows.map((row) => <li key={row.key}><TaskLink back="Course" id={`course-${row.key}`} to={`/learner/course/${row.key}`} className={rowLink}>
-      <span className="grid"><span className="font-medium">{row.name}</span><span className="text-[.8125rem] text-muted-foreground">{row.text}</span></span><RowArrow />
-    </TaskLink></li>)}</Rows>
+    <div className="rounded-lg border bg-card px-3 [&>ul]:border-y-0">
+      <Rows label="Course sections">{rows.map(({ key, name, text, icon: Icon }) => <li key={key}>
+        <TaskLink back="Course" id={`course-${key}`} to={`/learner/course/${key}`} className={rowLink}>
+          <span aria-hidden className="flex shrink-0 items-center self-stretch border-r pr-3">
+            <Icon className="size-5 text-muted-foreground" />
+          </span>
+          <span className="grid min-w-0 flex-1 gap-0.5">
+            <span className="font-semibold">{name}</span>
+            <span className="text-[.8125rem] text-muted-foreground tabular-nums">{text}</span>
+          </span>
+          <RowArrow />
+        </TaskLink>
+      </li>)}</Rows>
+    </div>
   </div>
 }
 
