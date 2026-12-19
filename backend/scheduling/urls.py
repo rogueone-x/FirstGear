@@ -1,5 +1,8 @@
 from django.urls import path
 
-from scheduling.views import DayView
+from scheduling import views
 
-urlpatterns = [path("day", DayView.as_view())]
+urlpatterns = [
+    path("slots", views.SlotsView.as_view()),
+    path("day", views.DayView.as_view()),
+]

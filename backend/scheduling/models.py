@@ -1,12 +1,9 @@
-from datetime import timedelta
-
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
 from django.db import models
 
 from common.models import Record
-
-PICKUP_BUFFER = timedelta(minutes=15)
+from config.school import PICKUP_BUFFER
 
 
 class LessonKind(models.TextChoices):
@@ -23,6 +20,15 @@ class LessonStatus(models.TextChoices):
     NO_SHOW = "no_show"
     CANCELLED_BY_LEARNER = "cancelled_by_learner"
     CANCELLED_BY_SCHOOL = "cancelled_by_school"
+
+
+# A lesson with any other status has given its slot back.
+HOLDS_SLOT = [
+    LessonStatus.DRAFTED,
+    LessonStatus.CONFIRMED,
+    LessonStatus.COMPLETED,
+    LessonStatus.NO_SHOW,
+]
 
 
 class Lesson(Record):
@@ -81,14 +87,7 @@ class Lesson(Record):
                         (resource, RangeOperators.EQUAL),
                         ("busy", RangeOperators.OVERLAPS),
                     ],
-                    condition=models.Q(
-                        status__in=[
-                            LessonStatus.DRAFTED,
-                            LessonStatus.CONFIRMED,
-                            LessonStatus.COMPLETED,
-                            LessonStatus.NO_SHOW,
-                        ]
-                    ),
+                    condition=models.Q(status__in=HOLDS_SLOT),
                     deferrable=models.Deferrable.DEFERRED,
                 )
                 for resource in ("instructor", "vehicle", "person")

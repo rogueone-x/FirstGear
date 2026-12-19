@@ -304,6 +304,78 @@
                     }
                 }
             }
+        },
+        "/api/slots": {
+            "get": {
+                "operationId": "slots_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "from",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "replacing",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The learner's lesson that is being moved."
+                    },
+                    {
+                        "in": "query",
+                        "name": "to",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "Included. At most 14 days after `from`.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "slots"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Slots"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -650,6 +722,31 @@
                     "role"
                 ]
             },
+            "Option": {
+                "type": "object",
+                "properties": {
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "instructor",
+                    "starts_at",
+                    "vehicle"
+                ]
+            },
             "Profile": {
                 "type": "object",
                 "properties": {
@@ -704,6 +801,20 @@
                 },
                 "required": [
                     "email"
+                ]
+            },
+            "Slots": {
+                "type": "object",
+                "properties": {
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Option"
+                        }
+                    }
+                },
+                "required": [
+                    "options"
                 ]
             },
             "Snapshot": {
