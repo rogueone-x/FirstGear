@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
@@ -8,6 +9,7 @@ from accounts.models import Role
 from accounts.permissions import only
 from common.errors import ApiError, invalid
 from finance import services
+from finance.export import business_csv
 from finance.models import Charge, Payment
 from finance.serializers import (
     BillSerializer,
@@ -30,12 +32,25 @@ class BusinessView(APIView):
         responses=BusinessSerializer,
     )
     def get(self, request):
+        return Response(BusinessSerializer(self.figures(request)).data)
+
+    def figures(self, request):
         period = serializers.ChoiceField(choices=["today", "week", "month"])
         try:
             value = period.run_validation(request.query_params.get("period", "today"))
         except serializers.ValidationError:
             raise invalid("Choose today, week or month.", field="period") from None
-        return Response(BusinessSerializer(services.business(value)).data)
+        return services.business(value)
+
+
+class BusinessExportView(BusinessView):
+    @extend_schema(parameters=[OpenApiParameter("period", str, enum=["today", "week", "month"])],
+                   responses={(200, "text/csv"): bytes})
+    def get(self, request):
+        data = self.figures(request)
+        response = HttpResponse(business_csv(data), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="business-{data["period"]}.csv"'
+        return response
 
 
 class BillView(APIView):

@@ -96,7 +96,7 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 | `GET /learners/{id}/draft` | L O | Drafted schedule and any unplaced lessons |
 | `POST /learners/{id}/draft/accept` | L O | Confirm every drafted lesson |
 | `POST /drafts` | O | Draft for several learners, in Priority order |
-| `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, and instructor notes. Checklist comes later |
+| `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, instructor notes and active `checklist: [{id,kind,done,total}]` |
 | `GET /learners/{id}/licence` | L O | Licence dates, tests and documents |
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
@@ -191,8 +191,8 @@ has a `skill_id` from the vehicle's curriculum and one of the three Progress
 levels. Invalid, duplicate or wrong-vehicle ratings return 422 and leave the
 lesson unchanged. The note is visible to the learner. No-show accepts `{}`. Both return
 `{ "id", "status", "uses_lesson" }`. Only the assigned instructor can change a
-confirmed lesson, and neither action is permitted before the start. A test or
-trial never uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
+confirmed lesson, and neither action is permitted before the start. A test,
+trial or Extra Lesson never uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
 Report breakdown calls
 `POST /vehicles/{id}/breakdown`.
 
@@ -328,7 +328,8 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /enquiries` | O | `ALREADY_EXISTS` returns the matching person |
 | `GET /enquiries/{id}` | O | Open an existing person's enquiry details, follow-ups and Trial Lesson |
 | `POST /enquiries/{id}/follow-ups` | O | |
-| `POST /learners/{id}/enrol` | O L | Course and signature |
+| `GET /courses` | O | Catalogue: array of `{code,name,price_paise,included_lessons}`; null count means per lesson |
+| `POST /learners/{id}/enrol` | O | Enrol an Enquiry; signature is separate |
 | `POST /learners/{id}/documents` | L O | Upload |
 | `POST /documents/{id}/check` | O | |
 | `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
@@ -392,7 +393,7 @@ with the existing person's complete details as the first element of `options`;
 it never overwrites that person.
 
 An enquiry detail is `{ id, name, phone, email, source, wants, self_reported_licence_status, pickup_address,
-is_enquiry, created_at, follow_ups, today, trial_lesson }`. `today` is the school
+is_enquiry, has_full_licence, created_at, follow_ups, today, trial_lesson }`. `today` is the school
 date in Asia/Kolkata; `trial_lesson` is a Lesson or `null`. Follow-ups are `{ id, note, by, created_at }`
 and `by` as `{ id, email }`. `POST /enquiries/{id}/follow-ups` takes `{ "note": "..." }`
 and returns the new follow-up with status 201. An unfollowed person without an
@@ -442,7 +443,7 @@ on the Office learner page and retried. SMTP failure never changes licence valid
 The scheduled process uses its own application Clock; an API-only demo clock change
 does not change a separate worker's clock. For frozen-clock demos/tests, invoke the
 command in the same process as the replaced Clock.
-| `PUT /checklist/{id}` | O | Tick off theory or simulator |
+| `PUT /checklist/{id}` | O | Set `{done}` to an integer from zero to total inclusive; returns updated item or 422 INVALID on `done` |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
 | `GET /instructors/hours` | O | Every instructor's teaching hours and pay for a month |
@@ -452,7 +453,26 @@ command in the same process as the replaced Clock.
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
 | `GET /business?period=` | O | `today`, `week` or `month` |
-| `GET /business/export?period=` | O | CSV (ticket 44; not implemented yet) |
+| `GET /business/export?period=` | O | CSV attachment for the same period as Business |
+
+Business includes `instructors: [{name,minutes,pay_paise}]` using the teaching
+hours rules below, clipping completed time to period start through now and
+rounding pay once per instructor. Export uses the same figures, defaults and
+validation. UTF-8 CSV with BOM, period and dates on each row, decimal INR,
+breakdown counts, outcome counts/totals/percent and teaching minutes. Balances
+are live. Formula-like names are prefixed with an apostrophe for spreadsheet safety.
+
+### Business outcomes
+
+`GET /business` also returns `vehicles: [{name,cost_paise,breakdowns}]` for every
+vehicle, counting all expenses by `spent_on` and incidents by `reported_at`
+independently. `first_try` and `conversion` each contain `{count,total,percent}`
+(one decimal, null percent for zero total). The first is passes among driving
+tests on `test_on` with attempt 1 and a passed/failed result. The second counts
+distinct people with at least one enrolment by now among all people created
+in the period. Use the same inclusive Kolkata start through Clock now as income,
+including today for date fields and excluding expenses/tests created after now.
+`has_data` continues to describe income and receipts only.
 
 ### Business income and dues (ticket 34)
 
@@ -675,7 +695,55 @@ total once. The current rate on the instructor profile is used for every
 month, including past months; changing it through Office's existing
 `PUT /instructors/{id}` recalculates past reports (there is no rate history).
 
+### Extra Lessons
+
+The lesson list offers `extra_price_paise: 45000` (GST included) exactly when
+`still_to_schedule` is zero on an active enrolment: included less used course
+lessons and upcoming confirmed or live drafted course reservations, floored at
+zero. Otherwise null. `GET /slots` and `POST /lessons` accept `kind: "extra"`,
+rejecting premature requests with 422 on `kind`. Booking rechecks under lock
+and charges once. Usual licence, duration, Needs and movement rules apply.
+Lesson responses include `cancel_keeps_charge`; send `expected_keeps_charge`
+on cancellation to detect a changed Cutoff (409 CANCELLATION_CHANGED).
+Late learner cancellations and no-shows retain the charge. Cancellation at
+or before Cutoff, school changes with free cancellation, and school cancellations
+remove it. Extras never use or reserve a course lesson.
+
+### Joining
+
+Enquiry details include `has_full_licence` (valid today). Office posts
+`{course: code, email?, lessons?, payment_method?}` to `/learners/{id}/enrol`.
+Email is required if absent; a stored email is retained. Refresher alone requires
+a positive integer `lessons` and a recorded valid full licence. Optional cash,
+card or upi records half the price (rounded down to paise). A valid recorded
+licence triggers drafting. Returns 201 `{id, price_paise, included_lessons, email_sent}`
+for the enrolment. Failed email is logged and leaves enrolment intact. Repeat:
+409 ALREADY_EXISTS. Invalid course, count, missing or conflicting login email
+or method: 422 INVALID on the relevant field.
+
+Public `POST /set-password` accepts `{token,password}` from the emailed
+`/set-password#token` page. Single use, expires after 24 school-clock hours.
+Returns 204 or 422 INVALID on `token` or `password`.
+
 ## Practice tests, readiness and sharing
+
+Progress `test_ready` is null without an active enrolment, otherwise
+`{suggested,can_change,confirmed_by,confirmed_at}` with nullable instructor
+name and timestamp. Suggest only when unconfirmed and every skill for the
+course vehicle has a latest rating of Getting there or Confident (at least
+one skill; unrated skills prevent suggestion). This is guidance only.
+Instructor `POST /learners/{id}/test-ready` takes `{confirmed: boolean}`,
+returns 204. Both actions require a completed course or extra lesson taught
+by that instructor on this active enrolment, otherwise 403 NOT_ALLOWED.
+Repeated confirmation preserves the original confirmer until withdrawal.
+
+Learner `GET /practice-test` returns `{token,pass_mark,questions:[{topic,text,options}]}`
+with ten distinct random questions. The signed single-use token binds only the
+learner, test ID and ordered question IDs. Submit `{token,answers}` with ten
+zero-based option indices in order. Invalid or reused token or invalid option
+returns 422 INVALID (`token`, `answers` or `answers.i`). Returns
+`{score,passed,correct: number[],theory_ready}`. The pass mark is 7/10 in
+`config/school.py`. Office `GET /learners` includes `theory_ready` per person.
 
 | Method and path | Who | Does |
 |---|---|---|
@@ -684,7 +752,17 @@ month, including past months; changing it through Office's existing
 | `POST /learners/{id}/test-ready` | I | Confirm or withdraw |
 | `GET /instructors/me/hours` | I | Hours and pay for a month |
 | `POST`, `DELETE /learners/me/share-link` | L | Create or turn off |
-| `GET /shared/{token}` | anyone | Skills, lessons left, next step and balance due only |
+| `GET /shared/{token}` | anyone | First name, rated skills, lessons left and balance due only |
+
+Only the learner's Progress includes `sharing: {url: string|null, preview}`.
+Bodyless `POST /learners/me/share-link` replaces any active link and returns
+201 `{url}` using APP_URL and `/p/:token`. DELETE deactivates the current link
+and returns 204 even when already off. Tokens use 32 random bytes encoded as
+URL-safe text. Old links stay inactive. Unknown and revoked tokens both return
+410 LINK_INACTIVE, “This link is no longer active”. Public GET needs no login.
+The preview and public response allow only `{first_name, skills:[{name,rating}],
+lessons_left, balance_due_paise}` (positive balance or zero); no notes, contact
+details, documents or transactions. Next step is deferred to ticket 30.
 
 ## Demo mode only
 

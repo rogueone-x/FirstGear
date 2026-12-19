@@ -49,6 +49,7 @@ class EnquirySerializer(serializers.Serializer):
     )
     pickup_address = serializers.CharField(allow_blank=True)
     is_enquiry = serializers.BooleanField()
+    has_full_licence = serializers.BooleanField()
     created_at = serializers.DateTimeField()
     follow_ups = FollowUpSerializer(many=True)
     today = serializers.DateField()

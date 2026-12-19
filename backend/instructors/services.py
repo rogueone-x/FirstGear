@@ -25,6 +25,10 @@ def month_bounds(month):
 
 def hours(instructor, month):
     start, end = month_bounds(month)
+    return {"month": month, **teaching_hours(instructor, start, end)}
+
+
+def teaching_hours(instructor, start, end):
     lessons = (
         Lesson.objects.filter(
             instructor=instructor, status=LessonStatus.COMPLETED,
@@ -46,7 +50,6 @@ def hours(instructor, month):
     ]
     minutes = sum(row["minutes"] for row in rows)
     return {
-        "month": month,
         "instructor": ref(instructor),
         "hourly_rate_paise": instructor.hourly_rate_paise,
         "completed_lessons": len(rows),
@@ -54,6 +57,12 @@ def hours(instructor, month):
         "pay_paise": (minutes * instructor.hourly_rate_paise + 30) // 60,
         "lessons": rows,
     }
+
+
+def period_pay(start, end):
+    for instructor in Instructor.objects.order_by("name", "pk"):
+        row = teaching_hours(instructor, start, end)
+        yield {"name": instructor.name, "minutes": row["minutes"], "pay_paise": row["pay_paise"]}
 
 
 def all_hours(month):

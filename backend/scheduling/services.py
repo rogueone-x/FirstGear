@@ -42,7 +42,7 @@ def mark_lesson(lesson_id, instructor_id, status, note=None, *, ratings=()):
     if lesson.starts_at > clock.now():
         raise invalid("The lesson has not started yet.")
     lesson.status = status
-    lesson.uses_lesson = lesson.kind not in (LessonKind.TEST, LessonKind.TRIAL)
+    lesson.uses_lesson = lesson.kind == LessonKind.COURSE
     fields = ["status", "uses_lesson"]
     if note is not None:
         lesson.note = note
@@ -165,6 +165,11 @@ def free_times(learner_id, first_day, last_day, replacing=None, near=None, *, ki
         request = trial_request(person, first_day, last_day, near)
     else:
         request = build_request(learner_id, first_day, last_day, replacing, near)
+        if kind == LessonKind.EXTRA:
+            from scheduling.lessons import course_counts, require_extra
+
+            person = get_object_or_404(Person, pk=learner_id)
+            require_extra(course_counts(active_enrolment(person), now)[1])
     school = load_school(first_day, last_day, now=now)
     options, closest = engine.find_slots(request, school)
     offered = {}

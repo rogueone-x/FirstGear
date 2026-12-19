@@ -35,6 +35,9 @@ Bottom tabs: **Home · Lessons · Progress · Licence & Bill**
 If several apply, show the highest in this order: pay before test, test booked, finish joining, schedule waiting, then the rest.
 
 ### Lessons
+
+When no included lessons remain to schedule, show Extra Lesson with the
+GST-inclusive price before confirmation. Cancellation states whether the charge stays.
 - **Shows:** upcoming, then past. Each has the date, time, instructor, vehicle and pick-up.
 - **Drafted schedule:** a full list with **Accept all 20**. A drafted lesson can be changed first. It shows when the draft lapses and how many lessons are still unscheduled. After lapse, ask Office for a fresh draft.
 - **Move:** the best slot is selected, with its reason. **See other free times** opens the list.
@@ -44,8 +47,12 @@ If several apply, show the highest in this order: pay before test, test booked, 
 - **Slot just taken:** "That time has just gone", with fresh options.
 
 ### Progress
+
+Office uses + and − on the Learner page to update counts such as “Simulator
+2 of 4”. Learners see the same counts here. Refresher has no checklist.
 - **Shows:** skills weakest first with level in words, instructor notes, checklist, practice tests.
 - **Practice test:** one question per screen, 10 in all, then the score and what was wrong.
+  Office sees Theory-Ready beside the learner on the Learners list after three consecutive passes.
 - **Share my progress:** creates a link. Says exactly what the viewer will see, and can be turned off.
 
 ### Licence & Bill
@@ -62,7 +69,10 @@ Bottom tabs: **Today · My hours**
 - **Complete:** tap skills practised, choose a level for each, add a note if needed, save. Pre-selects the weakest skills. Target: under 20 seconds.
 - **Report breakdown:** confirm the vehicle, then "Office has been told. 5 lessons are affected." It updates once Office approves.
 - **First lesson with a learner:** "New to you", with the last instructor's note.
-- **Test-Ready:** offered on the learner's card once no skill is at Needs work.
+- **Test-Ready:** on the Today card after teaching, suggest confirmation when
+  all driving skills are rated above Needs work. Only eligible instructors can
+  confirm or withdraw. Office Learner and Progress show the confirmer for the
+  RTO driving test separately from Theory-Ready for the online test.
 - **Empty:** "No lessons today", with the next working day.
 
 ### My hours
@@ -101,7 +111,9 @@ Based on prototype variant C, with parts of B.
 - **Draft selected courses:** select learners with a recorded valid licence. The results show how many lessons were drafted and how many remain unscheduled for each learner.
 - **New enquiry:** one short form. A known phone number opens the existing record.
 - **Learner page:** tracks and next step on top, then lessons, progress, documents, licence, bill and history.
-- **Enrol:** asks only for what is missing.
+- **Enrol:** Office selects a course on the Enquiry, filling in missing email,
+  Refresher count and full licence if needed. Optionally record the first half.
+  The email opens a password form, then the learner logs in.
 
 ### Instructors
 - **List:** who is on shift now, today's lessons and hours this month.
@@ -114,6 +126,12 @@ Based on prototype variant C, with parts of B.
 - **Add a fine:** enter vehicle and time, see the lesson, then confirm or correct it.
 
 ### Business
+
+Office can download the selected figures as CSV or print to PDF. The print
+layout hides navigation and controls, keeps table rows together and retains dates.
+
+The period applies to vehicle costs and breakdowns and both outcome ratios.
+Each ratio shows the count, denominator and percentage, or “Not enough data yet”.
 - **Switch:** today, this week, this month.
 - **Shows:** income by course and by payment method, who owes money, cost and breakdowns per vehicle, first-try pass rate, enquiries that became learners, and hours and pay.
 - **Export:** CSV, or print to PDF.
@@ -121,4 +139,7 @@ Based on prototype variant C, with parts of B.
 
 ## Shared progress link
 
-Read-only, phone-first, no login: first name, lessons left, skills, next step and balance due. It never shows phone, address, documents or payment history. Once turned off: "This link is no longer active."
+Progress previews the exact read-only view and provides Create, Copy and Turn off.
+`/p/:token` opens on a phone without login: first name, lessons left, skills and
+balance due. Next step awaits ticket 30. It never shows phone, address, documents
+or payment history. Once turned off: “This link is no longer active”.

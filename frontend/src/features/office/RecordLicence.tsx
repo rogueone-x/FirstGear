@@ -35,6 +35,7 @@ export function RecordLicence({ learnerId, dates }: { learnerId: string; dates: 
     })),
     onSuccess: async () => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['enquiry'] }),
         queryClient.invalidateQueries({ queryKey: ['licence', learnerId] }),
         queryClient.invalidateQueries({ queryKey: ['learners'] }),
         queryClient.invalidateQueries({ queryKey: ['course-draft', learnerId] }),

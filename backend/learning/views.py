@@ -7,9 +7,55 @@ from accounts.models import Role
 from accounts.permissions import only
 from common.errors import not_allowed
 from learners.models import Person
-from learning.serializers import ProgressSerializer
+from learners.sharing import sharing
+from learning import checklist, practice, readiness
+from learning.serializers import (
+    ChecklistCountSerializer,
+    ChecklistItemSerializer,
+    ConfirmDrivingSerializer,
+    PracticeResultSerializer,
+    PracticeTestSerializer,
+    ProgressSerializer,
+    SubmissionSerializer,
+)
 from learning.services import progress
 from scheduling.models import Lesson, LessonStatus
+
+
+class PracticeView(APIView):
+    permission_classes = [only(Role.LEARNER)]
+
+    @extend_schema(responses=PracticeTestSerializer)
+    def get(self, request):
+        return Response(PracticeTestSerializer(practice.start(request.user.person_id)).data)
+
+    @extend_schema(request=SubmissionSerializer, responses=PracticeResultSerializer)
+    def post(self, request):
+        form = SubmissionSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        result = practice.submit(request.user.person_id, **form.validated_data)
+        return Response(PracticeResultSerializer(result).data)
+
+
+class ChecklistView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=ChecklistCountSerializer, responses=ChecklistItemSerializer)
+    def put(self, request, item_id):
+        form = ChecklistCountSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        return Response(ChecklistItemSerializer(checklist.update(item_id, **form.validated_data)).data)
+
+
+class DrivingReadinessView(APIView):
+    permission_classes = [only(Role.INSTRUCTOR)]
+
+    @extend_schema(request=ConfirmDrivingSerializer, responses={204: None})
+    def post(self, request, learner_id):
+        form = ConfirmDrivingSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        readiness.set_ready(learner_id, request.user.instructor_id, **form.validated_data)
+        return Response(status=204)
 
 
 class ProgressView(APIView):
@@ -27,4 +73,7 @@ class ProgressView(APIView):
         ):
             raise not_allowed()
         person = get_object_or_404(Person, pk=learner_id)
-        return Response(ProgressSerializer(progress(person.pk)).data)
+        data = progress(person.pk, request.user.instructor_id)
+        if request.user.role == Role.LEARNER:
+            data["sharing"] = sharing(person, data["skills"])
+        return Response(ProgressSerializer(data).data, headers={"Cache-Control": "no-store"})

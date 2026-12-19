@@ -41,7 +41,12 @@ Phone numbers are stored in one format (+91 and 10 digits), so duplicates are ca
 | Car + Licence | ₹10,500 | 20 | 45 | 3 theory, 4 simulator |
 | Refresher | ₹700 a lesson | chosen on enrolment | 60 | none |
 
+Enrolments copy the catalogue count and total price. For Refresher the saved
+total is the unit price times the chosen count. The bill reads this row directly.
+
 The statement doesn't say how many theory classes there are. Three is our default.
+Each checklist kind is unique per enrolment and starts at zero. The database
+constrains done to the range from zero to total.
 
 ## Instructors and vehicles
 
@@ -143,11 +148,14 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 |---|---|
 | `skills` | vehicle_type, name, position |
 | `skill_ratings` | lesson_id, skill_id, rating (`needs_work`, `getting_there`, `confident`) |
-| `test_ready` | enrolment_id, instructor_id, confirmed_at |
+| `test_ready` | enrolment_id (unique), instructor_id, confirmed_at; withdrawal deletes the confirmation |
 | `licences` | person_id, kind (`learners`, `full`), number, issued_on, expires_on |
 | `rto_tests` | person_id, kind (`learners`, `driving`), test_on, attempt, result (`pending`, `passed`, `failed`), lesson_id |
 | `questions` | topic, text, image, options, answer |
-| `practice_attempts` | person_id, score, passed, taken_at |
+| `practice_attempts` | person_id, test_id (unique UUID), score, passed, taken_at |
+
+Theory-Ready means the latest three attempts all passed, sorting by taken_at
+then ID descending. Each submission records the result at the configured pass mark.
 
 - A skill's name and curriculum position are each unique within its vehicle type.
 - A completed lesson has at most one rating per skill and one optional `lessons.note`
@@ -163,7 +171,7 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 
 | Table | Main columns |
 |---|---|
-| `charges` | person_id, kind (`licence_service`, `government_fee`, `extra_lesson`), description, amount_paise |
+| `charges` | person_id, lesson_id (unique, nullable; set for booked extras), kind (`licence_service`, `government_fee`, `extra_lesson`), description, amount_paise |
 | `payments` | person_id, amount_paise, method (`cash`, `card`, `upi`), received_at, received_by |
 
 - **Balance** = enrolment prices + additional charges − payments. Course charges use the price saved on each enrolment, not the current catalogue price.
@@ -179,4 +187,4 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 | `recovery_plans` | cause (`breakdown`, `absence`), breakdown_id or leave_id (each unique, exactly one set), closed_at |
 | `recovery_items` | plan_id, lesson_id, options (JSON, best first), chosen, decision_reason, applied_at |
 | `messages` | person_id, lesson_id, kind, subject, body, email_status (`sent`, `failed`, `skipped`), seen_at |
-| `share_links` | person_id, token (random), turned_off_at |
+| `share_links` | person_id, token (unique random 256 bits), turned_off_at (null for at most one link per person) |

@@ -4,11 +4,11 @@
 
 **Blocked by:** 18 (Learner's Licence dates)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W22; story 79
 
-- [ ] Each course has the checklist in the data model doc, and Refresher has none
-- [ ] Office ticks items off on the learner page, as in "Simulator 2 of 4"
-- [ ] The count can't go below zero or above the total
-- [ ] The learner sees the checklist under Progress
+- [x] Each course has the checklist in the data model doc, and Refresher has none
+- [x] Office ticks items off on the learner page, as in "Simulator 2 of 4"
+- [x] The count can't go below zero or above the total
+- [x] The learner sees the checklist under Progress

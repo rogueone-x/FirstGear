@@ -4,11 +4,11 @@
 
 **Blocked by:** 35 (Business: vehicles, passes and conversion); 43 (Instructor hours and pay)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W26; story 90
 
-- [ ] Business includes a table of instructor hours and pay
-- [ ] The CSV covers the chosen period, opens in a spreadsheet and matches the screen
-- [ ] Print to PDF gives a clean page without navigation
-- [ ] Only Office can export
+- [x] Business includes a table of instructor hours and pay
+- [x] The CSV covers the chosen period, opens in a spreadsheet and matches the screen
+- [x] Print to PDF gives a clean page without navigation
+- [x] Only Office can export

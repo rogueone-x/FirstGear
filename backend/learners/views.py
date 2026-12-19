@@ -5,10 +5,42 @@ from rest_framework.views import APIView
 
 from accounts.models import Role
 from accounts.permissions import only
-from learners import services
+from common.errors import ErrorSerializer
+from learners import services, sharing
 from learners.models import Person
-from learners.serializers import LearnerListSerializer, ProfileInputSerializer, ProfileSerializer
+from learners.serializers import (
+    LearnerListSerializer,
+    ProfileInputSerializer,
+    ProfileSerializer,
+    SharedProgressSerializer,
+    ShareLinkSerializer,
+)
+from learning.practice import theory_ready
 from licensing.services import licence_summary
+
+
+class ShareLinkView(APIView):
+    permission_classes = [only(Role.LEARNER)]
+
+    @extend_schema(request=None, responses={201: ShareLinkSerializer})
+    def post(self, request):
+        url = sharing.change_link(request.user.person_id, create=True)
+        return Response({"url": url}, status=201, headers={"Cache-Control": "no-store"})
+
+    @extend_schema(responses={204: None})
+    def delete(self, request):
+        sharing.change_link(request.user.person_id, create=False)
+        return Response(status=204)
+
+
+class SharedView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    @extend_schema(responses={200: SharedProgressSerializer, 410: ErrorSerializer})
+    def get(self, request, token):
+        return Response(SharedProgressSerializer(sharing.shared(token)).data,
+                        headers={"Cache-Control": "no-store"})
 
 
 class ProfileView(APIView):
@@ -39,6 +71,7 @@ class LearnerListView(APIView):
                 "name": person.name,
                 "phone": person.phone,
                 "licence_dates": licence_summary(person),
+                "theory_ready": theory_ready(person.pk),
             }
             for person in Person.objects.order_by("name", "pk")
         ]

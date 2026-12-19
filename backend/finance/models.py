@@ -6,6 +6,7 @@ from common.models import Record
 
 
 class Charge(Record):
+    lesson = models.OneToOneField("scheduling.Lesson", null=True, on_delete=models.CASCADE)
     class Kind(models.TextChoices):
         LICENCE_SERVICE = "licence_service", "Licence service"
         GOVERNMENT_FEE = "government_fee", "Government fee"

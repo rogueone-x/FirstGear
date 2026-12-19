@@ -48,7 +48,29 @@ class BusinessDueSerializer(serializers.Serializer):
     balance_paise = serializers.IntegerField()
 
 
+class VehicleFiguresSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    cost_paise = serializers.IntegerField()
+    breakdowns = serializers.IntegerField()
+
+
+class RatioSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    total = serializers.IntegerField()
+    percent = serializers.FloatField(allow_null=True)
+
+
+class InstructorFiguresSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    minutes = serializers.IntegerField()
+    pay_paise = serializers.IntegerField()
+
+
 class BusinessSerializer(serializers.Serializer):
+    instructors = InstructorFiguresSerializer(many=True)
+    vehicles = VehicleFiguresSerializer(many=True)
+    first_try = RatioSerializer()
+    conversion = RatioSerializer()
     period = serializers.ChoiceField(choices=["today", "week", "month"])
     from_date = serializers.DateField()
     to_date = serializers.DateField()

@@ -36,6 +36,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/business/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["business_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["checklist_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["courses_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/day": {
         parameters: {
             query?: never;
@@ -389,6 +437,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_enrol_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/lessons": {
         parameters: {
             query?: never;
@@ -501,6 +565,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/test-ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_test_ready_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/tests": {
         parameters: {
             query?: never;
@@ -528,6 +608,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/me/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_me_share_link_create"];
+        delete: operations["learners_me_share_link_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -645,6 +741,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["practice_test_retrieve"];
+        put?: never;
+        post: operations["practice_test_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recovery-plans/{plan_id}": {
         parameters: {
             query?: never;
@@ -688,6 +800,38 @@ export interface paths {
         get?: never;
         /** @description Choose another option. Returns the whole plan, as other fixes may change too. */
         put: operations["recovery_plans_items_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/set-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["set_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shared_retrieve"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -910,9 +1054,10 @@ export interface components {
         /**
          * @description * `course` - course
          *     * `trial` - trial
+         *     * `extra` - extra
          * @enum {string}
          */
-        BookLessonKindEnum: "course" | "trial";
+        BookLessonKindEnum: "course" | "trial" | "extra";
         BookTest: {
             kind: components["schemas"]["Kind46fEnum"];
             /** Format: date-time */
@@ -934,6 +1079,10 @@ export interface components {
             can_override: boolean;
         };
         Business: {
+            instructors: components["schemas"]["InstructorFigures"][];
+            vehicles: components["schemas"]["VehicleFigures"][];
+            first_try: components["schemas"]["Ratio"];
+            conversion: components["schemas"]["Ratio"];
             period: components["schemas"]["PeriodEnum"];
             /** Format: date */
             from_date: string;
@@ -965,6 +1114,7 @@ export interface components {
         CancelLesson: {
             /** @description Why the school is changing the lesson. Required from Office. */
             reason?: string;
+            expected_keeps_charge?: boolean;
             expected_uses_lesson?: boolean;
         };
         ChangedFrom: {
@@ -987,6 +1137,15 @@ export interface components {
          * @enum {string}
          */
         ChargeInputKindEnum: "licence_service" | "government_fee" | "extra_lesson";
+        ChecklistCount: {
+            done: number;
+        };
+        ChecklistItem: {
+            done: number;
+            id: string;
+            kind: string;
+            total: number;
+        };
         ChooseFix: {
             /** @description Index into the item's options. */
             chosen: number;
@@ -998,6 +1157,15 @@ export interface components {
         CompleteLesson: {
             note?: string;
             ratings?: components["schemas"]["SkillRatingInput"][];
+        };
+        ConfirmDriving: {
+            confirmed: boolean;
+        };
+        Course: {
+            code: string;
+            name: string;
+            price_paise: number;
+            included_lessons?: number | null;
         };
         Day: {
             /** Format: date */
@@ -1077,6 +1245,13 @@ export interface components {
          * @enum {string}
          */
         DraftStatusEnum: "none" | "ready" | "lapsed" | "accepted";
+        DrivingStatus: {
+            suggested: boolean;
+            can_change: boolean;
+            confirmed_by: string | null;
+            /** Format: date-time */
+            confirmed_at: string | null;
+        };
         DueDates: {
             /** Format: date */
             insurance?: string;
@@ -1099,6 +1274,7 @@ export interface components {
             self_reported_licence_status: components["schemas"]["EnquirySelfReportedLicenceStatusEnum"];
             pickup_address: string;
             is_enquiry: boolean;
+            has_full_licence: boolean;
             /** Format: date-time */
             created_at: string;
             follow_ups: components["schemas"]["FollowUp"][];
@@ -1130,6 +1306,19 @@ export interface components {
          * @enum {string}
          */
         EnquirySelfReportedLicenceStatusEnum: "unknown" | "none" | "learners" | "full";
+        EnrolInput: {
+            course: string;
+            /** Format: email */
+            email?: string;
+            lessons?: number;
+            payment_method?: components["schemas"]["PaymentMethodEnum"];
+        };
+        Enrolled: {
+            id: string;
+            price_paise: number;
+            included_lessons: number;
+            email_sent: boolean;
+        };
         Error: {
             code: string;
             /** @description Safe to show to the user. */
@@ -1218,6 +1407,11 @@ export interface components {
             leave: components["schemas"]["Leave"][];
             affected_lessons: components["schemas"]["AffectedLesson"][];
         };
+        InstructorFigures: {
+            name: string;
+            minutes: number;
+            pay_paise: number;
+        };
         InstructorHours: {
             month: string;
             instructor: components["schemas"]["Ref"];
@@ -1297,6 +1491,7 @@ export interface components {
             can_move: boolean;
             can_cancel: boolean;
             cancel_uses_lesson: boolean;
+            cancel_keeps_charge: boolean;
             changed_by_school: boolean;
             /** @description Where it was before the school moved it. Null if it has moved again since. */
             changed_from: components["schemas"]["ChangedFrom"] | null;
@@ -1305,9 +1500,11 @@ export interface components {
             id: string;
             name: string;
             phone: string;
+            theory_ready: boolean;
             licence_dates: components["schemas"]["LicenceSummary"];
         };
         LearnerSchedule: {
+            extra_price_paise: number | null;
             upcoming: components["schemas"]["LearnerLesson"][];
             past: components["schemas"]["LearnerLesson"][];
             /** Format: date */
@@ -1551,6 +1748,13 @@ export interface components {
             method: components["schemas"]["MethodEnum"];
         };
         /**
+         * @description * `cash` - Cash
+         *     * `card` - Card
+         *     * `upi` - UPI
+         * @enum {string}
+         */
+        PaymentMethodEnum: "cash" | "card" | "upi";
+        /**
          * @description * `today` - today
          *     * `week` - week
          *     * `month` - month
@@ -1578,6 +1782,17 @@ export interface components {
             /** @description False if it breaks a Need that Office may not override. It is shown, not offered. */
             can_choose: boolean;
         };
+        PracticeResult: {
+            score: number;
+            passed: boolean;
+            correct: number[];
+            theory_ready: boolean;
+        };
+        PracticeTest: {
+            token: string;
+            questions: components["schemas"]["Question"][];
+            pass_mark: number;
+        };
         Profile: {
             id: string;
             name: string;
@@ -1595,8 +1810,16 @@ export interface components {
             availability: components["schemas"]["WeeklyAvailability"][];
         };
         Progress: {
+            sharing?: components["schemas"]["Sharing"];
+            test_ready: components["schemas"]["DrivingStatus"] | null;
+            checklist: components["schemas"]["ChecklistItem"][];
             skills: components["schemas"]["SkillLevel"][];
             notes: components["schemas"]["LessonNote"][];
+        };
+        Question: {
+            topic: string;
+            text: string;
+            options: string[];
         };
         RTOTest: {
             id: string;
@@ -1621,6 +1844,12 @@ export interface components {
          * @enum {string}
          */
         RatingEnum: "needs_work" | "getting_there" | "confident";
+        Ratio: {
+            count: number;
+            total: number;
+            /** Format: double */
+            percent: number | null;
+        };
         /**
          * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
          *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
@@ -1683,6 +1912,29 @@ export interface components {
         SeededLogin: {
             /** Format: email */
             email: string;
+        };
+        SetPassword: {
+            token: string;
+            password: string;
+        };
+        ShareLink: {
+            /** Format: uri */
+            url: string;
+        };
+        SharedProgress: {
+            first_name: string;
+            lessons_left: number;
+            balance_due_paise: number;
+            skills: components["schemas"]["SharedSkill"][];
+        };
+        SharedSkill: {
+            name: string;
+            rating: components["schemas"]["RatingEnum"];
+        };
+        Sharing: {
+            /** Format: uri */
+            url: string | null;
+            preview: components["schemas"]["SharedProgress"];
         };
         Shift: {
             weekday: number;
@@ -1748,6 +2000,10 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
+        Submission: {
+            token: string;
+            answers: number[];
+        };
         TestReservation: {
             id: string;
             /** Format: date-time */
@@ -1817,6 +2073,11 @@ export interface components {
             amount_paise: number;
             /** Format: date */
             spent_on: string;
+        };
+        VehicleFigures: {
+            name: string;
+            cost_paise: number;
+            breakdowns: number;
         };
         VehicleInput: {
             due_dates: components["schemas"]["DueDates"];
@@ -1908,6 +2169,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Business"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    business_export_retrieve: {
+        parameters: {
+            query?: {
+                period?: "month" | "today" | "week";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checklist_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistCount"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistItem"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    courses_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Course"][];
                 };
             };
             default: {
@@ -2661,6 +3011,39 @@ export interface operations {
             };
         };
     };
+    learners_enrol_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Enrolled"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_lessons_retrieve: {
         parameters: {
             query?: never;
@@ -2912,6 +3295,38 @@ export interface operations {
             };
         };
     };
+    learners_test_ready_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmDriving"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_tests_create: {
         parameters: {
             query?: never;
@@ -2985,6 +3400,59 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LearnerHome"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_me_share_link_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLink"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_me_share_link_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {
@@ -3301,6 +3769,64 @@ export interface operations {
             };
         };
     };
+    practice_test_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeTest"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    practice_test_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Submission"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     recovery_plans_retrieve: {
         parameters: {
             query?: never;
@@ -3393,6 +3919,73 @@ export interface operations {
             };
         };
     };
+    set_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPassword"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    shared_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedProgress"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     slots_retrieve: {
         parameters: {
             query: {
@@ -3400,8 +3993,9 @@ export interface operations {
                 /**
                  * @description * `course` - course
                  *     * `trial` - trial
+                 *     * `extra` - extra
                  */
-                kind?: "course" | "trial";
+                kind?: "course" | "trial" | "extra";
                 learner_id: string;
                 /** @description Put the times closest to this one first, whatever times the learner prefers. */
                 near?: string;

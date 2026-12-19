@@ -3,7 +3,11 @@
 from django.conf import settings
 from django.urls import include, path
 
+from courses.views import CoursesView, EnrolView
+
 urlpatterns = [
+    path("api/courses", CoursesView.as_view()),
+    path("api/learners/<int:learner_id>/enrol", EnrolView.as_view()),
     path("api/", include("accounts.urls")),
     path("api/", include("automation.urls")),
     path("api/", include("crm.urls")),

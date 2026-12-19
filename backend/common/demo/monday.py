@@ -323,4 +323,11 @@ def load_monday():
     from common.demo.business_history import seed_business_history
 
     seed_business_history(office, courses, vehicles)
+    from learning.checklist import create_checklists
+
+    create_checklists(Enrolment.objects.select_related("course"))
+    from learning.models import Question
+    from learning.questions import seed_questions
+
+    seed_questions(Question)
     return office

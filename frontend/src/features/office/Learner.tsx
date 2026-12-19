@@ -7,6 +7,9 @@ import { LessonCard } from '@/features/learner/LessonCard'
 import { useLicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
 import { PreferencesEditor } from '@/features/learner/Preferences'
+import { Checklist } from '@/features/learner/Progress'
+import { useProgress } from '@/features/learner/useProgress'
+import { TestReady } from '../TestReady'
 import { LearnerTests } from '@/features/office/LearnerTests'
 import { RecordLicence } from '@/features/office/RecordLicence'
 import { api, unwrap } from '@/shared/api/client'
@@ -14,6 +17,7 @@ import { api, unwrap } from '@/shared/api/client'
 export function Learner() {
   const { learnerId = '' } = useParams<{ learnerId: string }>()
   const profile = useLearnerProfile(learnerId)
+  const progress = useProgress(learnerId)
   const licence = useLicenceDates(learnerId)
   const draft = useDraft(learnerId)
   const history = useQuery({
@@ -32,6 +36,9 @@ export function Learner() {
       <h1 className="text-2xl font-semibold">{profile.data?.name ?? 'Learner'}</h1>
       {learnerId && <Link className="justify-self-start py-2 text-primary underline" to={`/office/learners/${learnerId}/bill`}>View bill and payments</Link>}
       {profile.data && <p className="text-muted-foreground">{profile.data.phone}</p>}
+      {progress.isError && <p role="alert">{progress.error.message}</p>}
+      {progress.data && <Checklist items={progress.data.checklist} editable />}
+      <TestReady id={learnerId} />
       {(profile.isPending || licence.isPending) && <p role="status">Loading learner…</p>}
       {profile.isError && <LicenceLoadError message={profile.error.message} retry={() => void profile.refetch()} />}
       {profile.data && <PreferencesEditor key={profile.data.id} profile={profile.data} />}

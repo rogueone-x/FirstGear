@@ -31,7 +31,7 @@ class LessonMarkedSerializer(serializers.Serializer):
 
 
 LONGEST_SEARCH = timedelta(days=14)  # A week either side of a day
-BOOKABLE_KINDS = [LessonKind.COURSE, LessonKind.TRIAL]
+BOOKABLE_KINDS = [LessonKind.COURSE, LessonKind.TRIAL, LessonKind.EXTRA]
 
 
 class SlotsQuerySerializer(serializers.Serializer):
@@ -50,7 +50,7 @@ class SlotsQuerySerializer(serializers.Serializer):
         return {**super().get_fields(), "from": serializers.DateField()}
 
     def validate(self, asked):
-        if asked["kind"] == LessonKind.TRIAL and "replacing" in asked:
+        if asked["kind"] != LessonKind.COURSE and "replacing" in asked:
             raise serializers.ValidationError({"replacing": "Omit kind when moving a lesson."})
         if asked["to"] < asked["from"]:
             raise serializers.ValidationError(
@@ -156,6 +156,7 @@ class LearnerLessonSerializer(serializers.Serializer):
     can_move = serializers.BooleanField()
     can_cancel = serializers.BooleanField()
     cancel_uses_lesson = serializers.BooleanField()
+    cancel_keeps_charge = serializers.BooleanField()
     changed_by_school = serializers.BooleanField()
     changed_from = ChangedFromSerializer(
         allow_null=True, help_text="Where it was before the school moved it. Null if it has moved again since."
@@ -163,6 +164,7 @@ class LearnerLessonSerializer(serializers.Serializer):
 
 
 class CancelLessonSerializer(OfficeReasonSerializer):
+    expected_keeps_charge = serializers.BooleanField(required=False)
     expected_uses_lesson = serializers.BooleanField(required=False)
 
 
@@ -175,6 +177,7 @@ class LessonCancelledSerializer(serializers.Serializer):
 
 
 class LearnerScheduleSerializer(serializers.Serializer):
+    extra_price_paise = serializers.IntegerField(allow_null=True)
     upcoming = LearnerLessonSerializer(many=True)
     past = LearnerLessonSerializer(many=True)
     today = serializers.DateField()

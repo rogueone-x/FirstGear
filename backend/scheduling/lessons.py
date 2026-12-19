@@ -9,6 +9,8 @@ from django.shortcuts import get_object_or_404
 
 from common import clock
 from common.errors import ApiError, invalid, not_allowed, not_found
+from config.school import EXTRA_LESSON_PAISE
+from finance.extras import charge_extra, remove_extra
 from fleet import services as fleet
 from instructors import services as instructors
 from learners.models import Person
@@ -101,6 +103,11 @@ def course_counts(enrolment, now):
     return left, max(0, left - counts["reserved"])
 
 
+def require_extra(remaining):
+    if remaining != 0:
+        raise invalid("Schedule your remaining course lessons first.", field="kind")
+
+
 def book_lesson(learner_id, instructor_id, vehicle_id, starts_at, kind):
     day = starts_at.astimezone(services.IST).date()
     now = clock.now()
@@ -122,7 +129,9 @@ def book_lesson(learner_id, instructor_id, vehicle_id, starts_at, kind):
                     raise not_found()
                 request = services.course_request(person, enrolment, day, day)
                 left, still_to_schedule = course_counts(enrolment, now)
-                if not still_to_schedule:
+                if kind == LessonKind.EXTRA:
+                    require_extra(still_to_schedule)
+                elif not still_to_schedule:
                     raise ApiError(
                         409, "NO_LESSONS_LEFT", "You have no course lessons left to schedule."
                     )
@@ -130,7 +139,8 @@ def book_lesson(learner_id, instructor_id, vehicle_id, starts_at, kind):
                     raise ApiError(
                         409, "NEEDS_LICENCE", "You need a valid licence to book for this date."
                     )
-                number = enrolment.included_lessons - left + 1
+                if kind == LessonKind.COURSE:
+                    number = enrolment.included_lessons - left + 1
             school = services.load_school(day, day, now=now)
             option = engine.check_slot(
                 engine.Slot(request, instructor_id, vehicle_id, starts_at), school
@@ -148,6 +158,8 @@ def book_lesson(learner_id, instructor_id, vehicle_id, starts_at, kind):
                 ends_at=option.ends_at,
                 has_pickup=request.has_pickup,
             )
+            if kind == LessonKind.EXTRA:
+                charge_extra(lesson)
             return lesson_data(lesson, school.now, number)
     except IntegrityError as exc:
         if not is_overlap(exc):
@@ -385,17 +397,21 @@ def move_lesson(
         raise SlotTaken() from exc
 
 
-def _cancel_uses_lesson(lesson, now):
+def _late_cancel(lesson, now):
     return (
         _can_cancel(lesson, now)
         and now > lesson.starts_at - CUTOFF
         and not lesson.changed_by_school
-        and lesson.kind == LessonKind.COURSE
     )
 
 
+def _cancel_uses_lesson(lesson, now):
+    return lesson.kind == LessonKind.COURSE and _late_cancel(lesson, now)
+
+
 @transaction.atomic
-def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None, user=None, reason=""):
+def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None,
+                  expected_keeps_charge=None, user=None, reason=""):
     """Cancel a lesson for its learner, or for Office if there is no `learner_id`."""
     lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
     if learner_id is not None and lesson.person_id != learner_id:
@@ -408,7 +424,9 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None, user=None
     elif not _can_cancel(lesson, now):
         raise invalid("Only an upcoming confirmed lesson can be cancelled.")
     uses_lesson = learner_id is not None and _cancel_uses_lesson(lesson, now)
-    if expected_uses_lesson is not None and expected_uses_lesson != uses_lesson:
+    keeps = learner_id is not None and lesson.kind == LessonKind.EXTRA and _late_cancel(lesson, now)
+    if (expected_uses_lesson not in (None, uses_lesson)
+            or expected_keeps_charge not in (None, keeps)):
         raise ApiError(
             409,
             "CANCELLATION_CHANGED",
@@ -422,6 +440,8 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None, user=None
         else LessonStatus.CANCELLED_BY_LEARNER
     )
     lesson.uses_lesson = uses_lesson
+    if lesson.kind == LessonKind.EXTRA and not keeps:
+        remove_extra(lesson)
     lesson.save(update_fields=["status", "uses_lesson"])
     return lesson
 
@@ -451,6 +471,7 @@ def lesson_data(lesson, now, number):
         "can_move": _can_move_status(lesson, now) and not _past_move_cutoff(lesson, now),
         "can_cancel": before_start,
         "cancel_uses_lesson": _cancel_uses_lesson(lesson, now),
+        "cancel_keeps_charge": lesson.kind == LessonKind.EXTRA and _late_cancel(lesson, now),
         "changed_by_school": lesson.changed_by_school,
         "changed_from": _changed_from(lesson),
     }
@@ -503,6 +524,7 @@ def learner_schedule(person, now):
         "past": past[::-1],
         "today": now.astimezone(services.IST).date(),
         "still_to_schedule": still_to_schedule,
+        "extra_price_paise": EXTRA_LESSON_PAISE if still_to_schedule == 0 else None,
     }
 
 

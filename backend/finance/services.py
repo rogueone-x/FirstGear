@@ -1,16 +1,23 @@
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from common import clock
 from courses.models import Enrolment
 from finance.models import Charge, Payment
+from fleet.models import Breakdown, Vehicle, VehicleExpense
+from instructors.services import period_pay
 from learners.models import Person
 from licensing.models import RTOTest
 
 PAYMENT_NOTICE_DAYS = 7
+
+
+def joining_payment(enrolment, method, office):
+    Payment.objects.create(person=enrolment.person, amount_paise=enrolment.price_paise // 2,
+                           method=method, received_by=office)
 
 
 def gst(amount_paise):
@@ -62,6 +69,31 @@ def learner_bill(person):
 
 
 IST = ZoneInfo("Asia/Kolkata")
+
+
+def ratio(count, total):
+    return {"count": count, "total": total, "percent": round(count * 100 / total, 1) if total else None}
+
+
+def outcomes(start, now):
+    days = start.date(), now.astimezone(IST).date()
+    expenses = VehicleExpense.objects.filter(spent_on__range=days, created_at__lte=now)
+    incidents = Breakdown.objects.filter(reported_at__range=(start, now))
+    costs = dict(expenses.values_list("vehicle_id").annotate(Sum("amount_paise")))
+    counts = dict(incidents.values_list("vehicle_id").annotate(Count("pk")))
+    tests = RTOTest.objects.filter(kind="driving", attempt=1, result__in=["passed", "failed"],
+                                   test_on__range=days, created_at__lte=now)
+    results = tests.aggregate(passed=Count("pk", filter=Q(result="passed")), total=Count("pk"))
+    enquiries = Person.objects.filter(created_at__range=(start, now))
+    converted = enquiries.filter(enrolments__created_at__lte=now).distinct().count()
+    return {
+        "vehicles": [
+            {"name": name, "cost_paise": costs.get(pk, 0), "breakdowns": counts.get(pk, 0)}
+            for pk, name in Vehicle.objects.order_by("name", "pk").values_list("pk", "name")
+        ],
+        "first_try": ratio(results["passed"], results["total"]),
+        "conversion": ratio(converted, enquiries.count()),
+    }
 
 
 def business(period):
@@ -125,4 +157,6 @@ def business(period):
         "receipts_by_method_paise": by_method,
         "receipts_paise": sum(by_method.values()),
         "dues": dues,
+        "instructors": list(period_pay(start, now)),
+        **outcomes(start, now),
     }

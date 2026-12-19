@@ -1,6 +1,28 @@
 from rest_framework import serializers
 
+from learning.models import Level
 from licensing.serializers import LicenceSummarySerializer
+
+
+class SharedSkillSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    rating = serializers.ChoiceField(choices=Level.choices)
+
+
+class SharedProgressSerializer(serializers.Serializer):
+    first_name = serializers.CharField()
+    lessons_left = serializers.IntegerField()
+    balance_due_paise = serializers.IntegerField()
+    skills = SharedSkillSerializer(many=True)
+
+
+class ShareLinkSerializer(serializers.Serializer):
+    url = serializers.URLField()
+
+
+class SharingSerializer(serializers.Serializer):
+    url = serializers.URLField(allow_null=True)
+    preview = SharedProgressSerializer()
 
 
 class LearnerIdentitySerializer(serializers.Serializer):
@@ -43,4 +65,5 @@ class ProfileSerializer(LearnerIdentitySerializer, ProfileInputSerializer):
 
 
 class LearnerListSerializer(LearnerIdentitySerializer):
+    theory_ready = serializers.BooleanField()
     licence_dates = LicenceSummarySerializer()

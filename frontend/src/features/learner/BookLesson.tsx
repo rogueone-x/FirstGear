@@ -8,10 +8,13 @@ import { Input } from '@/shared/ui/input'
 
 const BATCH = 8
 
-export function BookLesson({ learnerId, today, kind = 'course', onBooked }: {
+import { money } from './bill'
+
+export function BookLesson({ learnerId, today, kind = 'course', price, onBooked }: {
   learnerId: string
   today: string
-  kind?: 'course' | 'trial'
+  kind?: 'course' | 'trial' | 'extra'
+  price?: number | null
   onBooked: () => Promise<void>
 }) {
   const dateId = useId()
@@ -56,7 +59,8 @@ export function BookLesson({ learnerId, today, kind = 'course', onBooked }: {
       event.preventDefault()
       if (currentChoice && !booking.isPending) booking.mutate(currentChoice)
     }}>
-      <h3 className="font-semibold">{kind === 'trial' ? 'Book a Trial Lesson' : 'Book a course lesson'}</h3>
+      <h3 className="font-semibold">{price ? `Extra Lesson · ${money(price)} including GST`
+        : kind === 'trial' ? 'Book a Trial Lesson' : 'Book a course lesson'}</h3>
       <label htmlFor={dateId} className="text-sm">Search by date</label>
       <Input id={dateId} type="date" className="h-11 min-w-0" value={date} min={today} disabled={booking.isPending}
         onChange={(event) => {
