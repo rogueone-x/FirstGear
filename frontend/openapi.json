@@ -366,6 +366,15 @@
                     },
                     {
                         "in": "query",
+                        "name": "near",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "description": "Put the times closest to this one first, whatever times the learner prefers."
+                    },
+                    {
+                        "in": "query",
                         "name": "replacing",
                         "schema": {
                             "type": "string"
@@ -469,6 +478,22 @@
                     "title",
                     "urgency"
                 ]
+            },
+            "BreaksEnum": {
+                "enum": [
+                    "INSTRUCTOR_FREE",
+                    "VEHICLE_FREE",
+                    "LEARNER_FREE",
+                    "ONE_A_DAY",
+                    "VEHICLE_FIT",
+                    "INSTRUCTOR_QUALIFIED",
+                    "INSTRUCTOR_ON_SHIFT",
+                    "WOMAN_INSTRUCTOR",
+                    "LEARNER_AVAILABLE",
+                    "LICENCE_VALID"
+                ],
+                "type": "string",
+                "description": "* `INSTRUCTOR_FREE` - INSTRUCTOR_FREE\n* `VEHICLE_FREE` - VEHICLE_FREE\n* `LEARNER_FREE` - LEARNER_FREE\n* `ONE_A_DAY` - ONE_A_DAY\n* `VEHICLE_FIT` - VEHICLE_FIT\n* `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED\n* `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `LICENCE_VALID` - LICENCE_VALID"
             },
             "Clock": {
                 "type": "object",
@@ -812,6 +837,39 @@
                     "role"
                 ]
             },
+            "NearMiss": {
+                "type": "object",
+                "properties": {
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "breaks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BreaksEnum"
+                        },
+                        "description": "The Needs this slot would break."
+                    }
+                },
+                "required": [
+                    "breaks",
+                    "ends_at",
+                    "instructor",
+                    "starts_at",
+                    "vehicle"
+                ]
+            },
             "Option": {
                 "type": "object",
                 "properties": {
@@ -828,11 +886,15 @@
                     "ends_at": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "reason": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "ends_at",
                     "instructor",
+                    "reason",
                     "starts_at",
                     "vehicle"
                 ]
@@ -900,10 +962,19 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Option"
-                        }
+                        },
+                        "description": "Best first."
+                    },
+                    "closest": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NearMiss"
+                        },
+                        "description": "Only when there are no options."
                     }
                 },
                 "required": [
+                    "closest",
                     "options"
                 ]
             },

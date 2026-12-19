@@ -25,7 +25,7 @@ One front end, one back end, one database. See the [spec](../.scratch/firstgear-
 | Database | PostgreSQL, Django ORM and migrations |
 | Login | JWT (Simple JWT), Argon2 |
 | Scheduled jobs | Django management commands, run on a timer by one small scheduler process |
-| Tests | Pytest with pytest-django, against the HTTP API |
+| Tests | Pytest with pytest-django, against the HTTP API. Priority and placing learners together are tested on the engine itself |
 | Running it | Docker Compose: database, API, web |
 
 **Left out on purpose:** WebSockets (polling is enough), OR-Tools ([ADR 2](adr/0002-scored-slots-not-a-solver.md)), an event queue, Redis and microservices.

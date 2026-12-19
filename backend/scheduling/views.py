@@ -38,7 +38,11 @@ class SlotsView(APIView):
         asked = query.validated_data
         if request.user.role == Role.LEARNER and asked["learner_id"] != request.user.person_id:
             raise not_allowed()
-        options = services.free_times(
-            asked["learner_id"], asked["from"], asked["to"], asked.get("replacing")
+        slots = services.free_times(
+            asked["learner_id"],
+            asked["from"],
+            asked["to"],
+            asked.get("replacing"),
+            asked.get("near"),
         )
-        return Response(SlotsSerializer({"options": options}).data)
+        return Response(SlotsSerializer(slots).data)
