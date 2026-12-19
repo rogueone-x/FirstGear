@@ -1,6 +1,7 @@
 from django.db.models import Exists, OuterRef, Subquery
 
 from common.errors import invalid
+from learning import readiness
 from learning.models import ChecklistItem, Level, Skill, SkillRating
 from scheduling.models import Lesson, LessonStatus
 
@@ -70,7 +71,7 @@ def lesson_skills(lessons):
     return result
 
 
-def progress(person_id):
+def progress(person_id, instructor_id=None):
     levels = current_levels([person_id])
     catalog = Skill.objects.order_by("vehicle_type", "position")
     notes = (
@@ -80,6 +81,7 @@ def progress(person_id):
         .order_by("-starts_at", "-pk")
     )
     return {
+        "test_ready": readiness.status(person_id, instructor_id, levels),
         "checklist": ChecklistItem.objects.filter(
             enrolment__person_id=person_id, enrolment__completed_at=None
         ).order_by("pk"),

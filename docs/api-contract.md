@@ -727,6 +727,16 @@ Returns 204 or 422 INVALID on `token` or `password`.
 
 ## Practice tests, readiness and sharing
 
+Progress `test_ready` is null without an active enrolment, otherwise
+`{suggested,can_change,confirmed_by,confirmed_at}` with nullable instructor
+name and timestamp. Suggest only when unconfirmed and every skill for the
+course vehicle has a latest rating of Getting there or Confident (at least
+one skill; unrated skills prevent suggestion). This is guidance only.
+Instructor `POST /learners/{id}/test-ready` takes `{confirmed: boolean}`,
+returns 204. Both actions require a completed course or extra lesson taught
+by that instructor on this active enrolment, otherwise 403 NOT_ALLOWED.
+Repeated confirmation preserves the original confirmer until withdrawal.
+
 Learner `GET /practice-test` returns `{token,pass_mark,questions:[{topic,text,options}]}`
 with ten distinct random questions. The signed single-use token binds only the
 learner, test ID and ordered question IDs. Submit `{token,answers}` with ten

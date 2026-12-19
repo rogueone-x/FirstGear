@@ -51,7 +51,19 @@ class ChecklistItemSerializer(ChecklistCountSerializer):
     total = serializers.IntegerField()
 
 
+class DrivingStatusSerializer(serializers.Serializer):
+    suggested = serializers.BooleanField()
+    can_change = serializers.BooleanField()
+    confirmed_by = serializers.CharField(allow_null=True)
+    confirmed_at = serializers.DateTimeField(allow_null=True)
+
+
+class ConfirmDrivingSerializer(serializers.Serializer):
+    confirmed = serializers.BooleanField()
+
+
 class ProgressSerializer(serializers.Serializer):
+    test_ready = DrivingStatusSerializer(allow_null=True)
     checklist = ChecklistItemSerializer(many=True)
     skills = SkillLevelSerializer(many=True)
     notes = LessonNoteSerializer(many=True)

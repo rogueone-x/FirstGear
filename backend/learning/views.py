@@ -7,7 +7,8 @@ from accounts.models import Role
 from accounts.permissions import only
 from common.errors import not_allowed
 from learners.models import Person
-from learning import checklist, practice
+from learning import checklist, practice, readiness
+from learning.serializers import ConfirmDrivingSerializer
 from learning.serializers import PracticeResultSerializer, PracticeTestSerializer, SubmissionSerializer
 from learning.serializers import ChecklistCountSerializer, ChecklistItemSerializer, ProgressSerializer
 from learning.services import progress
@@ -39,6 +40,17 @@ class ChecklistView(APIView):
         return Response(ChecklistItemSerializer(checklist.update(item_id, **form.validated_data)).data)
 
 
+class DrivingReadinessView(APIView):
+    permission_classes = [only(Role.INSTRUCTOR)]
+
+    @extend_schema(request=ConfirmDrivingSerializer, responses={204: None})
+    def post(self, request, learner_id):
+        form = ConfirmDrivingSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        readiness.set_ready(learner_id, request.user.instructor_id, **form.validated_data)
+        return Response(status=204)
+
+
 class ProgressView(APIView):
     permission_classes = [only(Role.LEARNER, Role.INSTRUCTOR, Role.OFFICE)]
 
@@ -54,4 +66,4 @@ class ProgressView(APIView):
         ):
             raise not_allowed()
         person = get_object_or_404(Person, pk=learner_id)
-        return Response(ProgressSerializer(progress(person.pk)).data)
+        return Response(ProgressSerializer(progress(person.pk, request.user.instructor_id)).data)

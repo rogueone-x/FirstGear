@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useProgress } from './useProgress'
 import { Practice } from './Practice'
+import { TestReady } from '../TestReady'
 import type { components } from '@/shared/api/schema'
 import { labels } from '@/features/skillLevels'
 import { api, unwrap } from '@/shared/api/client'
@@ -34,7 +35,8 @@ export function Checklist({ items, editable = false }: {
 }
 
 export function Progress() {
-  const progress = useProgress(useMe().data?.learner?.id)
+  const id = useMe().data?.learner?.id
+  const progress = useProgress(id)
   return (
     <div className="grid gap-4">
       <h1 className="text-2xl font-semibold">Progress</h1>
@@ -45,6 +47,7 @@ export function Progress() {
       </div>}
       {progress.data && <>
         <Checklist items={progress.data.checklist} />
+        {id && <TestReady id={id} />}
         <Practice />
         <section>
           <h2 className="mb-2 font-semibold">Skill ratings</h2>

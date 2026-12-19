@@ -69,7 +69,10 @@ Bottom tabs: **Today · My hours**
 - **Complete:** tap skills practised, choose a level for each, add a note if needed, save. Pre-selects the weakest skills. Target: under 20 seconds.
 - **Report breakdown:** confirm the vehicle, then "Office has been told. 5 lessons are affected." It updates once Office approves.
 - **First lesson with a learner:** "New to you", with the last instructor's note.
-- **Test-Ready:** offered on the learner's card once no skill is at Needs work.
+- **Test-Ready:** on the Today card after teaching, suggest confirmation when
+  all driving skills are rated above Needs work. Only eligible instructors can
+  confirm or withdraw. Office Learner and Progress show the confirmer for the
+  RTO driving test separately from Theory-Ready for the online test.
 - **Empty:** "No lessons today", with the next working day.
 
 ### My hours

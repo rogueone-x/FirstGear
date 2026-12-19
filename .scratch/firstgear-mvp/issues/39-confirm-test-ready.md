@@ -4,11 +4,11 @@
 
 **Blocked by:** 22 (Skill Ratings and handover)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W23; story 82
 
-- [ ] It is suggested once no skill is at Needs work, and never granted automatically
-- [ ] Only an instructor can confirm or withdraw it
-- [ ] Office and the learner can see it, with who confirmed it
-- [ ] It is never confused with Theory-Ready in wording
+- [x] It is suggested once no skill is at Needs work, and never granted automatically
+- [x] Only an instructor can confirm or withdraw it
+- [x] Office and the learner can see it, with who confirmed it
+- [x] It is never confused with Theory-Ready in wording

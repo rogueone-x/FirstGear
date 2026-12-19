@@ -565,6 +565,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/test-ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_test_ready_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/tests": {
         parameters: {
             query?: never;
@@ -1110,6 +1126,9 @@ export interface components {
             note?: string;
             ratings?: components["schemas"]["SkillRatingInput"][];
         };
+        ConfirmDriving: {
+            confirmed: boolean;
+        };
         Course: {
             code: string;
             name: string;
@@ -1194,6 +1213,13 @@ export interface components {
          * @enum {string}
          */
         DraftStatusEnum: "none" | "ready" | "lapsed" | "accepted";
+        DrivingStatus: {
+            suggested: boolean;
+            can_change: boolean;
+            confirmed_by: string | null;
+            /** Format: date-time */
+            confirmed_at: string | null;
+        };
         DueDates: {
             /** Format: date */
             insurance?: string;
@@ -1752,6 +1778,7 @@ export interface components {
             availability: components["schemas"]["WeeklyAvailability"][];
         };
         Progress: {
+            test_ready: components["schemas"]["DrivingStatus"] | null;
             checklist: components["schemas"]["ChecklistItem"][];
             skills: components["schemas"]["SkillLevel"][];
             notes: components["schemas"]["LessonNote"][];
@@ -3205,6 +3232,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Progress"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_test_ready_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmDriving"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {

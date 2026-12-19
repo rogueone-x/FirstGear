@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ReportBreakdown } from '@/features/instructor/ReportBreakdown'
 import { RateLesson } from '@/features/instructor/RateLesson'
+import { TestReady } from '../TestReady'
 import { labels, weakest } from '@/features/skillLevels'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
@@ -47,6 +48,7 @@ export function Today() {
           })),
     onSuccess: async (_, variables) => {
       setRatingLesson(null)
+      void queryClient.invalidateQueries({ queryKey: ['progress'] })
       setMessage(variables.action === 'complete' ? 'Lesson completed.' : 'No-show recorded.')
       await queryClient.invalidateQueries({ queryKey: ['instructor-today', token] })
     },
@@ -134,6 +136,7 @@ export function Today() {
                     </>
                   )}
                   <ReportBreakdown vehicle={lesson.vehicle} />
+                  {lesson.status !== 'no_show' && lesson.kind !== 'trial' && <TestReady id={lesson.learner.id} />}
                 </div>
               )}
             </article>

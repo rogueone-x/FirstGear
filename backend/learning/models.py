@@ -3,6 +3,15 @@ from django.db import models
 from common.models import Record, VehicleType
 
 
+class DrivingReadiness(Record):
+    enrolment = models.OneToOneField("courses.Enrolment", on_delete=models.CASCADE)
+    instructor = models.ForeignKey("instructors.Instructor", on_delete=models.PROTECT)
+    confirmed_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "test_ready"
+
+
 class Question(Record):
     topic = models.CharField(max_length=20)
     text = models.TextField()

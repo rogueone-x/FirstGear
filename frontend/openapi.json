@@ -1826,6 +1826,54 @@
                 }
             }
         },
+        "/api/learners/{learner_id}/test-ready": {
+            "post": {
+                "operationId": "learners_test_ready_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmDriving"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/tests": {
             "post": {
                 "operationId": "learners_tests_create",
@@ -3835,6 +3883,17 @@
                     }
                 }
             },
+            "ConfirmDriving": {
+                "type": "object",
+                "properties": {
+                    "confirmed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "confirmed"
+                ]
+            },
             "Course": {
                 "type": "object",
                 "properties": {
@@ -4145,6 +4204,32 @@
                 ],
                 "type": "string",
                 "description": "* `none` - none\n* `ready` - ready\n* `lapsed` - lapsed\n* `accepted` - accepted"
+            },
+            "DrivingStatus": {
+                "type": "object",
+                "properties": {
+                    "suggested": {
+                        "type": "boolean"
+                    },
+                    "can_change": {
+                        "type": "boolean"
+                    },
+                    "confirmed_by": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "confirmed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "can_change",
+                    "confirmed_at",
+                    "confirmed_by",
+                    "suggested"
+                ]
             },
             "DueDates": {
                 "type": "object",
@@ -6017,6 +6102,14 @@
             "Progress": {
                 "type": "object",
                 "properties": {
+                    "test_ready": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DrivingStatus"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "checklist": {
                         "type": "array",
                         "items": {
@@ -6039,7 +6132,8 @@
                 "required": [
                     "checklist",
                     "notes",
-                    "skills"
+                    "skills",
+                    "test_ready"
                 ]
             },
             "Question": {

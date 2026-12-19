@@ -148,7 +148,7 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 |---|---|
 | `skills` | vehicle_type, name, position |
 | `skill_ratings` | lesson_id, skill_id, rating (`needs_work`, `getting_there`, `confident`) |
-| `test_ready` | enrolment_id, instructor_id, confirmed_at |
+| `test_ready` | enrolment_id (unique), instructor_id, confirmed_at; withdrawal deletes the confirmation |
 | `licences` | person_id, kind (`learners`, `full`), number, issued_on, expires_on |
 | `rto_tests` | person_id, kind (`learners`, `driving`), test_on, attempt, result (`pending`, `passed`, `failed`), lesson_id |
 | `questions` | topic, text, image, options, answer |
