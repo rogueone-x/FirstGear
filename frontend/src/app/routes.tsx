@@ -16,6 +16,7 @@ import { LoginPage } from '@/app/LoginPage'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
 import { Today as InstructorToday } from '@/features/instructor/Today'
 import { Home as LearnerHome } from '@/features/learner/Home'
+import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Today as OfficeToday } from '@/features/office/Today'
 import { Button } from '@/shared/ui/button'
 import { EmptyScreen } from '@/shared/ui/empty-screen'
@@ -103,14 +104,7 @@ export const router = createBrowserRouter([
           </EmptyScreen>
         ),
       },
-      {
-        path: 'instructors',
-        element: (
-          <EmptyScreen title="Instructors">
-            Instructors, their shifts and their leave will appear here once they are added.
-          </EmptyScreen>
-        ),
-      },
+      { path: 'instructors', element: <OfficeInstructors /> },
       {
         path: 'vehicles',
         element: (

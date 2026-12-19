@@ -147,6 +147,22 @@ def test_next_working_day_with_no_shift_is_null(log_in, suresh):
     assert log_in(suresh).get("/api/instructors/me/today").json()["next_working_day"] is None
 
 
+def test_office_leave_update_changes_instructor_next_working_day(log_in, office, suresh):
+    instructor = suresh.instructor
+    for weekday in (1, 2):
+        Shift.objects.create(
+            instructor=instructor, weekday=weekday, start_time=time(6), end_time=time(14)
+        )
+    instructor_api = log_in(suresh)
+    assert instructor_api.get("/api/instructors/me/today").json()["next_working_day"] == "2027-01-12"
+    response = log_in(office).post(
+        f"/api/instructors/{instructor.pk}/leave",
+        {"starts_at": "2027-01-12T06:00:00+05:30", "ends_at": "2027-01-12T14:00:00+05:30"},
+    )
+    assert response.status_code == 201
+    assert instructor_api.get("/api/instructors/me/today").json()["next_working_day"] == "2027-01-13"
+
+
 def test_transition_rejects_cancelled_and_other_roles(api, log_in, office, suresh, lesson_factory):
     lesson = lesson_factory(suresh.instructor, status=LessonStatus.CANCELLED_BY_SCHOOL)
     path = f"/api/lessons/{lesson.pk}/complete"

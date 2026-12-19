@@ -138,7 +138,8 @@ POST /lessons/812/complete
 |---|---|---|
 | `POST /vehicles/{id}/breakdown` | I O | Takes the vehicle out of service and builds the plan |
 | `POST /vehicles/{id}/return` | O | Back in service |
-| `POST /instructors/{id}/leave` | O | Records leave; builds a plan if it affects today |
+| `POST /instructors/{id}/leave` | O | Records leave; returns confirmed lessons affected (ticket 16 adds a Recovery Plan for today's absence) |
+| `PUT /instructors/{id}/leave/{leave_id}` | O | Correct an existing leave interval; returns confirmed lessons affected |
 | `GET /recovery-plans/{id}` | O | |
 | `PUT /recovery-plans/{id}/items/{item}` | O | Choose another option: `{ "chosen": 1 }` |
 | `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice, then tell learners |
@@ -193,7 +194,8 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/charges` | O | Government fees and licence services |
 | `POST /learners/{id}/payment-reminder` | O | |
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
-| `GET`, `POST`, `PUT /instructors` | O | Profile, shifts and breaks |
+| `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
+| `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
 | `GET`, `PUT /vehicles/{id}` | O | Papers, services, costs, breakdowns and fines |
 | `POST /vehicles/{id}/expenses` | O | |
 | `POST /fines` | O | Vehicle and time → suggested lesson |
@@ -218,6 +220,29 @@ contains `date`, `now` (ISO timestamp with offset), and these arrays:
 `Interval` is `{ starts_at: string, ends_at: string }`, with ISO timestamps and
 offsets. The response includes every vehicle and instructor, even if there are
 no lessons on that date.
+
+Instructor list/detail and edit responses contain `id`, `name`, `phone`, `is_woman`,
+`vehicle_types` (`car`/`scooter`), `hourly_rate_paise`, `on_shift_now`,
+`todays_lessons`, `shifts`, `leave`, and `affected_lessons`. Each lesson in the last
+two lists is `{ id, learner: Ref, starts_at, ends_at }`. `on_shift_now` uses the
+replaceable clock and includes breaks and leave. `todays_lessons` omits cancelled
+lessons. `affected_lessons` is empty on reads; after an edit, it lists confirmed
+lessons whose busy time no longer fits the shifts/breaks/leave or whose vehicle
+type the instructor no longer teaches. These lessons remain confirmed and are
+not moved or deleted automatically. Office must handle the warning.
+
+`POST /instructors` takes `name`, `vehicle_types` and `shifts` (plus optional
+`phone`, `is_woman`, `hourly_rate_paise`). `PUT /instructors/{id}` accepts any
+subset of these fields. Providing `shifts` replaces the weekly schedule; omitting
+it leaves the schedule unchanged. A shift is `{ weekday: 0..6, start_time,
+end_time, break_start?, break_end? }` with local `HH:MM` times, Monday = 0.
+Break times must both be present and fit inside the shift. Same-day shifts
+cannot overlap. `POST /instructors/{id}/leave` and
+`PUT /instructors/{id}/leave/{leave_id}` take `starts_at`, `ends_at`
+(offset-bearing ISO timestamps) and optional `reason`. Both edit endpoints
+return the updated instructor with `affected_lessons`; leave returns 201.
+Invalid intervals return 422 `INVALID` with a dotted `field` (for example,
+`shifts.0.end_time` or `ends_at`). Neither endpoint changes existing lessons.
 
 ## Practice tests, readiness and sharing
 
