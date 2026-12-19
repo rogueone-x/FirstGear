@@ -1,5 +1,6 @@
 from django.db import models
 
+from common import clock
 from common.models import Record
 from scheduling.models import UPCOMING
 
@@ -60,4 +61,7 @@ class RecoveryItem(Record):
     @property
     def is_open(self):
         """Whether there is still a lesson to fix: not once it moved, was cancelled or took place."""
-        return self.applied_at is None and self.lesson.status in UPCOMING
+        if self.applied_at is not None or self.lesson.status not in UPCOMING:
+            return False
+        draft = self.lesson.draft
+        return draft is None or draft.accepted_at is not None or draft.expires_at > clock.now()

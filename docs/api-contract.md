@@ -97,7 +97,9 @@ rating. Order is `needs_work`, `getting_there`, `confident`, then vehicle type
 and curriculum position within a level. Non-empty notes from completed lessons
 are `{ instructor, starts_at, note }`, newest lesson first.
 
-Ticket 05 supplies `next_lesson` (a Lesson or null) and `lessons_left` on Home. The remaining Home fields below are added in later tickets.
+Home supplies `next_lesson` (a Lesson or null), `lessons_left`, `drafted_lessons`
+(the number waiting for review) and `road_lesson_notice` (a message or null).
+The remaining Home fields below are added in later tickets.
 
 ```json
 GET /learners/me/home
@@ -109,6 +111,36 @@ GET /learners/me/home
   "banners": [{ "id": "55", "text": "Your 7:15 AM lesson is now in Car 3.", "lesson_id": "812" }]
 }
 ```
+
+### Course drafts (ticket 19)
+
+`GET /learners/{id}/draft` returns:
+
+```ts
+{
+  id: string | null,
+  learner: Ref,
+  status: "none" | "ready" | "lapsed" | "accepted",
+  expires_at: string | null, // 24 hours from drafting, application Clock
+  today: string,             // local school date
+  lessons: Lesson[],        // current drafted lessons, by time; empty after lapse or acceptance
+  still_to_schedule: number | null, // includes any lessons the engine couldn't place; null without a course
+  road_lesson_notice: string | null
+}
+```
+
+`POST /drafts` accepts `{ "learner_ids": ["42", "44"] }`. It returns one draft
+summary per learner in the input order, with duplicates removed. Placement
+itself follows Priority. An unexpired draft keeps its existing reservations;
+learners without a valid licence or an active course don't receive new drafts.
+
+`POST /learners/{id}/draft/accept` confirms all held lessons in one transaction
+and returns the updated draft summary. Send `{ "draft_id": "10" }` to confirm
+the draft that was reviewed; omitting it targets the current draft. Accepting a
+lapsed or superseded draft returns `409 DRAFT_LAPSED`. Repeating a successful
+acceptance of the same draft is safe. If any slot is no longer valid,
+`SLOT_TAKEN` leaves the entire draft unconfirmed and offers fresh times for that
+lesson.
 
 ## Lessons
 
@@ -150,7 +182,7 @@ Report breakdown calls
 - A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
-- For a move, `GET /lessons/{id}/move` returns `{ "options": Option[], "closest": [] }`, excluding the existing start and covering seven school-calendar days either side of it, never in the past. `POST` moves the same confirmed lesson in place without using it up, and returns the updated Lesson. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson.
+- For a move, `GET /lessons/{id}/move` returns `{ "options": Option[], "closest": [] }`, covering seven school-calendar days either side of the existing start, never in the past. It excludes the existing start for a confirmed lesson and the existing slot for a drafted lesson. `POST` moves the same lesson in place without using it up, and returns the updated Lesson with the same status. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson. A draft keeps its original expiry, and neither its lesson nor its pick-up may start before that expiry.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
 - Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
@@ -242,7 +274,7 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/enrol` | O L | Course and signature |
 | `POST /learners/{id}/documents` | L O | Upload |
 | `POST /documents/{id}/check` | O | |
-| `POST /learners/{id}/licences` | O | Record or correct licence dates; ticket 19 adds drafting |
+| `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
 | `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
 | `POST /tests/{id}/result` | O | Passed or failed |
 | `POST /learners/{id}/payments` | O | |
@@ -300,7 +332,9 @@ Validity includes the expiry date, using Asia/Kolkata dates from the application
 
 Booking callers must use `licensing.services.require_road_licence(person, on_date)`
 within their confirmation transaction for the lesson's local date, including trials.
-Drafting remains ticket 19; there is no booking endpoint in ticket 18.
+Recording the licence used by an active course creates its draft in the same
+transaction when lessons remain and there is no live draft. The licence response
+shape stays the same; read the schedule from the draft endpoint.
 
 Licence reminders are checked every minute by the `licence-reminders` Compose service:
 when the 30-day wait ends, within 30 days of expiry, and after expiry. Late runs catch

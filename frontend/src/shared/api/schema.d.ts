@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["drafts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/enquiries": {
         parameters: {
             query?: never;
@@ -223,6 +239,38 @@ export interface paths {
         get: operations["learners_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_draft_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/draft/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_draft_accept_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -588,6 +636,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptDraft: {
+            draft_id?: string;
+        };
         Action: {
             label: string;
             target: string;
@@ -719,6 +770,29 @@ export interface components {
             out_of_service: boolean;
             outages: components["schemas"]["DayInterval"][];
         };
+        Draft: {
+            id: string | null;
+            learner: components["schemas"]["Ref"];
+            status: components["schemas"]["DraftStatusEnum"];
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date */
+            today: string;
+            lessons: components["schemas"]["LearnerLesson"][];
+            still_to_schedule: number | null;
+            road_lesson_notice: string | null;
+        };
+        DraftBatch: {
+            learner_ids: string[];
+        };
+        /**
+         * @description * `none` - none
+         *     * `ready` - ready
+         *     * `lapsed` - lapsed
+         *     * `accepted` - accepted
+         * @enum {string}
+         */
+        DraftStatusEnum: "none" | "ready" | "lapsed" | "accepted";
         DueDates: {
             /** Format: date */
             insurance?: string;
@@ -858,6 +932,8 @@ export interface components {
         LearnerHome: {
             next_lesson: components["schemas"]["LearnerLesson"] | null;
             lessons_left: number;
+            drafted_lessons: number;
+            road_lesson_notice: string | null;
         };
         LearnerLesson: {
             id: string;
@@ -1404,6 +1480,37 @@ export interface operations {
             };
         };
     };
+    drafts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBatch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     enquiries_create: {
         parameters: {
             query?: never;
@@ -1726,6 +1833,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LearnerList"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_draft_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_draft_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptDraft"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {

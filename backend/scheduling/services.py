@@ -122,6 +122,7 @@ def day_board(date, now):
     # Include a pick-up that begins before midnight, even when the lesson starts on this date.
     lessons = (
         Lesson.objects.filter(starts_at__lt=end, ends_at__gt=start - PICKUP_BUFFER)
+        .without_expired_drafts(now)
         .exclude(status__in=[LessonStatus.CANCELLED_BY_LEARNER, LessonStatus.CANCELLED_BY_SCHOOL])
         .select_related("person", "instructor", "vehicle")
         .order_by("starts_at", "pk")
@@ -152,9 +153,10 @@ def free_times(learner_id, first_day, last_day, replacing=None, near=None):
     Each time is offered once for each instructor who is free. Vehicles of one type are much
     alike to a learner, so only the best free one is named.
     """
-    first_day = max(first_day, timezone.localtime(clock.now()).date())
+    now = clock.now()
+    first_day = max(first_day, timezone.localtime(now).date())
     request = build_request(learner_id, first_day, last_day, replacing, near)
-    school = load_school(first_day, last_day)
+    school = load_school(first_day, last_day, now=now)
     options, closest = engine.find_slots(request, school)
     offered = {}
     for option in options:
@@ -171,22 +173,30 @@ def build_request(learner_id, first_day, last_day, replacing=None, near=None):
             raise not_found()
         return course_request(person, enrolment, first_day, last_day, near)
     lesson = get_object_or_404(
-        person.lessons.select_related("enrolment__course", "vehicle"),
+        person.lessons.without_expired_drafts(clock.now()).select_related(
+            "enrolment__course", "vehicle", "draft"
+        ),
         pk=replacing,
         status__in=UPCOMING,
     )
+    return replacement_request(lesson, first_day, last_day, near)
+
+
+def replacement_request(lesson, first_day, last_day, near=None):
     enrolment = lesson.enrolment
+    hold = lesson.draft if lesson.status == LessonStatus.DRAFTED else None
     return engine.Request(
-        learner=_learner(person, enrolment, replacing),
+        learner=_learner(lesson.person, enrolment, lesson.pk),
         vehicle_type=lesson.vehicle.type,
         licence_kind="full" if enrolment and enrolment.course.is_refresher else "learners",
         minutes=(lesson.ends_at - lesson.starts_at) // timedelta(minutes=1),
         has_pickup=lesson.has_pickup,
         first_day=first_day,
         last_day=last_day,
-        replacing=replacing,
+        replacing=lesson.pk,
         near=near,
         ideal_day=timezone.localtime(lesson.starts_at).date(),
+        not_before=hold.expires_at if hold else None,
     )
 
 
@@ -196,7 +206,7 @@ def _ideal_day(learner, enrolment):
     deadline = engine.deadline(learner, today)
     if deadline is None or enrolment.course.is_refresher:
         return None
-    upcoming = enrolment.lessons.filter(
+    upcoming = enrolment.lessons.without_expired_drafts(clock.now()).filter(
         kind=LessonKind.COURSE,
         status__in=UPCOMING,
         starts_at__gt=clock.now(),
@@ -233,19 +243,20 @@ def course_request(person, enrolment, first_day, last_day, near=None):
     )
 
 
-def load_school(first_day, last_day):
+def load_school(first_day, last_day, *, now=None):
     """A snapshot of everything the engine needs to know to fill these days."""
     tz = timezone.get_current_timezone()
+    now = now or clock.now()
     window = engine.Span(
         datetime.combine(first_day, time.min, tz), datetime.combine(last_day, time.max, tz)
     )
-    lessons = Lesson.objects.filter(
+    lessons = Lesson.objects.without_expired_drafts(now).filter(
         status__in=HOLDS_SLOT, starts_at__lte=window.end, ends_at__gte=window.start
     ).select_related("person")
     instructors = Instructor.objects.order_by("id").prefetch_related("shifts", "leave")
     vehicles = Vehicle.objects.order_by("id").prefetch_related("due_dates", "breakdowns")
     return engine.School(
-        now=clock.now(),
+        now=now,
         tz=tz,
         instructors=[_instructor(row) for row in instructors],
         vehicles=[_vehicle(row) for row in vehicles],

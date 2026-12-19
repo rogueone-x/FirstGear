@@ -28,5 +28,7 @@ TIRING_RUN_FACTOR = 0.5
 TEST_OPENS_AFTER = timedelta(days=30)  # From the issue of a learner's licence
 VEHICLE_NOTICE_DAYS = 14
 
+DRAFT_HOLD = timedelta(hours=24)
+DRAFT_SEARCH_DAYS = timedelta(days=3)
 RECOVERY_DAYS = timedelta(days=7)  # How far ahead a Recovery Plan may move a lesson
 MOST_ALTERNATIVES = 3  # Kept for each lesson, besides the fix chosen for it

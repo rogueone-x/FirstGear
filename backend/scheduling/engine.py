@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 from config.school import (
     CLOSE_TO_A_TIME,
+    DRAFT_SEARCH_DAYS,
     MOST_ALTERNATIVES,
     MOST_NEAR_MISSES,
     PICKUP_BUFFER,
@@ -159,6 +160,7 @@ class Request:
     replacing: int | None = None  # Ignore this lesson when checking clashes
     near: datetime | None = None  # As close as possible to this, whatever times they prefer
     ideal_day: date | None = None  # Where even spacing would put the lesson
+    not_before: datetime | None = None  # Earliest busy start, for a draft's review window
 
     @property
     def pickup_area(self) -> str:
@@ -240,14 +242,14 @@ class _Start:
     busy: Span
 
 
-def find_slots(request: Request, school: School) -> Slots:
+def find_slots(request: Request, school: School, *, best_only: bool = False) -> Slots:
     """Every slot that breaks no Need, best first. Without any, the few that come closest.
 
     Equal scores go to the start closest to `near` if it is set, then to the earlier start, then to
     the lowest instructor and vehicle id.
     """
     tries = _tries(request, school)
-    options = [
+    eligible = (
         Option(
             instructor.resource,
             vehicle.resource,
@@ -260,18 +262,21 @@ def find_slots(request: Request, school: School) -> Slots:
         if not instructor.breaks
         for vehicle in attempt.vehicles
         if not vehicle.breaks
-    ]
+    )
+    def order(option):
+        return (
+            -option.score,
+            _distance(request, option.starts_at),
+            option.starts_at,
+            option.instructor.id,
+            option.vehicle.id,
+        )
+
+    if best_only:
+        return Slots(nsmallest(1, eligible, key=order), [])
+    options = sorted(eligible, key=order)
     if not options:
         return Slots([], _closest(request, tries))
-    options.sort(
-        key=lambda o: (
-            -o.score,
-            _distance(request, o.starts_at),
-            o.starts_at,
-            o.instructor.id,
-            o.vehicle.id,
-        )
-    )
     return Slots(options, [])
 
 
@@ -427,7 +432,40 @@ def priority(request: Request, today: date) -> float:
     return value * TIRING_RUN_FACTOR if run <= learner.lesson_days else value
 
 
-def place_together(requests: list[Request], school: School) -> list[Placement]:
+def draft_requests(request: Request, count: int, today: date, expiry: date, occupied: set[date]):
+    """Spread ideal dates over the available days, extending only if the target is too close."""
+    tomorrow = today + timedelta(days=1)
+    finish_by = deadline(request.learner, today) if request.licence_kind == "learners" else None
+    target = min(expiry, finish_by - timedelta(days=1)) if finish_by else expiry
+    unavailable = occupied | request.learner.test_days
+    days = [
+        tomorrow + timedelta(days=offset)
+        for offset in range((target - tomorrow).days + 1)
+        if tomorrow + timedelta(days=offset) not in unavailable
+    ]
+    last_day = target
+    if len(days) < count:
+        last_day = expiry
+        next_day = max(tomorrow, target + timedelta(days=1))
+        while next_day <= expiry and len(days) < count:
+            if next_day not in unavailable:
+                days.append(next_day)
+            next_day += timedelta(days=1)
+
+    placeable = min(count, len(days))
+    for index in range(placeable):
+        ideal = days[round(index * (len(days) - 1) / max(1, placeable - 1))]
+        yield replace(
+            request,
+            first_day=max(tomorrow, ideal - DRAFT_SEARCH_DAYS),
+            last_day=min(last_day, ideal + DRAFT_SEARCH_DAYS),
+            ideal_day=ideal,
+        )
+
+
+def place_together(
+    requests: list[Request], school: School, *, best_only: bool = False
+) -> list[Placement]:
     """Give each learner their best option, most urgent first, as if those before had booked.
 
     Lessons already in the school keep their slots, including any being replaced: only the
@@ -435,7 +473,7 @@ def place_together(requests: list[Request], school: School) -> list[Placement]:
     """
     placements = []
     for request in sorted(requests, key=lambda r: _turn(r, school)):
-        slots = find_slots(request, school)
+        slots = find_slots(request, school, best_only=best_only)
         chosen = slots.options[0] if slots.options else None
         placements.append(Placement(request, chosen, slots))
         if chosen:
@@ -549,7 +587,7 @@ def _starts(request: Request, school: School) -> Iterator[_Start]:
         while (end := start + length) <= closes:
             lesson = Span(start, end)
             busy = request.busy(lesson)
-            if busy.start >= school.now:
+            if busy.start >= max(school.now, request.not_before or school.now):
                 yield _Start(day, lesson, busy)
             start += STEP
 
