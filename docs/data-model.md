@@ -20,7 +20,7 @@ PostgreSQL. Every table also has `id` and `created_at`. Money is whole paise. Ti
 | `people` | name, phone (unique), email, source (`call`, `walk_in`, `whatsapp`), wants (`scooter`, `car`), self_reported_licence_status (`unknown`, `none`, `learners`, `full`), pickup_address, pickup_area, woman_instructor_must |
 | `follow_ups` | person_id, note, by_user_id |
 | `availability` | person_id, weekday, from_time, to_time, kind (`prefer`, `cant`) |
-| `documents` | person_id, kind (`id`, `address`, `photo`), file, checked_at, checked_by |
+| `documents` | person_id, kind (`id`, `address`, `photo`; unique per person), private file, checked_at, checked_by (Office user) |
 
 An **Enquiry** is a person with no enrolment. A **Learner** is a person with one. There is no stage column to fall out of step.
 
@@ -186,5 +186,5 @@ then ID descending. Each submission records the result at the configured pass ma
 |---|---|
 | `recovery_plans` | cause (`breakdown`, `absence`), breakdown_id or leave_id (each unique, exactly one set), closed_at |
 | `recovery_items` | plan_id, lesson_id, options (JSON, best first), chosen, decision_reason, applied_at |
-| `messages` | person_id, lesson_id, kind, subject, body, email_status (`sent`, `failed`, `skipped`), seen_at |
+| `messages` | person_id, optional lesson_id and recovery_plan_id, kind, subject, body, email_status (`pending`, `sent`, `failed`, `skipped`), seen_at, reminder_key (nullable; unique lesson or test ID and appointment date for email-only reminders) |
 | `share_links` | person_id, token (unique random 256 bits), turned_off_at (null for at most one link per person) |

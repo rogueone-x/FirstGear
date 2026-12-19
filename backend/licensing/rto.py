@@ -10,6 +10,7 @@ from config.school import TEST_OPENS_AFTER
 from learners.models import Person
 from licensing import services
 from licensing.models import RTOTest
+from notifications.services import send_message
 from scheduling import lessons
 from scheduling.services import IST
 
@@ -109,3 +110,8 @@ def _save_result(test, result):
         test.lesson.refresh_from_db(fields=["status"])
     test.result = result
     test.save(update_fields=["result"])
+    if test.kind == "driving" and result == "passed":
+        send_message(
+            person=test.person, kind="driving-pass", subject="You passed your driving test!",
+            body="Congratulations! Reply with a review of your lessons or ask Office about the Refresher course.",
+        )

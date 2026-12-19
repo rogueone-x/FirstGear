@@ -32,7 +32,8 @@ Bottom tabs: **Home · Lessons · Progress · Licence & Bill**
 | Failed | "Book extra lessons" |
 | Passed | Review request and next course |
 
-If several apply, show the highest in this order: pay before test, test booked, finish joining, schedule waiting, then the rest.
+If several apply, show the highest in this order: pay before test, test booked, latest driving result, finish joining, schedule waiting, then the rest.
+After a fail the booking form uses unscheduled included lessons before offering paid extras. After a pass the review and Refresher enquiry go to Office by email.
 
 ### Lessons
 
@@ -56,6 +57,7 @@ Office uses + and − on the Learner page to update counts such as “Simulator
 - **Share my progress:** creates a link. Says exactly what the viewer will see, and can be turned off.
 
 ### Licence & Bill
+- Joining shows missing, waiting and checked files. Choose each image once and draw the enrolment signature with a finger. Office can open and check each document on the learner page.
 - **Shows:** documents, learner's licence dates, earliest driving test date, and tests.
 - **Bill:** school fee, GST, government fees as their own section, payments and balance. Prints cleanly.
 
@@ -81,6 +83,7 @@ Bottom tabs: **Today · My hours**
 ## Office (desktop)
 
 Top navigation: **Today · Learners · Instructors · Vehicles · Business**, with search always visible.
+Search by part of a name or phone. Results open the Enquiry or Learner; no matches offer a new Enquiry.
 
 ### Today
 Based on prototype variant C, with parts of B.
@@ -103,6 +106,7 @@ Based on prototype variant C, with parts of B.
 - **After approving (ticket 10):** "4 lessons moved. 1 lesson still needs you."
   Ticket 11 adds learner notifications and names any email failures, with a Call button.
 - **Nothing wrong:** "Nothing needs fixing", with the day board.
+- **Failed driving test:** Book a new date opens that learner’s booking form. The item clears when booked.
 - **Unplaced lesson:** an Attention Item that opens the closest slots, each with the Need it breaks in plain words. Slots that break a Need Office can't override are shown, but can't be chosen. To place one that breaks a Need, Office confirms the learner has agreed, gives a reason, and is reminded to call them.
 - **Moving by hand:** select a lesson, then choose a slot. Dragging isn't needed.
 
@@ -141,5 +145,5 @@ Each ratio shows the count, denominator and percentage, or “Not enough data ye
 
 Progress previews the exact read-only view and provides Create, Copy and Turn off.
 `/p/:token` opens on a phone without login: first name, lessons left, skills and
-balance due. Next step awaits ticket 30. It never shows phone, address, documents
+balance due and the next-step title. It never shows phone, address, documents
 or payment history. Once turned off: “This link is no longer active”.

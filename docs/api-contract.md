@@ -90,16 +90,18 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 
 | Method and path | Who | Does |
 |---|---|---|
-| `GET /learners/me/home` | L | Next step, next lesson, lessons left, banners |
+| `GET /learners/me/home` | L | `next_step: {title,detail,target}`, `tracks: {training,licence,payment}`, next lesson, lessons left, draft and banners. Targets use learner routes including `#lesson-{id}`, `#joining`, `#practice`, `#tests`, `#bill`. |
 | `GET`, `PUT /learners/{id}/profile` | L O | `id`, `name`, `phone`, pick-up, woman instructor, "prefer" and "can't" times |
 | `GET /learners/{id}/lessons` | L O | Upcoming and past |
 | `GET /learners/{id}/draft` | L O | Drafted schedule and any unplaced lessons |
 | `POST /learners/{id}/draft/accept` | L O | Confirm every drafted lesson |
 | `POST /drafts` | O | Draft for several learners, in Priority order |
 | `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, instructor notes and active `checklist: [{id,kind,done,total}]` |
-| `GET /learners/{id}/licence` | L O | Licence dates, tests and documents |
+| `GET /learners/{id}/licence` | L O | Licence dates and tests |
+| `GET /learners/{id}/documents` | L O | `{course, signed_at, documents: [{id, kind, checked_at, checked_by}]}`. Null course without active enrolment. Missing kinds need uploading; null check means waiting. |
+| `GET /learners/{id}/documents/{kind}` | L O | Owner or Office only; private image download, no-store |
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
-| `POST /messages/{id}/seen` | L | Dismiss a banner |
+| `POST /messages/{id}/seen` | L | Dismiss an owned banner; returns 204, including if already dismissed |
 
 Profile `PUT` replaces `pickup_address` (empty for no pick-up), `woman_instructor_must`,
 and `availability` (an empty list clears the weekly times). Optional `pickup_area`
@@ -303,7 +305,7 @@ GET /recovery-plans/9
 - Approving twice is harmless, because applied items are skipped.
 - An item's `is_open` is false once its lesson has moved, been cancelled or taken place. Only open items can be chosen for or approved.
 - An item's `told` is true once its fix is applied, and its `lesson` then shows the new place.
-- In ticket 10, `told` marks application only; learner messages and email are ticket 11.
+- `told` marks application, not email delivery. Approving a plan saves one Home banner per learner whose lesson moved in that approval and sends its email after commit. `unreached` gives `{ learner, phone }` for learners whose latest email for this plan failed or had no address.
   Office Today says how many fixes moved, not how many learners were notified.
 - The plan stays open when every item is applied, until the vehicle returns. Choosing or approving in a closed plan is `INVALID`.
 
@@ -330,8 +332,8 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /enquiries/{id}/follow-ups` | O | |
 | `GET /courses` | O | Catalogue: array of `{code,name,price_paise,included_lessons}`; null count means per lesson |
 | `POST /learners/{id}/enrol` | O | Enrol an Enquiry; signature is separate |
-| `POST /learners/{id}/documents` | L O | Upload |
-| `POST /documents/{id}/check` | O | |
+| `POST /learners/{id}/documents` | L O | Multipart `kind` (id, address, photo or learner-only signature), `file` (JPEG/PNG ≤5 MiB and ≤30 MP); 201, or 422 with field for invalid or duplicate uploads |
+| `POST /documents/{id}/check` | O | 204; preserves first checker email and time on repeat |
 | `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
 | `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
 | `POST /tests/{id}/result` | O | Passed or failed |
@@ -378,6 +380,13 @@ Attempts are numbered separately for each kind. `lesson` is
 online test or an older date-only record. A date-only pending driving test can
 have a reservation added for that date without creating another attempt.
 
+A failed driving attempt routes Home to `/learner/lessons#book` and the
+`driving-test-open` action to `/office/learners/{id}#book-test` while the
+licence is valid. A new booking replaces the failure step. Recording a pass
+once saves one review/Refresher message and emails it after commit; repeating
+the same result is idempotent. The Home `next_step.target` is then a `mailto:`
+link to the school address from `MAIL_FROM`.
+
 ### Enquiries (ticket 23)
 
 `POST /enquiries` requires `name`, `phone`, `source`, `wants` and
@@ -404,7 +413,12 @@ removes the item on the next read.
 
 ### Licence dates (ticket 18)
 
-`GET /learners` is the basic Office learner list. Each row has `id`, `name`,
+Office `GET /search?q=` matches partial names (case insensitive) or phone digits
+and returns `[{id,name,phone,enrolled}]`, or `[]` to offer a new Enquiry.
+`GET /learners` accepts the same `q`, optional `learner_id` (includes the learner's Home `next_step`, otherwise null) and optional `filter`
+(`enquiries`, `waiting_for_licence`, `ready_for_test` for instructor-confirmed
+Test-Ready, or `owes_money` for positive balances). Each row has nullable `course`
+(null for enquiries), `tracks: {training,licence,payment}` in plain words, `theory_ready`, `id`, `name`,
 `phone`, and `licence_dates` with the same shape as `GET /learners/{id}/licence`:
 
 ```ts
@@ -752,7 +766,7 @@ returns 422 INVALID (`token`, `answers` or `answers.i`). Returns
 | `POST /learners/{id}/test-ready` | I | Confirm or withdraw |
 | `GET /instructors/me/hours` | I | Hours and pay for a month |
 | `POST`, `DELETE /learners/me/share-link` | L | Create or turn off |
-| `GET /shared/{token}` | anyone | First name, rated skills, lessons left and balance due only |
+| `GET /shared/{token}` | anyone | First name, rated skills, next step title, lessons left and balance due only |
 
 Only the learner's Progress includes `sharing: {url: string|null, preview}`.
 Bodyless `POST /learners/me/share-link` replaces any active link and returns
@@ -760,9 +774,9 @@ Bodyless `POST /learners/me/share-link` replaces any active link and returns
 and returns 204 even when already off. Tokens use 32 random bytes encoded as
 URL-safe text. Old links stay inactive. Unknown and revoked tokens both return
 410 LINK_INACTIVE, “This link is no longer active”. Public GET needs no login.
-The preview and public response allow only `{first_name, skills:[{name,rating}],
+The preview and public response allow only `{first_name, next_step: string, skills:[{name,rating}],
 lessons_left, balance_due_paise}` (positive balance or zero); no notes, contact
-details, documents or transactions. Next step is deferred to ticket 30.
+details, documents or transactions. Only the title is shared, without detail or target.
 
 ## Demo mode only
 
@@ -771,8 +785,16 @@ These routes are absent when `DEMO_MODE` is false. All three require an Office t
 | Method and path | Request | Response |
 |---|---|---|
 | `POST /demo/clock` | `{ "now": "<ISO 8601 timestamp with offset>" }` | `{ "now": "<ISO 8601 timestamp with offset>" }` |
-| `POST /demo/load` | `{ "snapshot": "monday" }` | `{ "snapshot": "monday", "now": "<ISO 8601 timestamp with offset>", "token": "...", "role": "office" }` |
+| `POST /demo/load` | `{ snapshot: "start" \| "monday" }` | `{ snapshot: "start" \| "monday", now: "<ISO 8601 timestamp with offset>", token: "...", role: "office" }` |
 | `POST /demo/login-as` | `{ "email": "<seeded account email>" }` | `{ "token": "...", "role": "learner\|instructor\|office" }` |
 
 Reloading replaces the demo accounts, so use the returned Office token for subsequent
 requests. `login-as` returns a separate token; it does not change the caller's role.
+`start` opens on 21 December 2026 at 10:00 IST with no people or learner accounts;
+`monday` opens on 11 January 2027 at 06:15 IST with the Car 7 scene.
+
+`POST /demo/clock` also checks day-before reminders in the API process after
+setting the clock. At or after 18:00 IST, confirmed lessons and pending tests
+tomorrow get one email per appointment and local date. A reserved test counts
+once. Date-only tests give the known details and direct learners to Office.
+Failed deliveries are recorded and repeated calls do not resend.

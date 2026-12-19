@@ -4,11 +4,13 @@
 
 **Blocked by:** 27 (Documents and signature)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W27
 
-- [ ] Loading `start` sets the clock to Monday 21 December 2026, 10:00 AM, and Priya doesn't exist
-- [ ] Office records her Enquiry, enrols her with the licence she already has, and she signs and accepts 20 lessons in one tap
-- [ ] The scene runs twice in a row, resetting between takes
-- [ ] Both snapshots load cleanly from an empty database
+- [x] Loading `start` sets the clock to Monday 21 December 2026, 10:00 AM, and Priya doesn't exist
+- [x] Office records her Enquiry, enrols her with the licence she already has, and she signs and accepts 20 lessons in one tap
+- [x] The scene runs twice in a row, resetting between takes
+- [x] Both snapshots load cleanly from an empty database
+
+`test_start_snapshot.py` loads both baselines from empty tables and runs two API takes through invitation, login, uploads, signing and one acceptance of 20 confirmed lessons.

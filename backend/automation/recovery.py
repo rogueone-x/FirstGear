@@ -3,6 +3,7 @@
 Building one moves nothing and tells nobody. Only Office's approval does.
 """
 
+from collections import defaultdict
 from dataclasses import replace
 from datetime import datetime, time, timedelta
 
@@ -16,6 +17,8 @@ from common.errors import invalid, not_found
 from config.school import RECOVERY_DAYS
 from fleet import services as fleet
 from instructors import services as instructors
+from notifications.models import Message
+from notifications.services import send_message
 from scheduling import engine, lessons
 from scheduling.models import UPCOMING, LessonKind
 from scheduling.serializers import OptionSerializer
@@ -96,11 +99,15 @@ def _approve(plan_id, user):
         for start in (item.lesson.starts_at, _chosen_start(item))
     )
     holding = engine.fixes_that_hold([_fix(item) for item in decided], _load_school())
+    changes = defaultdict(list)
     for item in decided:
         option = holding.fixes.get(item.lesson_id)
         if option is None:
             result["stale"].append(item.pk)
             continue
+        before = _lesson_place(item.lesson.starts_at, item.lesson.instructor.name, item.lesson.vehicle.name)
+        after = _lesson_place(option.starts_at, option.instructor.name, option.vehicle.name)
+        changes[item.lesson.person].append((item.lesson, f"Before: {before}.\nNow: {after}."))
         lessons.move_by_school(item.lesson, option, user, reason=title(plan))
         item.applied_at = clock.now()
         # Its new place meets every Need, so no other plan has to fix it either.
@@ -110,7 +117,18 @@ def _approve(plan_id, user):
         result["applied"].append(item.pk)
     # Nothing is chosen for Office here, or a second tap could approve a fix they never saw.
     _find_options([item for item in items if item.applied_at is None], plan, _load_school())
+    for person, moves in changes.items():
+        intro = "FirstGear moved your lesson." if len(moves) == 1 else "FirstGear moved these lessons."
+        send_message(
+            person=person, kind="lesson-change", subject="FirstGear: lesson change",
+            body="\n\n".join([intro, *(text for _, text in moves)]),
+            lesson=moves[0][0], recovery_plan=plan,
+        )
     return result
+
+
+def _lesson_place(start, instructor, vehicle):
+    return f"{timezone.localtime(start):%A, %-d %B at %-I:%M %p} with {instructor} in {vehicle}"
 
 
 @transaction.atomic
@@ -162,7 +180,7 @@ def _lock_plan(plan_id):
 
 def _lock_items(plan):
     items = (
-        plan.items.select_related("lesson__person", "lesson__vehicle", "lesson__draft")
+        plan.items.select_related("lesson__person", "lesson__vehicle", "lesson__instructor", "lesson__draft")
         .select_for_update(of=("self", "lesson"))
         .order_by("lesson_id")
     )
@@ -354,6 +372,7 @@ def plan_details(plan_id):
         },
         "closed_at": plan.closed_at,
         "waiting": _waiting(plan, items),
+        "unreached": _unreached(plan),
         "items": [
             {
                 "id": item.pk,
@@ -367,6 +386,17 @@ def plan_details(plan_id):
             for item in items
         ],
     }
+
+
+def _unreached(plan):
+    latest = {}
+    for message in plan.messages.select_related("person").order_by("-pk"):
+        latest.setdefault(message.person_id, message)
+    return [
+        {"learner": ref(message.person), "phone": message.person.phone}
+        for message in latest.values()
+        if message.email_status in (Message.EmailStatus.FAILED, Message.EmailStatus.SKIPPED)
+    ]
 
 
 def _waiting(plan, items):

@@ -61,7 +61,7 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
       )}
       {!!remaining && <p>{remaining} {remaining === 1 ? 'lesson is' : 'lessons are'} still unscheduled.</p>}
       {lessons.map((lesson) => (
-        <div key={lesson.id} className="grid gap-2">
+        <div key={lesson.id} id={status === 'ready' ? `lesson-${lesson.id}` : undefined} tabIndex={-1} className="grid gap-2">
           <LessonCard lesson={lesson} />
           {lesson.can_move && editing === lesson.id ? (
             <MoveLesson lessonId={lesson.id}

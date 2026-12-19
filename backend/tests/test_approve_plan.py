@@ -15,7 +15,7 @@ from instructors.models import Instructor
 from learners.models import Person
 from scheduling.models import Lesson, LessonChange
 
-from .test_monday_snapshot import demo_mode, demo_office, mode  # noqa: F401
+from .test_monday_snapshot import client_for, demo_mode, demo_office, mode  # noqa: F401
 from .test_recovery_plan import ALL_DAY, MONDAY, at, by_learner, chosen, fix, get_plan, report
 from .test_recovery_plan import scene as car_7_scene  # noqa: F401
 from .test_slots import add_instructor, add_lesson, add_vehicle, enrol
@@ -84,6 +84,54 @@ def test_approving_moves_every_lesson_with_a_fix(scene):
     assert [name for name, item in items.items() if item["told"]] == [
         "Rohan", "Priya", "Neha", "Kavya",
     ]
+
+
+def test_approval_sends_one_message_only_to_affected_learners(scene, mailoutbox):
+    office, _, plan = scene
+
+    def learner(email):
+        token = office.post("/api/demo/login-as", {"email": email}).json()["token"]
+        return client_for(token)
+
+    priya = learner("learner@example.com")
+    arjun = learner("arjun@example.invalid")
+    home = "/api/learners/me/home"
+    assert priya.get(home).json()["banners"] == []
+    assert mailoutbox == []
+    approve(office, plan)
+    assert sorted(email.to[0] for email in mailoutbox) == [
+        "kavya@example.invalid", "neha@example.invalid", "priya@example.invalid",
+        "rohan@example.invalid",
+    ]
+    (banner,) = priya.get(home).json()["banners"]
+    assert banner["lesson_id"] == by_learner(plan)["Priya"]["lesson"]["id"]
+    assert "Before:" in banner["text"] and "Car 7" in banner["text"]
+    assert "Now:" in banner["text"] and "Car 3" in banner["text"]
+    assert banner["text"] in next(email.body for email in mailoutbox if email.to == ["priya@example.invalid"])
+    assert arjun.get(home).json()["banners"] == []
+    seen = f"/api/messages/{banner['id']}/seen"
+    assert arjun.post(seen).status_code == 404
+    assert priya.post(seen).status_code == 204
+    assert priya.post(seen).status_code == 204
+    approve(office, plan)
+    assert priya.get(home).json()["banners"] == []
+    assert len(mailoutbox) == 4
+
+
+def test_failed_email_still_moves_lesson_and_office_can_call(scene, monkeypatch):
+    office, _, plan = scene
+
+    def deliver(*, recipient, subject, body):
+        return recipient != "priya@example.invalid"
+
+    monkeypatch.setattr("notifications.services.send_email", deliver)
+    assert approve(office, plan)["applied"] == ids(plan, "Rohan", "Priya", "Neha", "Kavya")
+    assert day_places(office)["Priya"][0] == "Car 3"
+    (missed,) = reopen(office, plan)["unreached"]
+    assert missed["learner"]["name"] == "Priya"
+    assert missed["phone"] == Person.objects.get(name="Priya").phone
+    token = office.post("/api/demo/login-as", {"email": "learner@example.com"}).json()["token"]
+    assert client_for(token).get("/api/learners/me/home").json()["banners"]
 
 
 def test_a_fix_that_went_stale_gets_fresh_options_and_the_rest_go_through(scene):

@@ -26,6 +26,7 @@ def test_shared_response_and_revocation(api, office, suresh, log_in, lesson_fact
         assert client.post(path).status_code == client.delete(path).status_code == 403
         assert "sharing" not in client.get(progress).json()
     expected = {"first_name": "Asha", "lessons_left": 19, "balance_due_paise": 715000,
+                "next_step": "Finish joining",
                 "skills": [{"name": skill.name, "rating": "confident"}]}
     assert learner.get(progress).json()["sharing"] == {"preview": expected, "url": None}
 

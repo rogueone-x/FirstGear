@@ -114,7 +114,7 @@ Front-end types are generated from the OpenAPI output of drf-spectacular, so the
 
 | Job | When | Does |
 |---|---|---|
-| Day-before reminders | Daily, 6 PM | Emails everyone with a lesson or test tomorrow |
+| Day-before reminders | Daily from 6 PM IST | Compose `day-before-reminders` runs `python manage.py send_day_before_reminders --loop` every minute; omit `--loop` for one check. Emails tomorrow's confirmed lessons and pending tests once. |
 | Lapse drafts | Hourly | Releases drafted schedules not accepted within 24 hours |
 
 Attention Items need no job, because they are calculated when read.

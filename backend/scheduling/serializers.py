@@ -4,7 +4,9 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.serializers import OffsetDateTimeField, RefSerializer
+from learners.serializers import NextStepSerializer, TracksSerializer
 from learning.models import Level
+from notifications.serializers import BannerSerializer
 from scheduling.engine import OVERRIDABLE, Need
 from scheduling.models import LessonKind, LessonStatus
 
@@ -185,10 +187,13 @@ class LearnerScheduleSerializer(serializers.Serializer):
 
 
 class LearnerHomeSerializer(serializers.Serializer):
+    next_step = NextStepSerializer()
+    tracks = TracksSerializer()
     next_lesson = LearnerLessonSerializer(allow_null=True)
     lessons_left = serializers.IntegerField()
     drafted_lessons = serializers.IntegerField()
     road_lesson_notice = serializers.CharField(allow_null=True)
+    banners = BannerSerializer(many=True)
 
 
 class DraftSerializer(serializers.Serializer):

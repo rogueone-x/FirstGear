@@ -103,8 +103,12 @@ def test_booking_reserves_a_lesson_without_using_it_up(priya, log_in, clock):
     )
     assert log_in(teacher).post(f"/api/lessons/{lesson['id']}/complete", {}).status_code == 200
     assert client.get(path).json()["past"][0]["status"] == "completed"
-    assert client.get("/api/learners/me/home").json() == {
+    home = client.get("/api/learners/me/home").json()
+    assert home.pop("tracks")["training"] == "Lessons complete"
+    assert home.pop("next_step")["title"] == "Finish joining"
+    assert home == {
         "next_lesson": None, "lessons_left": 0, "drafted_lessons": 0, "road_lesson_notice": None,
+        "banners": [],
     }
 
 

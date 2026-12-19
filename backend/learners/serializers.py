@@ -10,6 +10,7 @@ class SharedSkillSerializer(serializers.Serializer):
 
 
 class SharedProgressSerializer(serializers.Serializer):
+    next_step = serializers.CharField()
     first_name = serializers.CharField()
     lessons_left = serializers.IntegerField()
     balance_due_paise = serializers.IntegerField()
@@ -64,6 +65,36 @@ class ProfileSerializer(LearnerIdentitySerializer, ProfileInputSerializer):
     lesson_warnings = LessonNeedWarningSerializer(many=True)
 
 
+class NextStepSerializer(serializers.Serializer):
+    title = serializers.CharField()
+    detail = serializers.CharField()
+    target = serializers.CharField()
+
+
+class TracksSerializer(serializers.Serializer):
+    training = serializers.CharField()
+    licence = serializers.CharField()
+    payment = serializers.CharField()
+
+
+class SearchQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100)
+
+
+class DirectoryQuerySerializer(SearchQuerySerializer):
+    learner_id = serializers.IntegerField(required=False, min_value=1)
+    filter = serializers.ChoiceField(required=False, source="filter_by", choices=[
+        "enquiries", "waiting_for_licence", "ready_for_test", "owes_money",
+    ])
+
+
+class SearchResultSerializer(LearnerIdentitySerializer):
+    enrolled = serializers.BooleanField()
+
+
 class LearnerListSerializer(LearnerIdentitySerializer):
+    next_step = NextStepSerializer(allow_null=True)
+    course = serializers.CharField(allow_null=True)
+    tracks = TracksSerializer()
     theory_ready = serializers.BooleanField()
     licence_dates = LicenceSummarySerializer()
