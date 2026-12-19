@@ -1202,6 +1202,144 @@
                 }
             }
         },
+        "/api/lessons/{lesson_id}/move": {
+            "get": {
+                "operationId": "lessons_move_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "lesson_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "lessons"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Slots"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "lessons_move_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "lesson_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "lessons"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MoveLesson"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LearnerLesson"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/lessons/{lesson_id}/no-show": {
             "post": {
                 "operationId": "lessons_no_show_create",
@@ -1963,12 +2101,6 @@
             "BookLesson": {
                 "type": "object",
                 "properties": {
-                    "kind": {
-                        "$ref": "#/components/schemas/BookLessonKindEnum"
-                    },
-                    "learner_id": {
-                        "type": "string"
-                    },
                     "instructor_id": {
                         "type": "string"
                     },
@@ -1978,6 +2110,12 @@
                     "starts_at": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/BookLessonKindEnum"
+                    },
+                    "learner_id": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -3310,6 +3448,26 @@
                     "instructor",
                     "learner",
                     "role"
+                ]
+            },
+            "MoveLesson": {
+                "type": "object",
+                "properties": {
+                    "instructor_id": {
+                        "type": "string"
+                    },
+                    "vehicle_id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "instructor_id",
+                    "starts_at",
+                    "vehicle_id"
                 ]
             },
             "NearMiss": {

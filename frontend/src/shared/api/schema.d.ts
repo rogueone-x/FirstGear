@@ -373,6 +373,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons/{lesson_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lessons_move_retrieve"];
+        put?: never;
+        post: operations["lessons_move_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lessons/{lesson_id}/no-show": {
         parameters: {
             query?: never;
@@ -602,12 +618,12 @@ export interface components {
             action: components["schemas"]["Action"];
         };
         BookLesson: {
-            kind: components["schemas"]["BookLessonKindEnum"];
-            learner_id: string;
             instructor_id: string;
             vehicle_id: string;
             /** Format: date-time */
             starts_at: string;
+            kind: components["schemas"]["BookLessonKindEnum"];
+            learner_id: string;
         };
         /**
          * @description * `course` - course
@@ -1007,6 +1023,12 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             learner: components["schemas"]["Ref"] | null;
             instructor: components["schemas"]["Ref"] | null;
+        };
+        MoveLesson: {
+            instructor_id: string;
+            vehicle_id: string;
+            /** Format: date-time */
+            starts_at: string;
         };
         NearMiss: {
             instructor: components["schemas"]["Ref"];
@@ -2009,6 +2031,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonMarked"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lessons_move_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Slots"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lessons_move_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveLesson"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerLesson"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {
