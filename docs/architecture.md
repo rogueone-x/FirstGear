@@ -108,7 +108,7 @@ Front-end types are generated from the OpenAPI output of drf-spectacular, so the
 | **Files** | Served only through the API, to the learner who owns them and to Office |
 | **Email failure** | Recorded and shown to Office. Never undoes the action that triggered it |
 | **Refreshing** | Office Today polls every 5 seconds, Learner Home and Instructor Today every 15 |
-| **Settings** | Prices, Cutoff, buffer, reminder timings and scoring weights live in one config file |
+| **Settings** | Prices, Cutoff, buffer, reminder timings and scoring weights live in one config file, `backend/config/school.py` |
 
 ## Scheduled jobs
 

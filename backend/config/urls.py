@@ -7,6 +7,7 @@ urlpatterns = [
     path("api/", include("accounts.urls")),
     path("api/", include("automation.urls")),
     path("api/", include("learners.urls")),
+    path("api/", include("scheduling.urls")),
 ]
 if settings.DEMO_MODE:
     urlpatterns.append(path("api/demo/", include("common.demo.urls")))

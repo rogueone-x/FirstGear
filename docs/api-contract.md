@@ -106,7 +106,11 @@ GET /learners/me/home
 | `POST /lessons/{id}/no-show` | I | |
 | `GET /instructors/me/today` | I | Lessons in order, each with weakest skills |
 
-- `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first.
+- `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first. Until ticket 04 it returns `options` alone, earliest first, without `reason`, and ignores `near`.
+- `from` and `to` are dates, both included, at most 14 days apart.
+- Each time is offered once for each free instructor, naming one free vehicle. Otherwise a week of identical cars would be thousands of options.
+- With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.
+- A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
 
