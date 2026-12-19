@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from common import clock
-from fleet.models import Vehicle, VehicleDueDate
+from fleet.models import Vehicle, VehicleDueDate, VehicleExpense
 from scheduling.models import Lesson, LessonStatus
 
 KINDS = tuple(VehicleDueDate.Kind.values)
@@ -34,11 +34,14 @@ def lesson_ref(lesson):
 
 def detail(vehicle):
     dates = latest_dates(vehicle)
+    today = timezone.localtime(clock.now()).date()
     lessons = (
         Lesson.objects.filter(vehicle=vehicle, status__in=VISIBLE)
         .select_related("person", "instructor")
         .order_by("-starts_at", "-pk")
     )
+    expenses = list(vehicle.expenses.order_by("-spent_on", "-pk"))
+    breakdowns = list(vehicle.breakdowns.order_by("-reported_at", "-pk"))
     return {
         "id": str(vehicle.pk),
         "name": vehicle.name,
@@ -46,14 +49,38 @@ def detail(vehicle):
         "model": vehicle.model,
         "registration": vehicle.registration,
         "due_dates": dates,
-        "out_of_service": vehicle.breakdowns.filter(returned_at=None).exists(),
+        "out_of_service": any(breakdown.returned_at is None for breakdown in breakdowns),
         "next_due": min((value for value in dates.values() if value is not None), default=None),
         "lessons": [lesson_ref(lesson) for lesson in lessons],
+        "expenses": [
+            {"id": str(expense.pk), "kind": expense.kind,
+             "amount_paise": expense.amount_paise, "spent_on": expense.spent_on}
+            for expense in expenses
+        ],
+        "breakdowns": [
+            {"id": str(breakdown.pk), "reported_at": breakdown.reported_at,
+             "note": breakdown.note, "returned_at": breakdown.returned_at}
+            for breakdown in breakdowns
+        ],
+        "cost_this_month_paise": sum(
+            expense.amount_paise for expense in expenses
+            if expense.spent_on.year == today.year and expense.spent_on.month == today.month
+        ),
+        "breakdown_count": len(breakdowns),
     }
 
 
 def list_vehicles():
     return [detail(vehicle) for vehicle in Vehicle.objects.order_by("type", "name", "pk")]
+
+
+def record_expense(vehicle_id, values):
+    vehicle = get_object_or_404(Vehicle, pk=vehicle_id)
+    expense = VehicleExpense.objects.create(vehicle=vehicle, **values)
+    return {
+        "id": str(expense.pk), "kind": expense.kind,
+        "amount_paise": expense.amount_paise, "spent_on": expense.spent_on,
+    }
 
 
 @transaction.atomic
