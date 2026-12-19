@@ -158,7 +158,9 @@ def breakdown():
             urgency="now",
             title=recovery.title(plan),
             detail=recovery.summary(plan),
-            due_at=min((item.lesson.starts_at for item in plan.items.all()), default=None),
+            due_at=min(
+                (item.lesson.starts_at for item in plan.items.all() if item.is_open), default=None
+            ),
             action={
                 "label": "Open Recovery Plan",
                 "target": f"/office/recovery-plans/{plan.pk}",

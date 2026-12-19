@@ -7,8 +7,10 @@ from accounts.permissions import only
 from automation import recovery
 from automation.attention import attention_items
 from automation.serializers import (
+    ApprovalSerializer,
     AttentionItemSerializer,
     BreakdownReportedSerializer,
+    ChooseFixSerializer,
     RecoveryPlanSerializer,
 )
 from common.serializers import RefSerializer
@@ -56,3 +58,30 @@ class RecoveryPlanView(APIView):
     @extend_schema(responses=RecoveryPlanSerializer)
     def get(self, request, plan_id):
         return Response(RecoveryPlanSerializer(recovery.plan_details(plan_id)).data)
+
+
+class RecoveryItemView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        request=ChooseFixSerializer,
+        responses=RecoveryPlanSerializer,
+        description="Choose another option. Returns the whole plan, as other fixes may change too.",
+    )
+    def put(self, request, plan_id, item_id):
+        data = ChooseFixSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        recovery.choose(plan_id, item_id, data.validated_data["chosen"])
+        return Response(RecoveryPlanSerializer(recovery.plan_details(plan_id)).data)
+
+
+class ApproveRecoveryPlanView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        request=None,
+        responses=ApprovalSerializer,
+        description="Applies every fix that still holds. Approving again is harmless.",
+    )
+    def post(self, request, plan_id):
+        return Response(ApprovalSerializer(recovery.approve(plan_id, request.user)).data)

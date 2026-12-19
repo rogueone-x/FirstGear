@@ -1321,6 +1321,116 @@
                 }
             }
         },
+        "/api/recovery-plans/{plan_id}/approve": {
+            "post": {
+                "operationId": "recovery_plans_approve_create",
+                "description": "Applies every fix that still holds. Approving again is harmless.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "plan_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "recovery-plans"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Approval"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/recovery-plans/{plan_id}/items/{item_id}": {
+            "put": {
+                "operationId": "recovery_plans_items_update",
+                "description": "Choose another option. Returns the whole plan, as other fixes may change too.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "item_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "plan_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "recovery-plans"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChooseFix"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecoveryPlan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/slots": {
             "get": {
                 "operationId": "slots_retrieve",
@@ -1737,6 +1847,36 @@
                     "starts_at"
                 ]
             },
+            "Approval": {
+                "type": "object",
+                "description": "The ids of the plan's items, by what became of them.",
+                "properties": {
+                    "applied": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "stale": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "No longer possible, so not applied. They have new options to choose from."
+                    },
+                    "undecided": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "applied",
+                    "stale",
+                    "undecided"
+                ]
+            },
             "AttentionItem": {
                 "type": "object",
                 "properties": {
@@ -1851,6 +1991,19 @@
                         "type": "boolean"
                     }
                 }
+            },
+            "ChooseFix": {
+                "type": "object",
+                "properties": {
+                    "chosen": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Index into the item's options."
+                    }
+                },
+                "required": [
+                    "chosen"
+                ]
             },
             "Clock": {
                 "type": "object",
@@ -3134,12 +3287,17 @@
                     },
                     "told": {
                         "type": "boolean"
+                    },
+                    "is_open": {
+                        "type": "boolean",
+                        "description": "Still to fix: it hasn't moved, been cancelled or taken place."
                     }
                 },
                 "required": [
                     "chosen",
                     "decision_reason",
                     "id",
+                    "is_open",
                     "lesson",
                     "options",
                     "told"

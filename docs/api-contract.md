@@ -155,7 +155,7 @@ POST /lessons/812/complete
 | `PUT /instructors/{id}/leave/{leave_id}` | O | Correct an existing leave interval; returns confirmed lessons affected |
 | `GET /recovery-plans/{id}` | O | |
 | `PUT /recovery-plans/{id}/items/{item}` | O | Choose another option: `{ "chosen": 1 }` |
-| `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice, then tell learners |
+| `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice (ticket 11 then tells learners) |
 
 ```json
 GET /recovery-plans/9
@@ -165,9 +165,9 @@ GET /recovery-plans/9
   "closed_at": null,
   "waiting": { "learner": { "id": "31", "name": "Rohan" }, "phone": "+919800000031" },
   "items": [
-    { "id": "1", "lesson": {}, "options": [], "chosen": 0, "decision_reason": null, "told": false },
+    { "id": "1", "lesson": {}, "options": [], "chosen": 0, "decision_reason": null, "told": false, "is_open": true },
     { "id": "4", "lesson": {}, "options": [], "chosen": null,
-      "decision_reason": "Car 7 is reserved for Arjun's driving test. Changing a test-day car needs your decision.", "told": false }
+      "decision_reason": "Car 7 is reserved for Arjun's driving test. Changing a test-day car needs your decision.", "told": false, "is_open": true }
   ]
 }
 ```
@@ -182,10 +182,17 @@ GET /recovery-plans/9
 `approve` returns:
 
 ```json
-{ "applied": ["1", "2", "3", "5"], "stale": [], "undecided": ["4"], "email_failed": [] }
+{ "applied": ["1", "2", "3", "5"], "stale": [], "undecided": ["4"] }
 ```
 
-A stale item comes back with new options, and the rest still go through. Approving twice is harmless, because applied items are skipped.
+- Ticket 11 adds `email_failed`.
+- A stale item gets new `options` and `chosen` becomes null, so nothing Office hasn't seen can be approved. The rest still go through.
+- Approving twice is harmless, because applied items are skipped.
+- An item's `is_open` is false once its lesson has moved, been cancelled or taken place. Only open items can be chosen for or approved.
+- An item's `told` is true once its fix is applied, and its `lesson` then shows the new place.
+- The plan stays open when every item is applied, until the vehicle returns. Choosing or approving in a closed plan is `INVALID`.
+
+Choosing another option returns the whole plan. Fixes that still hold stay as they are. One that clashes with the new choice gets a new fix. Undecided items get fresh options and stay undecided, and so does the chosen item if its option has just gone. A lesson that was cancelled or has taken place is skipped.
 
 ## Office
 

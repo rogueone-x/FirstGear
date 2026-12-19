@@ -1,6 +1,7 @@
 from django.db import models
 
 from common.models import Record
+from scheduling.models import UPCOMING
 
 
 class RecoveryPlan(Record):
@@ -36,3 +37,8 @@ class RecoveryItem(Record):
         constraints = [
             models.UniqueConstraint(fields=["plan", "lesson"], name="recovery_item_once")
         ]
+
+    @property
+    def is_open(self):
+        """Whether there is still a lesson to fix: not once it moved, was cancelled or took place."""
+        return self.applied_at is None and self.lesson.status in UPCOMING
