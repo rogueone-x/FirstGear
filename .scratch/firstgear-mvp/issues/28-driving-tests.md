@@ -4,15 +4,15 @@
 
 **Blocked by:** 05 (Book a lesson safely); 09 (Attention Items, starting with licence dates); 18 (Learner's Licence dates)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W16; stories 59, 61, 62
 
-- [ ] A test can't be booked before day 30 or after the Learner's Licence expires
-- [ ] Booking reserves the learner's practised car and an instructor, and blocks them for other lessons
-- [ ] The test never uses up a course lesson
-- [ ] Changing the reserved car always needs an Office decision, including in a Recovery Plan
-- [ ] Office records passed or failed, with the attempt number
-- [ ] Booking clears the "can now take the driving test" item, and a failed test raises one at once
-- [ ] The learner sees the date, time and car
-- [ ] Office can also record the date and result of the online test for a Learner's Licence
+- [x] A test can't be booked before day 30 or after the Learner's Licence expires
+- [x] Booking reserves the learner's practised car and an instructor, and blocks them for other lessons
+- [x] The test never uses up a course lesson
+- [x] Changing the reserved car always needs an Office decision, including in a Recovery Plan
+- [x] Office records passed or failed, with the attempt number
+- [x] Booking clears the "can now take the driving test" item, and a failed test raises one at once
+- [x] The learner sees the date, time and car
+- [x] Office can also record the date and result of the online test for a Learner's Licence

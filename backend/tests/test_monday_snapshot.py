@@ -151,6 +151,16 @@ def test_kiran_attention_after_loading_monday(demo_office):
     )
 
 
+def test_monday_bills_and_harsh_payment_attention(demo_office):
+    client = load_snapshot(demo_office)
+    priya = Enrolment.objects.get(person__name="Priya")
+    bill = client.get(f"/api/learners/{priya.person_id}/bill").json()
+    assert bill["paid_paise"] == bill["balance_paise"] == priya.price_paise // 2
+    attention = client.get("/api/attention").json()
+    unpaid = [item for item in attention if item["kind"] == "unpaid-balance"]
+    assert [item["title"] for item in unpaid] == ["Harsh has ₹3,750.00 unpaid"]
+
+
 def test_scooter_4_insurance_attention_after_loading_monday(demo_office, mailoutbox):
     client = load_snapshot(demo_office)
     response = client.get("/api/attention")

@@ -3,11 +3,44 @@ from rest_framework import serializers
 from licensing.serializers import LicenceSummarySerializer
 
 
-class ProfileSerializer(serializers.Serializer):
+class LearnerIdentitySerializer(serializers.Serializer):
     id = serializers.CharField()
     name = serializers.CharField()
     phone = serializers.CharField()
 
 
-class LearnerListSerializer(ProfileSerializer):
+class WeeklyAvailabilitySerializer(serializers.Serializer):
+    weekday = serializers.IntegerField(min_value=0, max_value=6)
+    from_time = serializers.TimeField(input_formats=["%H:%M", "%H:%M:%S"], format="%H:%M:%S")
+    to_time = serializers.TimeField(input_formats=["%H:%M", "%H:%M:%S"], format="%H:%M:%S")
+    kind = serializers.ChoiceField(choices=["prefer", "cant"])
+
+    def validate(self, attrs):
+        if attrs["from_time"] >= attrs["to_time"]:
+            raise serializers.ValidationError({"to_time": "End time must be after start time."})
+        return attrs
+
+
+class ProfileInputSerializer(serializers.Serializer):
+    pickup_address = serializers.CharField(allow_blank=True, max_length=1000)
+    pickup_area = serializers.CharField(allow_blank=True, max_length=100, required=False)
+    woman_instructor_must = serializers.BooleanField()
+    availability = WeeklyAvailabilitySerializer(many=True, max_length=100)
+
+
+class LessonNeedWarningSerializer(serializers.Serializer):
+    lesson_id = serializers.CharField()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    reasons = serializers.ListField(child=serializers.ChoiceField(choices=[
+        "LEARNER_AVAILABLE", "WOMAN_INSTRUCTOR", "PICKUP_CHANGED",
+    ]))
+
+
+class ProfileSerializer(LearnerIdentitySerializer, ProfileInputSerializer):
+    pickup_area = serializers.CharField(allow_blank=True)
+    lesson_warnings = LessonNeedWarningSerializer(many=True)
+
+
+class LearnerListSerializer(LearnerIdentitySerializer):
     licence_dates = LicenceSummarySerializer()

@@ -1,3 +1,68 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from accounts.models import Role
+from accounts.permissions import only
+from common.errors import ApiError, invalid
+from finance import services
+from finance.models import Charge, Payment
+from finance.serializers import BillSerializer, ChargeInputSerializer, PaymentInputSerializer
+from learners.models import Person
+from notifications.services import send_email
+
+
+class BillView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(responses=BillSerializer)
+    def get(self, request, learner_id):
+        person = get_object_or_404(services.bill_people(Person.objects.all()), pk=learner_id)
+        return Response(BillSerializer(services.learner_bill(person)).data)
+
+
+class PaymentsView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=PaymentInputSerializer, responses={201: BillSerializer})
+    def post(self, request, learner_id):
+        person = get_object_or_404(Person, pk=learner_id)
+        data = PaymentInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        Payment.objects.create(person=person, received_by=request.user, **data.validated_data)
+        return Response(BillSerializer(services.learner_bill(person)).data, status=201)
+
+
+class ChargesView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=ChargeInputSerializer, responses={201: BillSerializer})
+    def post(self, request, learner_id):
+        person = get_object_or_404(Person, pk=learner_id)
+        data = ChargeInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        Charge.objects.create(person=person, **data.validated_data)
+        return Response(BillSerializer(services.learner_bill(person)).data, status=201)
+
+
+class PaymentReminderView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request, learner_id):
+        person = get_object_or_404(Person, pk=learner_id)
+        bill = services.learner_bill(person)
+        if not bill["reminder_due_on"]:
+            raise invalid("There is no balance reminder due for this learner.")
+        if not person.email:
+            raise invalid("This learner has no email address on record.")
+        if not send_email(
+            recipient=person.email,
+            subject="FirstGear: balance reminder before your driving test",
+            body=(f"Hi {person.name}, your FirstGear balance is {services.rupees(bill['balance_paise'])}. "
+                  f"Your driving test is on {bill['reminder_due_on']:%d %B %Y}. "
+                  "Please contact the office if you have questions about your bill."),
+        ):
+            raise ApiError(503, "EMAIL_FAILED", "The reminder could not be delivered. Try again.")
+        return Response(status=204)

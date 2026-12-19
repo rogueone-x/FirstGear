@@ -1,5 +1,6 @@
 """Lesson booking, moving, cancellation, and the projections learners see."""
 
+from dataclasses import replace
 from datetime import timedelta
 
 from django.db import IntegrityError, connection, transaction
@@ -8,7 +9,10 @@ from django.shortcuts import get_object_or_404
 
 from common import clock
 from common.errors import ApiError, invalid, not_allowed, not_found
+from fleet import services as fleet
+from instructors import services as instructors
 from learners.models import Person
+from licensing.services import require_road_licence
 from scheduling import engine, services
 from scheduling.models import UPCOMING, Lesson, LessonChange, LessonKind, LessonStatus
 
@@ -97,30 +101,37 @@ def course_counts(enrolment, now):
     return left, max(0, left - counts["reserved"])
 
 
-def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
+def book_lesson(learner_id, instructor_id, vehicle_id, starts_at, kind):
     day = starts_at.astimezone(services.IST).date()
     now = clock.now()
     release_expired_drafts(now)
     try:
         with transaction.atomic():
-            # Serialize this learner's allowance across dates, then the day's timetable.
+            # Serialize this person's lesson allowance across dates, then the day's timetable.
             person = get_object_or_404(Person.objects.select_for_update(), pk=learner_id)
             # A valid slot, including any pick-up, always fits on its local date.
             lock_days([day])
-            enrolment = services.active_enrolment(person)
-            if enrolment is None:
-                raise not_found()
-            request = services.course_request(person, enrolment, day, day)
-            school = services.load_school(day, day)
-            left, still_to_schedule = course_counts(enrolment, school.now)
-            if not still_to_schedule:
-                raise ApiError(
-                    409, "NO_LESSONS_LEFT", "You have no course lessons left to schedule."
-                )
-            if not engine.has_valid_licence(request, day):
-                raise ApiError(
-                    409, "NEEDS_LICENCE", "You need a valid licence to book for this date."
-                )
+            now = clock.now()
+            enrolment, number = None, None
+            if kind == LessonKind.TRIAL:
+                request = services.trial_request(person, day, day)
+                require_road_licence(person, day)
+            else:
+                enrolment = services.active_enrolment(person)
+                if enrolment is None:
+                    raise not_found()
+                request = services.course_request(person, enrolment, day, day)
+                left, still_to_schedule = course_counts(enrolment, now)
+                if not still_to_schedule:
+                    raise ApiError(
+                        409, "NO_LESSONS_LEFT", "You have no course lessons left to schedule."
+                    )
+                if not engine.has_valid_licence(request, day):
+                    raise ApiError(
+                        409, "NEEDS_LICENCE", "You need a valid licence to book for this date."
+                    )
+                number = enrolment.included_lessons - left + 1
+            school = services.load_school(day, day, now=now)
             option = engine.check_slot(
                 engine.Slot(request, instructor_id, vehicle_id, starts_at), school
             )
@@ -131,13 +142,13 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
                 enrolment=enrolment,
                 instructor_id=instructor_id,
                 vehicle_id=vehicle_id,
-                kind=LessonKind.COURSE,
+                kind=kind,
                 status=LessonStatus.CONFIRMED,
                 starts_at=option.starts_at,
                 ends_at=option.ends_at,
                 has_pickup=request.has_pickup,
             )
-            return lesson_data(lesson, school.now, enrolment.included_lessons - left + 1)
+            return lesson_data(lesson, school.now, number)
     except IntegrityError as exc:
         if not is_overlap(exc):
             raise
@@ -149,8 +160,56 @@ def is_overlap(error):
     return getattr(diag, "constraint_name", None) in OVERLAP_CONSTRAINTS
 
 
+def reserve_test_lesson(person, starts_at, *, adding_test_reservation=None):
+    """Reserve the RTO time inside the transaction that saves the test attempt."""
+    now = clock.now()
+    day = starts_at.astimezone(services.IST).date()
+    practice = services.past_practice(person, now).filter(vehicle__type="car").first()
+    if practice is None:
+        raise invalid("Record a lesson in the practised car before booking a driving test.")
+    lock_days([day])
+    enrolment = services.active_enrolment(person)
+    request = services.test_request(
+        person, enrolment, day, starts_at, adding_test_reservation=adding_test_reservation
+    )
+    school = services.load_school(day, day)
+    school = replace(
+        school, vehicles=[vehicle for vehicle in school.vehicles if vehicle.id == practice.vehicle_id]
+    )
+    options = engine.find_slots(request, school, best_only=True).options
+    if not options:
+        raise SlotTaken()
+    option = options[0]
+    return Lesson.objects.create(
+        person=person,
+        enrolment=enrolment or practice.enrolment,
+        instructor_id=option.instructor.id,
+        vehicle_id=practice.vehicle_id,
+        kind=LessonKind.TEST,
+        status=LessonStatus.CONFIRMED,
+        starts_at=option.starts_at,
+        ends_at=option.ends_at,
+    )
+
+
+def lock_test_resources():
+    """Use the same order as recovery approval before taking any timetable lock."""
+    fleet.hold_all_in_service()
+    instructors.hold_all_availability()
+
+
+def complete_test_lesson(lesson_id):
+    Lesson.objects.filter(pk=lesson_id, status=LessonStatus.CONFIRMED).update(
+        status=LessonStatus.COMPLETED, uses_lesson=False
+    )
+
+
 def _can_cancel(lesson, now):
-    return lesson.status == LessonStatus.CONFIRMED and lesson.starts_at > now
+    return (
+        lesson.kind != LessonKind.TEST
+        and lesson.status == LessonStatus.CONFIRMED
+        and lesson.starts_at > now
+    )
 
 
 def _past_move_cutoff(lesson, now):
@@ -164,6 +223,8 @@ def _check_move(lesson, now, learner_id):
         return
     if lesson.person_id != learner_id:
         raise not_allowed()
+    if lesson.kind == LessonKind.TEST:
+        raise invalid("Office handles changes to a driving test.")
     _check_not_lapsed(lesson, now)
     if not _can_move_status(lesson, now):
         raise invalid("Only an upcoming drafted or confirmed lesson can be moved.")
@@ -224,6 +285,8 @@ def office_move_options(lesson_id, day=None):
     _check_move(lesson, clock.now(), None)
     day = day or lesson.starts_at.astimezone(services.IST).date()
     request = services.build_request(lesson.person_id, day, day, lesson.pk)
+    if lesson.kind == LessonKind.TEST:
+        request = replace(request, fixed_start=lesson.starts_at)
     slots = engine.find_slots(request, services.load_school(day, day), override=engine.OVERRIDABLE)
     offered = {}
     for option in slots.options:
@@ -290,6 +353,8 @@ def move_lesson(
             lock_days([lesson.starts_at.astimezone(services.IST).date(), day])
 
             request = services.replacement_request(lesson, day, day)
+            if lesson.kind == LessonKind.TEST:
+                request = replace(request, fixed_start=lesson.starts_at)
             school = services.load_school(day, day)
             _check_move(lesson, school.now, learner_id)  # Waiting for the lock takes time
             option = engine.check_slot(
@@ -335,6 +400,8 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None, user=None
     lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
     if learner_id is not None and lesson.person_id != learner_id:
         raise not_allowed()
+    if learner_id is not None and lesson.kind == LessonKind.TEST:
+        raise invalid("Office handles changes to a driving test.")
     now = clock.now()
     if learner_id is None:
         _check_upcoming(lesson, now)

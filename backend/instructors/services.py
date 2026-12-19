@@ -1,6 +1,6 @@
 """Office instructor edits and their effect on confirmed lessons."""
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
@@ -10,10 +10,57 @@ from common import clock
 from instructors.models import Instructor, Leave, Shift
 from learning.services import lesson_skills, with_handover
 from scheduling import engine
-from scheduling.models import UPCOMING, Lesson, LessonStatus
+from scheduling.models import UPCOMING, Lesson, LessonKind, LessonStatus
 from scheduling.services import _instructor, ref
 
 IST = ZoneInfo("Asia/Kolkata")
+
+
+def month_bounds(month):
+    year, number = map(int, month.split("-"))
+    start = datetime.combine(date(year, number, 1), time.min, IST)
+    next_month = date(year + (number == 12), number % 12 + 1, 1)
+    return start, datetime.combine(next_month, time.min, IST)
+
+
+def hours(instructor, month):
+    start, end = month_bounds(month)
+    lessons = (
+        Lesson.objects.filter(
+            instructor=instructor, status=LessonStatus.COMPLETED,
+            starts_at__lt=end, ends_at__gt=start,
+        )
+        .exclude(kind=LessonKind.TEST)
+        .select_related("person")
+        .order_by("starts_at", "pk")
+    )
+    rows = [
+        {
+            "id": str(lesson.pk),
+            "learner": ref(lesson.person),
+            "starts_at": lesson.starts_at,
+            "ends_at": lesson.ends_at,
+            "minutes": int((min(lesson.ends_at, end) - max(lesson.starts_at, start)).total_seconds() // 60),
+        }
+        for lesson in lessons
+    ]
+    minutes = sum(row["minutes"] for row in rows)
+    return {
+        "month": month,
+        "instructor": ref(instructor),
+        "hourly_rate_paise": instructor.hourly_rate_paise,
+        "completed_lessons": len(rows),
+        "minutes": minutes,
+        "pay_paise": (minutes * instructor.hourly_rate_paise + 30) // 60,
+        "lessons": rows,
+    }
+
+
+def all_hours(month):
+    return {
+        "month": month,
+        "instructors": [hours(instructor, month) for instructor in Instructor.objects.order_by("name", "pk")],
+    }
 
 
 def next_working_day(instructor_id, today):

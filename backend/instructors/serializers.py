@@ -29,6 +29,38 @@ class InstructorTodaySerializer(serializers.Serializer):
     lessons = InstructorLessonSerializer(many=True)
 
 
+class MonthQuerySerializer(serializers.Serializer):
+    month = serializers.RegexField(r"^\d{4}-(0[1-9]|1[0-2])$", required=False)
+
+    def validate_month(self, value):
+        if value.startswith("0000") or value == "9999-12":
+            raise serializers.ValidationError("Enter a valid month.")
+        return value
+
+
+class HoursLessonSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    learner = RefSerializer()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    minutes = serializers.IntegerField()
+
+
+class InstructorHoursSerializer(serializers.Serializer):
+    month = serializers.CharField()
+    instructor = RefSerializer()
+    hourly_rate_paise = serializers.IntegerField()
+    completed_lessons = serializers.IntegerField()
+    minutes = serializers.IntegerField()
+    pay_paise = serializers.IntegerField()
+    lessons = HoursLessonSerializer(many=True)
+
+
+class OfficeHoursSerializer(serializers.Serializer):
+    month = serializers.CharField()
+    instructors = InstructorHoursSerializer(many=True)
+
+
 class ShiftInputSerializer(serializers.Serializer):
     weekday = serializers.IntegerField(min_value=0, max_value=6)
     start_time = serializers.TimeField()

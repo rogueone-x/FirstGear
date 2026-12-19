@@ -11,6 +11,7 @@ from accounts.management.commands.create_demo_logins import PASSWORD
 from accounts.models import Role, User
 from common.models import VehicleType
 from courses.models import Course, Enrolment
+from finance.models import Payment
 from fleet.models import Breakdown, Vehicle, VehicleDueDate
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Availability, Person
@@ -313,5 +314,9 @@ def load_monday():
     instructors = seed_instructors()
     vehicles = seed_vehicles(office)
     enrolments = seed_people(seed_courses())
+    for name in ("Harsh", "Priya", "Arjun"):
+        enrolment = enrolments[name]
+        create(Payment, person=enrolment.person, method=Payment.Method.UPI, received_at=MONDAY,
+               received_by=office, amount_paise=enrolment.price_paise // (1 if name == "Arjun" else 2))
     seed_lessons(instructors, vehicles, enrolments)
     return office

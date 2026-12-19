@@ -79,6 +79,10 @@ A **driving test** is stored as a lesson of kind `test`, because it also occupie
 
 `unplaced_lessons` has a row for each lesson that drafting couldn't place: its draft, the days that drafting searched (`first_day`, `last_day`), the day it was meant for (`ideal_day`), and, once Office places it, the lesson, who placed it and when, why, and which Needs it broke. Rows whose draft has lapsed or been replaced are kept, but no longer raise an Attention Item.
 
+A **Trial Lesson** also occupies all three resources. A person can book only
+one, including if it is later cancelled. It has no enrolment or charge, stays
+on the same person record after enrolment, and always has `uses_lesson = false`.
+
 `lesson_changes` keeps each change the school makes, and each time a learner moves a drafted lesson: lesson_id, old and new instructor, vehicle and start, who made it, and why. The new place is empty when the school cancelled the lesson.
 
 ### Lesson states
@@ -92,7 +96,7 @@ A **driving test** is stored as a lesson of kind `test`, because it also occupie
 
 Office can also cancel a drafted lesson.
 
-| Ending | `uses_lesson` |
+| Ending | `uses_lesson` for a course lesson |
 |---|---|
 | completed, no_show | true |
 | cancelled_by_learner, 3 hours or more before | false |
@@ -159,10 +163,10 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 
 | Table | Main columns |
 |---|---|
-| `charges` | person_id, enrolment_id, kind (`course`, `extra_lesson`, `refresher`, `licence_service`, `government_fee`), amount_paise, gst_paise |
+| `charges` | person_id, kind (`licence_service`, `government_fee`), description, amount_paise |
 | `payments` | person_id, amount_paise, method (`cash`, `card`, `upi`), received_at, received_by |
 
-- **Balance** = charges − payments.
+- **Balance** = enrolment prices + additional charges − payments. Course charges use the price saved on each enrolment, not the current catalogue price.
 - School prices include GST: `gst = round(amount × 18 / 118)`. For Car Learner, ₹7,500.00 is ₹6,355.93 plus ₹1,144.07 GST.
 - Government fees have zero GST and their own section on the bill.
 

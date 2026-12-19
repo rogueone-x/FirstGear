@@ -245,6 +245,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instructors/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instructors_hours_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instructors/me/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instructors_me_hours_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instructors/me/today": {
         parameters: {
             query?: never;
@@ -271,6 +303,38 @@ export interface paths {
         get: operations["learners_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_bill_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_charges_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -357,6 +421,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/payment-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_payment_reminder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_payments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/profile": {
         parameters: {
             query?: never;
@@ -365,7 +461,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["learners_profile_retrieve"];
-        put?: never;
+        put: operations["learners_profile_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -383,6 +479,22 @@ export interface paths {
         get: operations["learners_progress_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_tests_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -583,6 +695,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tests/{test_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tests_result_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/unplaced-lessons/{unplaced_id}": {
         parameters: {
             query?: never;
@@ -732,6 +860,29 @@ export interface components {
             due_at: string | null;
             action: components["schemas"]["Action"];
         };
+        Bill: {
+            learner: string;
+            school_charges: components["schemas"]["BillLine"][];
+            government_fees: components["schemas"]["BillLine"][];
+            payments: components["schemas"]["BillPayment"][];
+            total_paise: number;
+            paid_paise: number;
+            balance_paise: number;
+            /** Format: date */
+            reminder_due_on: string | null;
+        };
+        BillLine: {
+            description: string;
+            amount_paise: number;
+            gst_paise: number;
+        };
+        BillPayment: {
+            amount_paise: number;
+            method: components["schemas"]["MethodEnum"];
+            id: string;
+            /** Format: date-time */
+            received_at: string;
+        };
         BookLesson: {
             instructor_id: string;
             vehicle_id: string;
@@ -742,9 +893,18 @@ export interface components {
         };
         /**
          * @description * `course` - course
+         *     * `trial` - trial
          * @enum {string}
          */
-        BookLessonKindEnum: "course";
+        BookLessonKindEnum: "course" | "trial";
+        BookTest: {
+            kind: components["schemas"]["Kind46fEnum"];
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date */
+            test_on?: string;
+            result?: components["schemas"]["Result894Enum"];
+        };
         BreakdownReported: {
             vehicle: components["schemas"]["Ref"];
             recovery_plan_id: string;
@@ -770,6 +930,17 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
         };
+        ChargeInput: {
+            amount_paise: number;
+            kind: components["schemas"]["ChargeInputKindEnum"];
+            description: string;
+        };
+        /**
+         * @description * `licence_service` - Licence service
+         *     * `government_fee` - Government fee
+         * @enum {string}
+         */
+        ChargeInputKindEnum: "licence_service" | "government_fee";
         ChooseFix: {
             /** @description Index into the item's options. */
             chosen: number;
@@ -885,6 +1056,9 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             follow_ups: components["schemas"]["FollowUp"][];
+            /** Format: date */
+            today: string;
+            trial_lesson: components["schemas"]["LearnerLesson"] | null;
         };
         EnquiryInput: {
             name: string;
@@ -976,6 +1150,15 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        HoursLesson: {
+            id: string;
+            learner: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            minutes: number;
+        };
         Instructor: {
             id: string;
             name: string;
@@ -988,6 +1171,15 @@ export interface components {
             shifts: components["schemas"]["Shift"][];
             leave: components["schemas"]["Leave"][];
             affected_lessons: components["schemas"]["AffectedLesson"][];
+        };
+        InstructorHours: {
+            month: string;
+            instructor: components["schemas"]["Ref"];
+            hourly_rate_paise: number;
+            completed_lessons: number;
+            minutes: number;
+            pay_paise: number;
+            lessons: components["schemas"]["HoursLesson"][];
         };
         InstructorInput: {
             name: string;
@@ -1023,6 +1215,12 @@ export interface components {
             next_working_day: string | null;
             lessons: components["schemas"]["InstructorLesson"][];
         };
+        /**
+         * @description * `learners` - learners
+         *     * `driving` - driving
+         * @enum {string}
+         */
+        Kind46fEnum: "learners" | "driving";
         /**
          * @description * `fuel` - fuel
          *     * `repair` - repair
@@ -1124,6 +1322,14 @@ export interface components {
             status: string;
             uses_lesson: boolean;
         };
+        LessonNeedWarning: {
+            lesson_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            reasons: components["schemas"]["ReasonsEnum"][];
+        };
         LessonNote: {
             instructor: string;
             /** Format: date-time */
@@ -1138,6 +1344,18 @@ export interface components {
             issued_on: string;
             /** Format: date */
             expires_on: string;
+        };
+        LicenceDetail: {
+            licence: components["schemas"]["Licence"] | null;
+            has_licence_track: boolean;
+            /** Format: date */
+            earliest_driving_test_on: string | null;
+            road_lessons_bookable: boolean;
+            driving_test_eligible: boolean;
+            days_until_expiry: number | null;
+            expiry_warning: (components["schemas"]["ExpiryWarningEnum"] | components["schemas"]["NullEnum"]) | null;
+            reminders: components["schemas"]["LicenceReminder"][];
+            tests: components["schemas"]["RTOTest"][];
         };
         LicenceInput: {
             /** @default learners */
@@ -1204,6 +1422,13 @@ export interface components {
             learner: components["schemas"]["Ref"] | null;
             instructor: components["schemas"]["Ref"] | null;
         };
+        /**
+         * @description * `cash` - Cash
+         *     * `card` - Card
+         *     * `upi` - UPI
+         * @enum {string}
+         */
+        MethodEnum: "cash" | "card" | "upi";
         MoveLesson: {
             instructor_id: string;
             vehicle_id: string;
@@ -1255,6 +1480,10 @@ export interface components {
         NeedEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
         /** @enum {unknown} */
         NullEnum: null;
+        OfficeHours: {
+            month: string;
+            instructors: components["schemas"]["InstructorHours"][];
+        };
         Option: {
             instructor: components["schemas"]["Ref"];
             vehicle: components["schemas"]["Ref"];
@@ -1271,6 +1500,10 @@ export interface components {
          * @enum {string}
          */
         OverridableNeedEnum: "LEARNER_AVAILABLE" | "ONE_A_DAY" | "WOMAN_INSTRUCTOR";
+        PaymentInput: {
+            amount_paise: number;
+            method: components["schemas"]["MethodEnum"];
+        };
         PlaceLesson: {
             instructor_id: string;
             vehicle_id: string;
@@ -1296,11 +1529,38 @@ export interface components {
             id: string;
             name: string;
             phone: string;
+            pickup_address: string;
+            pickup_area: string;
+            woman_instructor_must: boolean;
+            availability: components["schemas"]["WeeklyAvailability"][];
+            lesson_warnings: components["schemas"]["LessonNeedWarning"][];
+        };
+        ProfileInput: {
+            pickup_address: string;
+            pickup_area?: string;
+            woman_instructor_must: boolean;
+            availability: components["schemas"]["WeeklyAvailability"][];
         };
         Progress: {
             skills: components["schemas"]["SkillLevel"][];
             notes: components["schemas"]["LessonNote"][];
         };
+        RTOTest: {
+            id: string;
+            kind: components["schemas"]["Kind46fEnum"];
+            /** Format: date */
+            test_on: string;
+            attempt: number;
+            result: components["schemas"]["RTOTestResultEnum"];
+            lesson: components["schemas"]["TestReservation"] | null;
+        };
+        /**
+         * @description * `pending` - pending
+         *     * `passed` - passed
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        RTOTestResultEnum: "pending" | "passed" | "failed";
         /**
          * @description * `needs_work` - Needs work
          *     * `getting_there` - Getting there
@@ -1308,6 +1568,13 @@ export interface components {
          * @enum {string}
          */
         RatingEnum: "needs_work" | "getting_there" | "confident";
+        /**
+         * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
+         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
+         *     * `PICKUP_CHANGED` - PICKUP_CHANGED
+         * @enum {string}
+         */
+        ReasonsEnum: "LEARNER_AVAILABLE" | "WOMAN_INSTRUCTOR" | "PICKUP_CHANGED";
         RecoveryCause: {
             kind: components["schemas"]["RecoveryCauseKindEnum"];
             title: string;
@@ -1347,6 +1614,12 @@ export interface components {
             id: string;
             name: string;
         };
+        /**
+         * @description * `passed` - passed
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        Result894Enum: "passed" | "failed";
         /**
          * @description * `learner` - Learner
          *     * `instructor` - Instructor
@@ -1422,6 +1695,19 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
+        TestReservation: {
+            id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            status: components["schemas"]["StatusEnum"];
+        };
+        TestResult: {
+            result: components["schemas"]["Result894Enum"];
+        };
         UnplacedLesson: {
             id: string;
             learner: components["schemas"]["Ref"];
@@ -1501,6 +1787,20 @@ export interface components {
             learner: components["schemas"]["Ref"];
             phone: string;
         };
+        WeeklyAvailability: {
+            weekday: number;
+            /** Format: time */
+            from_time: string;
+            /** Format: time */
+            to_time: string;
+            kind: components["schemas"]["WeeklyAvailabilityKindEnum"];
+        };
+        /**
+         * @description * `prefer` - prefer
+         *     * `cant` - cant
+         * @enum {string}
+         */
+        WeeklyAvailabilityKindEnum: "prefer" | "cant";
     };
     responses: never;
     parameters: never;
@@ -2034,6 +2334,64 @@ export interface operations {
             };
         };
     };
+    instructors_hours_retrieve: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeHours"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    instructors_me_hours_retrieve: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructorHours"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     instructors_me_today_retrieve: {
         parameters: {
             query?: never;
@@ -2076,6 +2434,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LearnerList"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_bill_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_charges_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargeInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
                 };
             };
             default: {
@@ -2203,7 +2623,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LicenceSummary"];
+                    "application/json": components["schemas"]["LicenceDetail"];
                 };
             };
             default: {
@@ -2257,6 +2677,67 @@ export interface operations {
             };
         };
     };
+    learners_payment_reminder_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_payments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_profile_retrieve: {
         parameters: {
             query?: never;
@@ -2267,6 +2748,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_profile_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileInput"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -2303,6 +2817,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Progress"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_tests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookTest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RTOTest"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RTOTest"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {
@@ -2743,6 +3314,11 @@ export interface operations {
         parameters: {
             query: {
                 from: string;
+                /**
+                 * @description * `course` - course
+                 *     * `trial` - trial
+                 */
+                kind?: "course" | "trial";
                 learner_id: string;
                 /** @description Put the times closest to this one first, whatever times the learner prefers. */
                 near?: string;
@@ -2763,6 +3339,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Slots"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tests_result_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestResult"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RTOTest"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {

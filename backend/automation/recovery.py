@@ -3,6 +3,7 @@
 Building one moves nothing and tells nobody. Only Office's approval does.
 """
 
+from dataclasses import replace
 from datetime import datetime, time, timedelta
 
 from django.db import transaction
@@ -177,9 +178,16 @@ def _load_school():
     return load_school(*_search_days())
 
 
+def _replacement(lesson):
+    request = build_request(lesson.person_id, *_search_days(), replacing=lesson.pk)
+    if lesson.kind == LessonKind.TEST:
+        return replace(request, fixed_start=lesson.starts_at)
+    return request
+
+
 def _disrupted(lesson, undecided=False):
     return engine.Disrupted(
-        request=build_request(lesson.person_id, *_search_days(), replacing=lesson.pk),
+        request=_replacement(lesson),
         instructor_id=lesson.instructor_id,
         vehicle_id=lesson.vehicle_id,
         starts_at=lesson.starts_at,
@@ -196,7 +204,7 @@ def _fix(item):
     """The item's chosen option, as the engine sees it."""
     option = item.options[item.chosen]
     return engine.Slot(
-        request=build_request(item.lesson.person_id, *_search_days(), replacing=item.lesson_id),
+        request=_replacement(item.lesson),
         instructor_id=int(option["instructor"]["id"]),
         vehicle_id=int(option["vehicle"]["id"]),
         starts_at=_chosen_start(item),

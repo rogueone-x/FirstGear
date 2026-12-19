@@ -813,6 +813,98 @@
                 }
             }
         },
+        "/api/instructors/hours": {
+            "get": {
+                "operationId": "instructors_hours_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "month",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                            "minLength": 1
+                        }
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OfficeHours"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/instructors/me/hours": {
+            "get": {
+                "operationId": "instructors_me_hours_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "month",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                            "minLength": 1
+                        }
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InstructorHours"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/instructors/me/today": {
             "get": {
                 "operationId": "instructors_me_today_retrieve",
@@ -868,6 +960,106 @@
                                     "items": {
                                         "$ref": "#/components/schemas/LearnerList"
                                     }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/bill": {
+            "get": {
+                "operationId": "learners_bill_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Bill"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/charges": {
+            "post": {
+                "operationId": "learners_charges_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChargeInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Bill"
                                 }
                             }
                         },
@@ -1066,7 +1258,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/LicenceSummary"
+                                    "$ref": "#/components/schemas/LicenceDetail"
                                 }
                             }
                         },
@@ -1150,6 +1342,99 @@
                 }
             }
         },
+        "/api/learners/{learner_id}/payment-reminder": {
+            "post": {
+                "operationId": "learners_payment_reminder_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/payments": {
+            "post": {
+                "operationId": "learners_payments_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PaymentInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Bill"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/profile": {
             "get": {
                 "operationId": "learners_profile_retrieve",
@@ -1166,6 +1451,59 @@
                 "tags": [
                     "learners"
                 ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Profile"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "learners_profile_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProfileInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "security": [
                     {
                         "jwtAuth": []
@@ -1222,6 +1560,91 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Progress"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/tests": {
+            "post": {
+                "operationId": "learners_tests_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookTest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RTOTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RTOTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -1895,6 +2318,20 @@
                     },
                     {
                         "in": "query",
+                        "name": "kind",
+                        "schema": {
+                            "enum": [
+                                "course",
+                                "trial"
+                            ],
+                            "type": "string",
+                            "default": "course",
+                            "minLength": 1
+                        },
+                        "description": "* `course` - course\n* `trial` - trial"
+                    },
+                    {
+                        "in": "query",
                         "name": "learner_id",
                         "schema": {
                             "type": "string"
@@ -1943,6 +2380,81 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Slots"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/tests/{test_id}/result": {
+            "post": {
+                "operationId": "tests_result_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "test_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "tests"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TestResult"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RTOTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -2491,6 +3003,101 @@
                     "urgency"
                 ]
             },
+            "Bill": {
+                "type": "object",
+                "properties": {
+                    "learner": {
+                        "type": "string"
+                    },
+                    "school_charges": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BillLine"
+                        }
+                    },
+                    "government_fees": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BillLine"
+                        }
+                    },
+                    "payments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BillPayment"
+                        }
+                    },
+                    "total_paise": {
+                        "type": "integer"
+                    },
+                    "paid_paise": {
+                        "type": "integer"
+                    },
+                    "balance_paise": {
+                        "type": "integer"
+                    },
+                    "reminder_due_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "balance_paise",
+                    "government_fees",
+                    "learner",
+                    "paid_paise",
+                    "payments",
+                    "reminder_due_on",
+                    "school_charges",
+                    "total_paise"
+                ]
+            },
+            "BillLine": {
+                "type": "object",
+                "properties": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "amount_paise": {
+                        "type": "integer"
+                    },
+                    "gst_paise": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "description",
+                    "gst_paise"
+                ]
+            },
+            "BillPayment": {
+                "type": "object",
+                "properties": {
+                    "amount_paise": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 1
+                    },
+                    "method": {
+                        "$ref": "#/components/schemas/MethodEnum"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "received_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "id",
+                    "method",
+                    "received_at"
+                ]
+            },
             "BookLesson": {
                 "type": "object",
                 "properties": {
@@ -2521,10 +3128,33 @@
             },
             "BookLessonKindEnum": {
                 "enum": [
-                    "course"
+                    "course",
+                    "trial"
                 ],
                 "type": "string",
-                "description": "* `course` - course"
+                "description": "* `course` - course\n* `trial` - trial"
+            },
+            "BookTest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind46fEnum"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "test_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/Result894Enum"
+                    }
+                },
+                "required": [
+                    "kind"
+                ]
             },
             "BreakdownReported": {
                 "type": "object",
@@ -2603,6 +3233,36 @@
                     "starts_at",
                     "vehicle"
                 ]
+            },
+            "ChargeInput": {
+                "type": "object",
+                "properties": {
+                    "amount_paise": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 1
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ChargeInputKindEnum"
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 120
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "description",
+                    "kind"
+                ]
+            },
+            "ChargeInputKindEnum": {
+                "enum": [
+                    "licence_service",
+                    "government_fee"
+                ],
+                "type": "string",
+                "description": "* `licence_service` - Licence service\n* `government_fee` - Government fee"
             },
             "ChooseFix": {
                 "type": "object",
@@ -2989,6 +3649,18 @@
                         "items": {
                             "$ref": "#/components/schemas/FollowUp"
                         }
+                    },
+                    "today": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "trial_lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LearnerLesson"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "required": [
@@ -3002,6 +3674,8 @@
                     "pickup_address",
                     "self_reported_licence_status",
                     "source",
+                    "today",
+                    "trial_lesson",
                     "wants"
                 ]
             },
@@ -3284,6 +3958,35 @@
                     "id"
                 ]
             },
+            "HoursLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "minutes": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "learner",
+                    "minutes",
+                    "starts_at"
+                ]
+            },
             "Instructor": {
                 "type": "object",
                 "properties": {
@@ -3348,6 +4051,44 @@
                     "shifts",
                     "todays_lessons",
                     "vehicle_types"
+                ]
+            },
+            "InstructorHours": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "hourly_rate_paise": {
+                        "type": "integer"
+                    },
+                    "completed_lessons": {
+                        "type": "integer"
+                    },
+                    "minutes": {
+                        "type": "integer"
+                    },
+                    "pay_paise": {
+                        "type": "integer"
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HoursLesson"
+                        }
+                    }
+                },
+                "required": [
+                    "completed_lessons",
+                    "hourly_rate_paise",
+                    "instructor",
+                    "lessons",
+                    "minutes",
+                    "month",
+                    "pay_paise"
                 ]
             },
             "InstructorInput": {
@@ -3482,6 +4223,14 @@
                     "next_working_day",
                     "now"
                 ]
+            },
+            "Kind46fEnum": {
+                "enum": [
+                    "learners",
+                    "driving"
+                ],
+                "type": "string",
+                "description": "* `learners` - learners\n* `driving` - driving"
             },
             "KindAbaEnum": {
                 "enum": [
@@ -3826,6 +4575,34 @@
                     "uses_lesson"
                 ]
             },
+            "LessonNeedWarning": {
+                "type": "object",
+                "properties": {
+                    "lesson_id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reasons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReasonsEnum"
+                        }
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "lesson_id",
+                    "reasons",
+                    "starts_at"
+                ]
+            },
             "LessonNote": {
                 "type": "object",
                 "properties": {
@@ -3873,6 +4650,71 @@
                     "issued_on",
                     "kind",
                     "number"
+                ]
+            },
+            "LicenceDetail": {
+                "type": "object",
+                "properties": {
+                    "licence": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Licence"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "has_licence_track": {
+                        "type": "boolean"
+                    },
+                    "earliest_driving_test_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "road_lessons_bookable": {
+                        "type": "boolean"
+                    },
+                    "driving_test_eligible": {
+                        "type": "boolean"
+                    },
+                    "days_until_expiry": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "expiry_warning": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/ExpiryWarningEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "reminders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LicenceReminder"
+                        }
+                    },
+                    "tests": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RTOTest"
+                        }
+                    }
+                },
+                "required": [
+                    "days_until_expiry",
+                    "driving_test_eligible",
+                    "earliest_driving_test_on",
+                    "expiry_warning",
+                    "has_licence_track",
+                    "licence",
+                    "reminders",
+                    "road_lessons_bookable",
+                    "tests"
                 ]
             },
             "LicenceInput": {
@@ -4098,6 +4940,15 @@
                     "role"
                 ]
             },
+            "MethodEnum": {
+                "enum": [
+                    "cash",
+                    "card",
+                    "upi"
+                ],
+                "type": "string",
+                "description": "* `cash` - Cash\n* `card` - Card\n* `upi` - UPI"
+            },
             "MoveLesson": {
                 "type": "object",
                 "properties": {
@@ -4236,6 +5087,24 @@
                     null
                 ]
             },
+            "OfficeHours": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string"
+                    },
+                    "instructors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InstructorHours"
+                        }
+                    }
+                },
+                "required": [
+                    "instructors",
+                    "month"
+                ]
+            },
             "Option": {
                 "type": "object",
                 "properties": {
@@ -4273,6 +5142,23 @@
                 ],
                 "type": "string",
                 "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `ONE_A_DAY` - ONE_A_DAY\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR"
+            },
+            "PaymentInput": {
+                "type": "object",
+                "properties": {
+                    "amount_paise": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 1
+                    },
+                    "method": {
+                        "$ref": "#/components/schemas/MethodEnum"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "method"
+                ]
             },
             "PlaceLesson": {
                 "type": "object",
@@ -4355,12 +5241,66 @@
                     },
                     "phone": {
                         "type": "string"
+                    },
+                    "pickup_address": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "pickup_area": {
+                        "type": "string"
+                    },
+                    "woman_instructor_must": {
+                        "type": "boolean"
+                    },
+                    "availability": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WeeklyAvailability"
+                        }
+                    },
+                    "lesson_warnings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LessonNeedWarning"
+                        }
                     }
                 },
                 "required": [
+                    "availability",
                     "id",
+                    "lesson_warnings",
                     "name",
-                    "phone"
+                    "phone",
+                    "pickup_address",
+                    "pickup_area",
+                    "woman_instructor_must"
+                ]
+            },
+            "ProfileInput": {
+                "type": "object",
+                "properties": {
+                    "pickup_address": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "pickup_area": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "woman_instructor_must": {
+                        "type": "boolean"
+                    },
+                    "availability": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WeeklyAvailability"
+                        }
+                    }
+                },
+                "required": [
+                    "availability",
+                    "pickup_address",
+                    "woman_instructor_must"
                 ]
             },
             "Progress": {
@@ -4384,6 +5324,52 @@
                     "skills"
                 ]
             },
+            "RTOTest": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind46fEnum"
+                    },
+                    "test_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "attempt": {
+                        "type": "integer"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/RTOTestResultEnum"
+                    },
+                    "lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TestReservation"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "attempt",
+                    "id",
+                    "kind",
+                    "lesson",
+                    "result",
+                    "test_on"
+                ]
+            },
+            "RTOTestResultEnum": {
+                "enum": [
+                    "pending",
+                    "passed",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `pending` - pending\n* `passed` - passed\n* `failed` - failed"
+            },
             "RatingEnum": {
                 "enum": [
                     "needs_work",
@@ -4392,6 +5378,15 @@
                 ],
                 "type": "string",
                 "description": "* `needs_work` - Needs work\n* `getting_there` - Getting there\n* `confident` - Confident"
+            },
+            "ReasonsEnum": {
+                "enum": [
+                    "LEARNER_AVAILABLE",
+                    "WOMAN_INSTRUCTOR",
+                    "PICKUP_CHANGED"
+                ],
+                "type": "string",
+                "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `PICKUP_CHANGED` - PICKUP_CHANGED"
             },
             "RecoveryCause": {
                 "type": "object",
@@ -4531,6 +5526,14 @@
                     "id",
                     "name"
                 ]
+            },
+            "Result894Enum": {
+                "enum": [
+                    "passed",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `passed` - passed\n* `failed` - failed"
             },
             "RoleEnum": {
                 "enum": [
@@ -4731,6 +5734,50 @@
                 ],
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
+            },
+            "TestReservation": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/StatusEnum"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "starts_at",
+                    "status",
+                    "vehicle"
+                ]
+            },
+            "TestResult": {
+                "type": "object",
+                "properties": {
+                    "result": {
+                        "$ref": "#/components/schemas/Result894Enum"
+                    }
+                },
+                "required": [
+                    "result"
+                ]
             },
             "UnplacedLesson": {
                 "type": "object",
@@ -4985,6 +6032,41 @@
                     "learner",
                     "phone"
                 ]
+            },
+            "WeeklyAvailability": {
+                "type": "object",
+                "properties": {
+                    "weekday": {
+                        "type": "integer",
+                        "maximum": 6,
+                        "minimum": 0
+                    },
+                    "from_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "to_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/WeeklyAvailabilityKindEnum"
+                    }
+                },
+                "required": [
+                    "from_time",
+                    "kind",
+                    "to_time",
+                    "weekday"
+                ]
+            },
+            "WeeklyAvailabilityKindEnum": {
+                "enum": [
+                    "prefer",
+                    "cant"
+                ],
+                "type": "string",
+                "description": "* `prefer` - prefer\n* `cant` - cant"
             }
         },
         "securitySchemes": {

@@ -101,6 +101,15 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
 
+Profile `PUT` replaces `pickup_address` (empty for no pick-up), `woman_instructor_must`,
+and `availability` (an empty list clears the weekly times). Optional `pickup_area`
+helps rank nearby instructors; clearing the address also clears the area. Each weekly time has
+`weekday` (Monday is `0`), `from_time`, `to_time`, and `kind` (`cant` or `prefer`).
+Times use the school's local clock and must end after they start on the same day.
+Both `GET` and `PUT` return the saved settings, learner identity, and `lesson_warnings`
+with the dates and unmet needs of upcoming confirmed or drafted lessons. Saving does
+not reschedule lessons.
+
 Progress returns `{ skills, notes }`. Learners see their own progress, Office can
 see any learner, and instructors need a confirmed or completed lesson with that
 learner. Each skill is `{ id, name, vehicle_type, rating }`, with its latest
@@ -157,8 +166,8 @@ lesson.
 
 | Method and path | Who | Does |
 |---|---|---|
-| `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
-| `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
+| `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `kind`, `near` and `replacing` |
+| `POST /lessons` | L O | Book a course lesson, or a Trial Lesson (Office only) |
 | `GET`, `POST /lessons/{id}/move` | L O | Get ranked replacement times or move to a chosen option |
 | `GET /unplaced-lessons/{id}` | O | The closest places for a lesson that drafting couldn't place |
 | `POST /unplaced-lessons/{id}/place` | O | Place it in one of them, with a `reason` and any agreed `override`; returns the Lesson, 201 |
@@ -182,8 +191,8 @@ has a `skill_id` from the vehicle's curriculum and one of the three Progress
 levels. Invalid, duplicate or wrong-vehicle ratings return 422 and leave the
 lesson unchanged. The note is visible to the learner. No-show accepts `{}`. Both return
 `{ "id", "status", "uses_lesson" }`. Only the assigned instructor can change a
-confirmed lesson, and neither action is permitted before the start. A test never
-uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
+confirmed lesson, and neither action is permitted before the start. A test or
+trial never uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
 Report breakdown calls
 `POST /vehicles/{id}/breakdown`.
 
@@ -192,7 +201,7 @@ Report breakdown calls
 - `from` and `to` are dates, both included, at most 14 days apart.
 - Each time is offered once for each free instructor, naming one free vehicle. Otherwise a week of identical cars would be thousands of options.
 - With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.
-- A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
+- A person with no course in progress gets `NOT_FOUND` for a course search unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
 - For a learner's move, `GET /lessons/{id}/move` returns `{ "options": MoveOption[] }`, covering seven school-calendar days either side of the existing start, never in the past. It excludes the existing start for a confirmed lesson and the existing slot for a drafted lesson. `POST` moves the same lesson in place without using it up, and returns the updated Lesson with the same status. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson. A draft keeps its original expiry, and neither its lesson nor its pick-up may start before that expiry.
@@ -210,6 +219,29 @@ Report breakdown calls
 - `GET /unplaced-lessons/{id}` returns `{ id, learner, phone, ideal_day, options }`. Each option is `{ instructor, vehicle, starts_at, ends_at, breaks, can_choose }`, and each of its `breaks` is `{ need, text, can_override }`, with `text` in plain words for Office to explain. Options that meet every Need, because something came free after drafting, have no `breaks` and come first. The rest are the closest near misses, up to three. `can_choose` is false when any broken Need is not overridable. Such an option is shown, but can't be placed.
 - `POST /unplaced-lessons/{id}/place` takes an option's `instructor_id`, `vehicle_id` and `starts_at`, a required `reason` and `override`, the broken Needs that Office has agreed with the learner. Only `LEARNER_AVAILABLE`, `ONE_A_DAY` and `WOMAN_INSTRUCTOR` may be named; any other name is a 422. The server checks the slot again, and `SLOT_TAKEN` offers fresh options if it fails. The lesson is `drafted` in the learner's draft, or `confirmed` if the learner has accepted it, and is marked `changed_by_school`. Who placed it and why is kept, and the learner doesn't see it.
 - A lesson that has been placed is `ALREADY_EXISTS`. A draft that has lapsed or been replaced is `DRAFT_LAPSED`. A learner with nothing left to schedule gets `NO_LESSONS_LEFT`.
+
+### Trial Lessons (ticket 26)
+
+Office uses `GET /slots?kind=trial` with the Enquiry's person ID as `learner_id`
+and the usual date range. `kind` defaults to `course`; when moving an existing
+trial, use `replacing` without `kind=trial`. Trial searches use the vehicle
+wanted on the Enquiry: 30 minutes for a scooter or 45 minutes for a car, with
+the normal 15-minute busy buffer if there's a pick-up. The same Needs apply.
+`LICENCE_VALID` in `closest` explains a search blocked by the licence.
+
+Send `kind: "trial"`, that same `learner_id`, and the selected `instructor_id`,
+`vehicle_id` and `starts_at` to `POST /lessons`. The response is a confirmed
+Lesson (201) with `number: null`. Booking rechecks the recorded Learner's
+Licence for the lesson date (`409 NEEDS_LICENCE`) and the other Needs
+(`409 SLOT_TAKEN`, with fresh trial options for the date and the following
+six days). A previously booked trial, including a cancelled one, returns
+`409 ALREADY_EXISTS` on search or booking. A person who has already enrolled
+or has no vehicle wanted cannot book a new trial (`422 INVALID`).
+
+Trials are free, have no enrolment, and never use or reserve an included
+lesson. Move, cancel, complete and no-show use the regular lesson endpoints.
+The trial remains in the Enquiry detail and the person's lesson history after
+enrolment.
 
 ```json
 POST /lessons/812/complete
@@ -294,7 +326,7 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `GET /search?q=` | O | By name or phone |
 | `GET /learners` | O | Enquiries and learners, with all three tracks |
 | `POST /enquiries` | O | `ALREADY_EXISTS` returns the matching person |
-| `GET /enquiries/{id}` | O | Open an existing person's enquiry details and follow-ups |
+| `GET /enquiries/{id}` | O | Open an existing person's enquiry details, follow-ups and Trial Lesson |
 | `POST /enquiries/{id}/follow-ups` | O | |
 | `POST /learners/{id}/enrol` | O L | Course and signature |
 | `POST /learners/{id}/documents` | L O | Upload |
@@ -304,7 +336,46 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /tests/{id}/result` | O | Passed or failed |
 | `POST /learners/{id}/payments` | O | |
 | `POST /learners/{id}/charges` | O | Government fees and licence services |
-| `POST /learners/{id}/payment-reminder` | O | |
+| `POST /learners/{id}/payment-reminder` | O | Email a balance reminder for a pending driving test within seven days |
+
+Payments take `{ amount_paise, method }` with `cash`, `card`, or `upi`. Charges take
+`{ amount_paise, kind, description }` with `licence_service` or `government_fee`.
+Amounts are positive whole paise. Both return the updated bill with status 201.
+The bill contains `school_charges` (inclusive amounts with GST broken out),
+`government_fees` (zero GST), `payments`, and `total_paise`, `paid_paise`, and
+`balance_paise`. A negative balance is credit. `reminder_due_on` is the test date
+when a reminder is due; a successful reminder returns 204.
+
+### RTO tests
+
+`POST /learners/{id}/tests` with `{ kind: "driving", starts_at }` reserves the
+car from the learner's last started car lesson that wasn't missed or cancelled
+(previous driving tests don't count). The engine picks an available instructor.
+`starts_at` is the RTO appointment time, with an offset. It must fall between
+day 30 and the Learner's Licence expiry date, inclusive, in Asia/Kolkata.
+Office can make the booking in advance. The test reserves one hour, without
+a pick-up, and uses no course lesson. Learners can't move or cancel a test.
+Office can change the car or instructor at the same time through the Office
+move flow, or choose and approve a same-time fix in a Recovery Plan. Cancelling
+the car reservation as Office does not cancel the RTO appointment.
+
+An invalid licence window returns `NEEDS_LICENCE`. If the practised car,
+instructor, or learner cannot make that time, `SLOT_TAKEN` has no alternatives:
+the system cannot offer a different time or car for this appointment. If no
+practised car is on record, the request returns `INVALID`.
+
+For an online Learner's Licence test, send `{ kind: "learners", test_on }` (a
+date), with an optional `result` of `passed` or `failed` when recording a test
+that's already taken place. It does not reserve an instructor or vehicle.
+`POST /tests/{id}/result` accepts `{ result: "passed" | "failed" }` once the
+appointment has started (or on/after `test_on` for a date-only record).
+
+The two write endpoints return an RTO test, also listed in `tests` on
+`GET /learners/{id}/licence`: `{ id, kind, test_on, attempt, result, lesson }`.
+Attempts are numbered separately for each kind. `lesson` is
+`{ id, starts_at, ends_at, instructor: Ref, vehicle: Ref, status }` or `null` for an
+online test or an older date-only record. A date-only pending driving test can
+have a reservation added for that date without creating another attempt.
 
 ### Enquiries (ticket 23)
 
@@ -321,7 +392,8 @@ with the existing person's complete details as the first element of `options`;
 it never overwrites that person.
 
 An enquiry detail is `{ id, name, phone, email, source, wants, self_reported_licence_status, pickup_address,
-is_enquiry, created_at, follow_ups }`, with follow-ups `{ id, note, by, created_at }`
+is_enquiry, created_at, follow_ups, today, trial_lesson }`. `today` is the school
+date in Asia/Kolkata; `trial_lesson` is a Lesson or `null`. Follow-ups are `{ id, note, by, created_at }`
 and `by` as `{ id, email }`. `POST /enquiries/{id}/follow-ups` takes `{ "note": "..." }`
 and returns the new follow-up with status 201. An unfollowed person without an
 enrolment raises a `now` Attention Item at exactly 24 hours after creation; its
@@ -348,7 +420,8 @@ removes the item on the next read.
 ```
 
 `POST /learners/{id}/licences` accepts `number`, `issued_on`, and optional `kind`
-(defaults to `learners`). Office can correct the latest record of that kind by
+(defaults to `learners`). The ID is the person ID, including for an Enquiry.
+Office can correct the latest record of that kind by
 posting again (200); the first record returns 201. Learner's expiry is calculated
 as six calendar months, clamping to the last day of the target month. Full licences
 require an explicit `expires_on`. Future issue dates are refused. Refresher enrolments
@@ -372,6 +445,7 @@ command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
+| `GET /instructors/hours` | O | Every instructor's teaching hours and pay for a month |
 | `GET /vehicles` | O | Vehicle list with papers, lessons, expenses, breakdowns, fines and monthly cost |
 | `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services, lessons, expenses, breakdowns and fines; renew due dates |
 | `POST /vehicles/{id}/expenses` | O | Record a vehicle expense |
@@ -499,6 +573,47 @@ return the updated instructor with `affected_lessons` and `recovery_plan_id` (se
 Invalid intervals return 422 `INVALID` with a dotted `field` (for example,
 `shifts.0.end_time` or `ends_at`). Neither endpoint changes existing lessons:
 they move only once Office approves the plan.
+
+### Instructor hours and pay (ticket 43)
+
+`GET /instructors/me/hours?month=YYYY-MM` (Instructor) returns:
+
+```json
+{
+  "month": "2027-01",
+  "instructor": { "id": "1", "name": "Suresh" },
+  "hourly_rate_paise": 12000,
+  "completed_lessons": 1,
+  "minutes": 45,
+  "pay_paise": 9000,
+  "lessons": [{
+    "id": "4", "learner": { "id": "2", "name": "Priya" },
+    "starts_at": "2027-01-11T07:15:00+05:30",
+    "ends_at": "2027-01-11T08:00:00+05:30", "minutes": 45
+  }]
+}
+```
+
+`GET /instructors/hours?month=YYYY-MM` (Office only) returns
+`{ "month": "2027-01", "instructors": [<the same instructor hours shape>, ...] }`,
+including instructors with zero hours, ordered by name then ID. The instructor
+endpoint returns only the logged-in instructor; neither role may use the other's
+endpoint. Omit `month` to use the application Clock's current calendar month in
+Asia/Kolkata. An invalid month (not `YYYY-MM`, invalid month number, year zero,
+or `9999-12` which has no representable following boundary) returns 422
+`INVALID` with `field: "month"`.
+
+Only `completed` lessons of kind `trial`, `course` or `extra` count. No-shows,
+cancellations, drafts, confirmed lessons and driving tests do not count,
+regardless of `uses_lesson`. Each row's `minutes` is teaching time from
+`starts_at` to `ends_at` within the requested local month; a lesson crossing a
+month boundary contributes its minutes to both months separately. The
+15-minute pick-up buffer is never teaching time. `completed_lessons` counts
+rows with teaching time in the month. Monthly `pay_paise` is
+`round_half_up(minutes × hourly_rate_paise / 60)` in whole paise, rounding the
+total once. The current rate on the instructor profile is used for every
+month, including past months; changing it through Office's existing
+`PUT /instructors/{id}` recalculates past reports (there is no rate history).
 
 ## Practice tests, readiness and sharing
 

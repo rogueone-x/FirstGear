@@ -25,7 +25,7 @@ type NearMiss = { instructor, vehicle, start, breaks: Need[] }  // only when opt
 
 ## Steps
 
-1. **Generate** every start on a 15-minute mark in the window, for every instructor and vehicle of the right type.
+1. **Generate** every start on a 15-minute mark in the window, for every instructor and vehicle of the right type. For a driving test, check only the RTO appointment time. When first booking it, consider only the practised car.
 2. **Discard** any that break a Need.
 3. **Score** the rest on Preferences.
 4. **Return** the best, each with a reason in plain words.

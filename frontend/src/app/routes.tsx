@@ -15,13 +15,16 @@ import { GoHome, RoleSection } from '@/app/guards'
 import { LoginPage } from '@/app/LoginPage'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
 import { Today as InstructorToday } from '@/features/instructor/Today'
+import { Hours as InstructorHours } from '@/features/instructor/Hours'
 import { Home as LearnerHome } from '@/features/learner/Home'
 import { Lessons as LearnerLessons } from '@/features/learner/Lessons'
 import { Licence as LearnerLicence } from '@/features/learner/Licence'
+import { Preferences as LearnerPreferences } from '@/features/learner/Preferences'
 import { Progress as LearnerProgress } from '@/features/learner/Progress'
 import { Enquiries, EnquiryDetail } from '@/features/office/Enquiries'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
+import { LearnerBill } from '@/features/office/LearnerBill'
 import { Learners as OfficeLearners } from '@/features/office/Learners'
 import { PlaceLesson as OfficePlaceLesson } from '@/features/office/PlaceLesson'
 import { RecoveryPlan as OfficeRecoveryPlan } from '@/features/office/RecoveryPlan'
@@ -61,6 +64,7 @@ export const router = createBrowserRouter([
       { index: true, element: <LearnerHome /> },
       { path: 'lessons', element: <LearnerLessons /> },
       { path: 'progress', element: <LearnerProgress /> },
+      { path: 'preferences', element: <LearnerPreferences /> },
       {
         path: 'licence',
         element: <LearnerLicence />,
@@ -72,14 +76,7 @@ export const router = createBrowserRouter([
     element: <RoleSection role="instructor" shell={PhoneShell} nav={instructorNav} />,
     children: [
       { index: true, element: <InstructorToday /> },
-      {
-        path: 'hours',
-        element: (
-          <EmptyScreen title="My hours">
-            Your hours and pay will appear here after your first completed lesson.
-          </EmptyScreen>
-        ),
-      },
+      { path: 'hours', element: <InstructorHours /> },
     ],
   },
   {
@@ -92,6 +89,7 @@ export const router = createBrowserRouter([
         element: <OfficeLearners />,
       },
       { path: 'learners/:learnerId', element: <OfficeLearner /> },
+      { path: 'learners/:learnerId/bill', element: <LearnerBill /> },
       { path: 'learners/enquiries/new', element: <Enquiries /> },
       { path: 'learners/enquiries/:id', element: <EnquiryDetail /> },
       { path: 'instructors', element: <OfficeInstructors /> },

@@ -1,17 +1,27 @@
 import { useLicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
+import { RtoTests } from '@/features/learner/RtoTests'
 import { useMe } from '@/shared/useMe'
 
 export function Licence() {
   const { data: me } = useMe()
   const licence = useLicenceDates(me?.learner?.id)
+  const bill = useBill(me?.learner?.id)
 
   return (
     <div className="grid gap-4">
-      <h1 className="text-2xl font-semibold">Licence & Bill</h1>
-      {licence.isPending && <p role="status">Loading licence dates…</p>}
-      {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
-      {licence.data && <LicenceDatesCard dates={licence.data} />}
+      <div className="grid gap-4 print:hidden">
+        <h1 className="text-2xl font-semibold">Licence & Bill</h1>
+        {licence.isPending && <p role="status">Loading licence dates…</p>}
+        {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
+        {licence.data && <LicenceDatesCard dates={licence.data} />}
+        {licence.data?.has_licence_track && <RtoTests tests={licence.data.tests} />}
+      </div>
+      {bill.isPending && <p role="status">Loading bill…</p>}
+      {bill.isError && <LicenceLoadError message={bill.error.message} retry={() => void bill.refetch()} />}
+      {bill.data && <BillCard bill={bill.data} />}
     </div>
   )
 }
+import { BillCard } from '@/features/learner/BillCard'
+import { useBill } from '@/features/learner/bill'

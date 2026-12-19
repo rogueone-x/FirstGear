@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { BookLesson } from '@/features/learner/BookLesson'
+import { LessonCard } from '@/features/learner/LessonCard'
+import { useLicenceDates } from '@/features/learner/licenceDates'
+import { RecordLicence } from '@/features/office/RecordLicence'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { useToken } from '@/shared/session'
@@ -99,6 +103,14 @@ export function EnquiryDetail() {
     queryFn: () => unwrap(api.GET('/api/enquiries/{person_id}', { params: { path: { person_id: id } } })),
     enabled: Boolean(token && id),
   })
+  const refreshPerson = () => queryClient.invalidateQueries({ queryKey: ['enquiry', token, id] })
+  async function refreshTrial() {
+    await Promise.all([
+      refreshPerson(),
+      queryClient.invalidateQueries({ queryKey: ['office-day'] }),
+      queryClient.invalidateQueries({ queryKey: ['office-lesson-history', id] }),
+    ])
+  }
   const followUp = useMutation({
     mutationFn: () => unwrap(api.POST('/api/enquiries/{person_id}/follow-ups', {
       params: { path: { person_id: id } }, body: { note },
@@ -106,7 +118,7 @@ export function EnquiryDetail() {
     onSuccess: async () => {
       setNote('')
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['enquiry', token, id] }),
+        refreshPerson(),
         queryClient.invalidateQueries({ queryKey: ['attention', token] }),
       ])
     },
@@ -124,6 +136,9 @@ export function EnquiryDetail() {
           <p>Source: {person.data.source || 'Not provided'} · Vehicle: {person.data.wants || 'Not provided'}</p>
           <p>Licence status (self-reported): {licenceLabels[person.data.self_reported_licence_status]}</p>
           <p>Pick-up: {person.data.pickup_address || 'Not provided'}</p>
+          {(person.data.is_enquiry || person.data.trial_lesson) && (
+            <EnquiryTrial key={id} person={person.data} refreshTrial={refreshTrial} />
+          )}
           <h2 className="text-lg font-semibold">Follow-ups</h2>
           {person.data.follow_ups.length === 0 && <p>No follow-ups recorded.</p>}
           <ul className="space-y-2">
@@ -138,6 +153,34 @@ export function EnquiryDetail() {
             {followUp.isError && <p role="alert">{followUp.error.message}</p>}
             <Button type="submit" className="min-h-11" disabled={followUp.isPending}>Record follow-up</Button>
           </form>
+        </>
+      )}
+    </section>
+  )
+}
+
+function EnquiryTrial({ person, refreshTrial }: {
+  person: components['schemas']['Enquiry']
+  refreshTrial: () => Promise<void>
+}) {
+  const licence = useLicenceDates(person.is_enquiry && !person.trial_lesson ? person.id : undefined)
+
+  return (
+    <section className="space-y-2">
+      <h2 className="text-lg font-semibold">Trial Lesson</h2>
+      {person.trial_lesson ? <LessonCard lesson={person.trial_lesson} /> : (
+        <>
+          <p>Free · One per person</p>
+          {licence.isPending && <p role="status">Checking the recorded licence…</p>}
+          {licence.isError && <p role="alert">Could not check the licence. {licence.error.message}</p>}
+          {licence.data && (licence.data.road_lessons_bookable ? (
+            <BookLesson learnerId={person.id} today={person.today} kind="trial" onBooked={refreshTrial} />
+          ) : (
+            <>
+              <p>A valid Learner's Licence must be recorded before booking a Trial Lesson.</p>
+              <RecordLicence learnerId={person.id} dates={licence.data} />
+            </>
+          ))}
         </>
       )}
     </section>

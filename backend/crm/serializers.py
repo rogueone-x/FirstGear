@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from common.models import VehicleType
 from learners.models import Person
+from scheduling.serializers import LearnerLessonSerializer
 
 
 class EnquiryInputSerializer(serializers.Serializer):
@@ -50,3 +51,5 @@ class EnquirySerializer(serializers.Serializer):
     is_enquiry = serializers.BooleanField()
     created_at = serializers.DateTimeField()
     follow_ups = FollowUpSerializer(many=True)
+    today = serializers.DateField()
+    trial_lesson = LearnerLessonSerializer(allow_null=True)
