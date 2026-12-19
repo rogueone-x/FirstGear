@@ -12,6 +12,13 @@ const zone = 'Asia/Kolkata'
 const firstMinute = 6 * 60
 const duration = 14 * 60
 const hours = Array.from({ length: 15 }, (_, index) => index + 6)
+const boardMarks = {
+  pickup: 'rounded-l border border-r-0 border-ring bg-[repeating-linear-gradient(135deg,var(--ring)_0_2px,var(--muted)_2px_6px)]',
+  striped: 'bg-[repeating-linear-gradient(135deg,var(--border)_0_5px,var(--muted)_5px_10px)]',
+  shift: 'bg-secondary/40',
+  now: 'w-0.5 bg-destructive',
+}
+
 function localMinutes(value: string, date: string) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -131,19 +138,19 @@ export function Board({ day, by, focused = null, plan, back }: BoardProps) {
                   && <span className="absolute inset-y-0 left-2 flex items-center text-xs text-muted-foreground">No booking shown</span>}
                 {vehicle?.outages.map((outage, index) => {
                   const style = position(outage.starts_at, outage.ends_at, day.date)
-                  return style && <div key={index} className="pointer-events-none absolute inset-y-0 bg-[repeating-linear-gradient(135deg,var(--border)_0_5px,var(--muted)_5px_10px)]" style={style}
+                  return style && <div key={index} className={cn('pointer-events-none absolute inset-y-0', boardMarks.striped)} style={style}
                     title={`Out of service · ${intervalText(outage)}`} />
                 })}
                 {instructor?.shifts.length === 0 && <div className="pointer-events-none absolute inset-y-0 bg-muted/80"
                   style={{ left: 0, width: '100%' }} title="Off shift" />}
                 {instructor?.shifts.map((shift, index) => (
-                  <div key={`shift-${index}`} className="pointer-events-none absolute inset-y-0 bg-secondary/40"
+                  <div key={`shift-${index}`} className={cn('pointer-events-none absolute inset-y-0', boardMarks.shift)}
                     style={position(shift.starts_at, shift.ends_at, day.date) ?? undefined}
                     title={`On shift · ${intervalText(shift)}`} />
                 ))}
                 {instructor?.shifts.flatMap((shift) => shift.breaks).map((rest, index) => {
                   const style = position(rest.starts_at, rest.ends_at, day.date)
-                  return style && <div key={`break-${index}`} className="pointer-events-none absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap bg-[repeating-linear-gradient(135deg,var(--border)_0_5px,var(--muted)_5px_10px)] text-[.65rem] font-semibold"
+                  return style && <div key={`break-${index}`} className={cn('pointer-events-none absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap text-[.65rem] font-semibold', boardMarks.striped)}
                     style={style} title={`Break · ${intervalText(rest)}`}>Break</div>
                 })}
                 {instructor?.leave.map((absence, index) => {
@@ -158,7 +165,7 @@ export function Board({ day, by, focused = null, plan, back }: BoardProps) {
                     ? position(lesson.pickup_starts_at, lesson.starts_at, day.date) : null
                   return (
                     <div key={lesson.id}>
-                      {pickup && <div className="absolute inset-y-2 rounded-l border border-r-0 border-ring bg-[repeating-linear-gradient(135deg,var(--ring)_0_2px,var(--muted)_2px_6px)]" style={pickup}
+                      {pickup && <div className={cn('absolute inset-y-2', boardMarks.pickup)} style={pickup}
                         title={`Pick-up buffer for ${lesson.learner.name} · starts ${time(lesson.pickup_starts_at!)}`}>
                         <span className="sr-only">Pick-up buffer for {lesson.learner.name}</span>
                       </div>}
@@ -187,7 +194,7 @@ export function Board({ day, by, focused = null, plan, back }: BoardProps) {
                     <span>{time(option.starts_at)} · {option.vehicle.name}</span>
                   </div>
                 })}
-                {nowPosition && <div className="pointer-events-none absolute inset-y-0 z-2 w-0.5 bg-destructive" style={{ left: nowPosition.left }}
+                {nowPosition && <div className={cn('pointer-events-none absolute inset-y-0 z-2', boardMarks.now)} style={{ left: nowPosition.left }}
                   title={`Current time · ${time(day.now)}`} />}
               </div>
             </div>
@@ -205,10 +212,35 @@ export function Board({ day, by, focused = null, plan, back }: BoardProps) {
 
 
 export function Legend({ by }: { by: By }) {
-  return <p className="text-[.8125rem] text-muted-foreground">
-    Striped before a lesson: pick-up time. {by === 'vehicle' ? 'Striped lane: out of service.' : 'Shaded lane: on shift. Striped: break.'}{' '}
-    Red line: now. An empty space means no booking is shown, not that a lesson would fit.
-  </p>
+  return <ul aria-label="Schedule legend" className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted-foreground sm:gap-x-5 sm:gap-y-2 sm:text-[.8125rem] [&>li]:flex [&>li]:items-center [&>li]:gap-1.5 sm:[&>li]:gap-2">
+    <li>
+      <span aria-hidden="true" className="flex h-5 w-12 shrink-0 items-center">
+        <span className={cn('h-4 w-4', boardMarks.pickup)} />
+        <span className="flex h-full flex-1 items-center rounded-r-sm border bg-background px-1.5 shadow-xs">
+          <span className="h-0.5 w-full rounded-full bg-muted-foreground/50" />
+        </span>
+      </span>
+      Pick-up
+    </li>
+    {by === 'instructor' && <li>
+      <span aria-hidden="true" className={cn('h-5 w-9 shrink-0 border-y', boardMarks.shift)} />
+      On shift
+    </li>}
+    <li>
+      <span aria-hidden="true" className={cn('h-5 w-9 shrink-0 border-y', boardMarks.striped)} />
+      {by === 'vehicle' ? 'Out of service' : 'Break'}
+    </li>
+    <li>
+      <span aria-hidden="true" className="flex h-5 w-3 shrink-0 justify-center">
+        <span className={cn('h-full', boardMarks.now)} />
+      </span>
+      Now
+    </li>
+    <li>
+      <span aria-hidden="true" className="h-5 w-9 shrink-0 border-y bg-card bg-[repeating-linear-gradient(90deg,var(--border)_0_1px,transparent_1px_12px)]" />
+      No booking shown; check availability.
+    </li>
+  </ul>
 }
 
 /** The same day as a list, for reading it without the grid. Every lane is here, also the empty ones. */

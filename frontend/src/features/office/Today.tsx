@@ -78,15 +78,17 @@ export function Today() {
   }
   return (
     <div className="grid gap-5">
-      <PageHeader title="Today" context={now} />
-      <div className="grid gap-6 min-[1120px]:grid-cols-[19rem_minmax(0,1fr)]">
+      <PageHeader title="Today" context={now} actions={
+        <div className="flex flex-wrap items-center gap-3 min-[1120px]:hidden">
+          <Button asChild variant="outline" className="max-md:min-h-11">
+            <Link id="open-schedule" to="/office?view=schedule">Open schedule</Link>
+          </Button>
+          {today.data && <p className="text-muted-foreground">{count(today.data.lessons.length, 'lesson')} today</p>}
+        </div>
+      } />
+      <div className="grid items-start gap-6 min-[1120px]:grid-cols-[19rem_minmax(0,1fr)]">
         <AttentionRail />
         <div className="hidden min-w-0 min-[1120px]:block"><Schedule /></div>
-        <div className="grid justify-items-start gap-2 border-t pt-4 min-[1120px]:hidden">
-          <h2>Schedule</h2>
-          {today.data && <p>{count(today.data.lessons.length, 'lesson')} today.</p>}
-          <Button asChild><Link id="open-schedule" to="/office?view=schedule">Open schedule</Link></Button>
-        </div>
       </div>
     </div>
   )

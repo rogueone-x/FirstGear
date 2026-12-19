@@ -46,14 +46,14 @@ function due(value: string | null) {
   return time === '11:59 pm' ? `By ${shortDay(value)}` : `${shortDay(value)}, ${time}`
 }
 
-function Row({ item, back }: { item: AttentionItem; back: string }) {
+function Row({ item, back, preview }: { item: AttentionItem; back: string; preview: boolean }) {
   const { context } = item
   return (
     <TaskLink back={back} id={`attention-${item.key}`} to={destination(item)} className={rowLink}>
       <span className="grid min-w-0 gap-0.5">
         <span className="font-medium">{item.title}</span>
         {context?.waiting && <Tag tone="urgent">Learner waiting now</Tag>}
-        <span className="text-[.8125rem] text-muted-foreground">{item.detail}</span>
+        {!preview && <span className="text-[.8125rem] text-muted-foreground">{item.detail}</span>}
         <span className="text-[.8125rem] leading-[1.125rem]">
           {due(item.due_at)} · {item.action.label}
           {context && context.contacts_needed > 0 && ` · ${count(context.contacts_needed, 'learner')} to call`}
@@ -65,11 +65,12 @@ function Row({ item, back }: { item: AttentionItem; back: string }) {
 }
 
 /** Rows that stay put while someone is using them, however often the list is loaded again. */
-function Queue({ items, back, label, headingId }: {
+function Queue({ items, back, label, headingId, preview = false }: {
   items: AttentionItem[]
   back: string
   label: string
   headingId: string
+  preview?: boolean
 }) {
   const list = useRef<HTMLDivElement>(null)
   const focused = useRef<string | null>(null)
@@ -98,7 +99,7 @@ function Queue({ items, back, label, headingId }: {
         focused.current = null
         setOrder(null)
       }}>
-      <Rows label={label}>{rows.map((item) => <li key={item.key}><Row item={item} back={back} /></li>)}</Rows>
+      <Rows label={label}>{rows.map((item) => <li key={item.key}><Row item={item} back={back} preview={preview} /></li>)}</Rows>
     </div>
   )
 }
@@ -110,17 +111,20 @@ const FIRST = 3
 export function AttentionRail() {
   const attention = useAttention()
   return (
-    <div className="grid content-start gap-5">
+    <div className="grid min-w-0 content-start gap-4">
       <Loaded query={attention} what="what needs attention">{(items) => (['now', 'soon'] as const).map((urgency) => {
         const group = items.filter((item) => item.urgency === urgency)
         const id = `attention-${urgency}-title`
         return (
-          <Section key={urgency} id={id} title={<>{titles[urgency]} ({group.length})</>} className="gap-2">
-            {group.length === 0 ? <p className="text-muted-foreground">{urgency === 'now' ? 'No urgent issues.' : 'Nothing due soon.'}</p> : <>
-              <Queue items={group.slice(0, FIRST)} back="Today" label={titles[urgency]} headingId={id} />
-              {group.length > FIRST && <Link id={`all-${urgency}`} className="inline-flex min-h-9 items-center justify-self-start text-primary underline max-md:min-h-11"
-                to={`/office?view=attention&urgency=${urgency}`}>View all {group.length}</Link>}
-            </>}
+          <Section key={urgency} id={id} title={<>{titles[urgency]} ({group.length})</>}
+            className="gap-1 rounded-lg border bg-card px-3 py-2"
+            actions={group.length > 0 && <Button asChild variant="ghost" size="sm" className="max-md:min-h-11">
+              <Link id={`all-${urgency}`} to={`/office?view=attention&urgency=${urgency}`}
+                aria-label={`View all ${group.length} items: ${titles[urgency]}`}>View all</Link>
+            </Button>}>
+            {group.length === 0
+              ? <p className="text-muted-foreground">{urgency === 'now' ? 'No urgent issues.' : 'Nothing due soon.'}</p>
+              : <Queue items={group.slice(0, FIRST)} back="Today" label={titles[urgency]} headingId={id} preview />}
           </Section>
         )
       })}</Loaded>
