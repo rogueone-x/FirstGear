@@ -44,3 +44,5 @@ The problem statement wins, then the spec, then the rest. Fix the one that is wr
 ## Tickets
 
 The work is split into 46 tickets in `.scratch/firstgear-mvp/issues/`. Take any ticket whose blockers are done, lowest number first. They came from the [build plan](docs/build-plan.md); where the two differ on what blocks what, follow the tickets.
+
+[TIMELINE.md](TIMELINE.md) shows who builds which ticket, and when.
