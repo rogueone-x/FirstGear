@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/", include("automation.urls")),
     path("api/", include("instructors.urls")),
     path("api/", include("learners.urls")),
+    path("api/", include("licensing.urls")),
     path("api/", include("scheduling.urls")),
 ]
 if settings.DEMO_MODE:

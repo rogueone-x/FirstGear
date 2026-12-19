@@ -53,7 +53,12 @@ Open http://localhost:5173. With `DEMO_MODE=true` there is a login for each role
 | Lint the API code you changed | `docker compose exec api ruff check --no-cache <app>` |
 | Check types and lint the web app | `docker compose exec web npm run typecheck`, then `npm run lint` |
 | Add a migration | `docker compose exec api python manage.py makemigrations` |
-| Pick up a new npm package | `docker compose up --build -V` |
+| Rebuild frontend dependencies with a fresh volume | `docker compose up -d --build --no-deps --renew-anon-volumes web` |
+
+The frontend image verifies Rolldown, TypeScript and Oxlint after installing the
+locked dependencies. If npm skips a required native package, the build retries
+installation and fails if verification still does not pass. Use the fresh-volume
+command above to replace an existing incomplete dependency installation.
 
 After changing the API, regenerate the front-end types and keep both generated files:
 
@@ -61,6 +66,29 @@ After changing the API, regenerate the front-end types and keep both generated f
 docker compose exec -T api python manage.py spectacular --format openapi-json > frontend/openapi.json
 cd frontend && npm run types
 ```
+
+## Learner's Licence dates
+
+Office opens **Learners**, selects a person, and records their licence number and issue
+date. The learner sees the earliest driving-test date and the last valid day under
+**Licence & Bill**. Office's learner list highlights licences expiring within 30 days
+and licences already expired. Refresher learners use a full licence instead.
+
+`docker compose up --build` also starts the licence-reminder worker. It emails learners
+when the 30-day waiting period ends, expiry approaches, or their licence has expired.
+Set `SMTP_URL` in `.env` to deliver email; with it empty, messages print in the worker's
+log. Failed delivery is shown on the Office learner page and retried automatically.
+
+```sh
+docker compose exec api python manage.py migrate
+docker compose exec api pytest -p no:cacheprovider tests/test_licence_dates.py tests/test_licence_reminders.py
+docker compose exec api python manage.py send_licence_reminders
+docker compose logs licence-reminders
+```
+
+Use `send_licence_reminders` for a manual reminder pass; the worker runs automatically
+every minute. See the [licence API contract](docs/api-contract.md#licence-dates-ticket-18)
+for date rules and the booking integration function.
 
 ## Prototype
 

@@ -164,6 +164,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/licence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_licence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/licences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_licences_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/profile": {
         parameters: {
             query?: never;
@@ -358,6 +406,12 @@ export interface components {
             /** @description With INVALID: the field at fault. */
             field?: string;
         };
+        /**
+         * @description * `expiring` - expiring
+         *     * `expired` - expired
+         * @enum {string}
+         */
+        ExpiryWarningEnum: "expiring" | "expired";
         Instructor: {
             id: string;
             name: string;
@@ -388,10 +442,18 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
             status: components["schemas"]["StatusEnum"];
-            kind: components["schemas"]["KindEnum"];
+            kind: components["schemas"]["InstructorLessonKindEnum"];
             phone: string;
             pickup_address: string | null;
         };
+        /**
+         * @description * `trial` - Trial
+         *     * `course` - Course
+         *     * `extra` - Extra
+         *     * `test` - Test
+         * @enum {string}
+         */
+        InstructorLessonKindEnum: "trial" | "course" | "extra" | "test";
         InstructorToday: {
             /** Format: date */
             date: string;
@@ -401,14 +463,12 @@ export interface components {
             next_working_day: string | null;
             lessons: components["schemas"]["InstructorLesson"][];
         };
-        /**
-         * @description * `trial` - Trial
-         *     * `course` - Course
-         *     * `extra` - Extra
-         *     * `test` - Test
-         * @enum {string}
-         */
-        KindEnum: "trial" | "course" | "extra" | "test";
+        LearnerList: {
+            id: string;
+            name: string;
+            phone: string;
+            licence_dates: components["schemas"]["LicenceSummary"];
+        };
         Leave: {
             /** Format: date-time */
             starts_at: string;
@@ -428,6 +488,56 @@ export interface components {
             id: string;
             status: string;
             uses_lesson: boolean;
+        };
+        Licence: {
+            id: string;
+            kind: components["schemas"]["LicenceKindEnum"];
+            number: string;
+            /** Format: date */
+            issued_on: string;
+            /** Format: date */
+            expires_on: string;
+        };
+        LicenceInput: {
+            /** @default learners */
+            kind: components["schemas"]["LicenceKindEnum"];
+            number: string;
+            /** Format: date */
+            issued_on: string;
+            /** Format: date */
+            expires_on?: string;
+        };
+        /**
+         * @description * `learners` - learners
+         *     * `full` - full
+         * @enum {string}
+         */
+        LicenceKindEnum: "learners" | "full";
+        LicenceReminder: {
+            kind: components["schemas"]["LicenceReminderKindEnum"];
+            /** Format: date */
+            due_on: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            failed: boolean;
+        };
+        /**
+         * @description * `eligible` - eligible
+         *     * `expiry` - expiry
+         *     * `expired` - expired
+         * @enum {string}
+         */
+        LicenceReminderKindEnum: "eligible" | "expiry" | "expired";
+        LicenceSummary: {
+            licence: components["schemas"]["Licence"] | null;
+            has_licence_track: boolean;
+            /** Format: date */
+            earliest_driving_test_on: string | null;
+            road_lessons_bookable: boolean;
+            driving_test_eligible: boolean;
+            days_until_expiry: number | null;
+            expiry_warning: (components["schemas"]["ExpiryWarningEnum"] | components["schemas"]["NullEnum"]) | null;
+            reminders: components["schemas"]["LicenceReminder"][];
         };
         LoadedSnapshot: {
             token: string;
@@ -453,6 +563,8 @@ export interface components {
             learner: components["schemas"]["Ref"] | null;
             instructor: components["schemas"]["Ref"] | null;
         };
+        /** @enum {unknown} */
+        NullEnum: null;
         Option: {
             instructor: components["schemas"]["Ref"];
             vehicle: components["schemas"]["Ref"];
@@ -898,6 +1010,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstructorToday"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerList"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_licence_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceSummary"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_licences_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Licence"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Licence"];
                 };
             };
             default: {

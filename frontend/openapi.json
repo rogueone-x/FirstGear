@@ -555,6 +555,154 @@
                 }
             }
         },
+        "/api/learners": {
+            "get": {
+                "operationId": "learners_list",
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LearnerList"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/licence": {
+            "get": {
+                "operationId": "learners_licence_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LicenceSummary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/licences": {
+            "post": {
+                "operationId": "learners_licences_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LicenceInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Licence"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Licence"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/profile": {
             "get": {
                 "operationId": "learners_profile_retrieve",
@@ -1184,6 +1332,14 @@
                     "options"
                 ]
             },
+            "ExpiryWarningEnum": {
+                "enum": [
+                    "expiring",
+                    "expired"
+                ],
+                "type": "string",
+                "description": "* `expiring` - expiring\n* `expired` - expired"
+            },
             "Instructor": {
                 "type": "object",
                 "properties": {
@@ -1311,7 +1467,7 @@
                         "$ref": "#/components/schemas/StatusEnum"
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindEnum"
+                        "$ref": "#/components/schemas/InstructorLessonKindEnum"
                     },
                     "phone": {
                         "type": "string"
@@ -1332,6 +1488,16 @@
                     "status",
                     "vehicle"
                 ]
+            },
+            "InstructorLessonKindEnum": {
+                "enum": [
+                    "trial",
+                    "course",
+                    "extra",
+                    "test"
+                ],
+                "type": "string",
+                "description": "* `trial` - Trial\n* `course` - Course\n* `extra` - Extra\n* `test` - Test"
             },
             "InstructorToday": {
                 "type": "object",
@@ -1363,15 +1529,28 @@
                     "now"
                 ]
             },
-            "KindEnum": {
-                "enum": [
-                    "trial",
-                    "course",
-                    "extra",
-                    "test"
-                ],
-                "type": "string",
-                "description": "* `trial` - Trial\n* `course` - Course\n* `extra` - Extra\n* `test` - Test"
+            "LearnerList": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "licence_dates": {
+                        "$ref": "#/components/schemas/LicenceSummary"
+                    }
+                },
+                "required": [
+                    "id",
+                    "licence_dates",
+                    "name",
+                    "phone"
+                ]
             },
             "Leave": {
                 "type": "object",
@@ -1435,6 +1614,165 @@
                     "id",
                     "status",
                     "uses_lesson"
+                ]
+            },
+            "Licence": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/LicenceKindEnum"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "issued_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "expires_on": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "expires_on",
+                    "id",
+                    "issued_on",
+                    "kind",
+                    "number"
+                ]
+            },
+            "LicenceInput": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LicenceKindEnum"
+                            }
+                        ],
+                        "default": "learners"
+                    },
+                    "number": {
+                        "type": "string",
+                        "maxLength": 50
+                    },
+                    "issued_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "expires_on": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "issued_on",
+                    "number"
+                ]
+            },
+            "LicenceKindEnum": {
+                "enum": [
+                    "learners",
+                    "full"
+                ],
+                "type": "string",
+                "description": "* `learners` - learners\n* `full` - full"
+            },
+            "LicenceReminder": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/LicenceReminderKindEnum"
+                    },
+                    "due_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "sent_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "failed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "due_on",
+                    "failed",
+                    "kind",
+                    "sent_at"
+                ]
+            },
+            "LicenceReminderKindEnum": {
+                "enum": [
+                    "eligible",
+                    "expiry",
+                    "expired"
+                ],
+                "type": "string",
+                "description": "* `eligible` - eligible\n* `expiry` - expiry\n* `expired` - expired"
+            },
+            "LicenceSummary": {
+                "type": "object",
+                "properties": {
+                    "licence": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Licence"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "has_licence_track": {
+                        "type": "boolean"
+                    },
+                    "earliest_driving_test_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "road_lessons_bookable": {
+                        "type": "boolean"
+                    },
+                    "driving_test_eligible": {
+                        "type": "boolean"
+                    },
+                    "days_until_expiry": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "expiry_warning": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/ExpiryWarningEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "reminders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LicenceReminder"
+                        }
+                    }
+                },
+                "required": [
+                    "days_until_expiry",
+                    "driving_test_eligible",
+                    "earliest_driving_test_on",
+                    "expiry_warning",
+                    "has_licence_track",
+                    "licence",
+                    "reminders",
+                    "road_lessons_bookable"
                 ]
             },
             "LoadedSnapshot": {
@@ -1528,6 +1866,11 @@
                     "instructor",
                     "learner",
                     "role"
+                ]
+            },
+            "NullEnum": {
+                "enum": [
+                    null
                 ]
             },
             "Option": {

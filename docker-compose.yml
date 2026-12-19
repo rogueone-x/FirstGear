@@ -27,6 +27,18 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  licence-reminders:
+    build: ./backend
+    command: >
+      sh -c "until python manage.py migrate --check; do sleep 5; done;
+      python manage.py send_licence_reminders --loop"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://firstgear:firstgear@db:5432/firstgear
+    volumes: ["./backend:/app"]
+    depends_on: [api]
+    restart: unless-stopped
+
   web:
     build: ./frontend
     environment:

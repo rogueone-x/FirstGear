@@ -97,6 +97,10 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1",
     "SCHEMA_PATH_PREFIX": "/api",
     "PATH_CONVERTER_OVERRIDES": {"int": str},  # Ids are strings everywhere in the JSON
+    "ENUM_NAME_OVERRIDES": {
+        "LicenceKindEnum": ["learners", "full"],
+        "LicenceReminderKindEnum": ["eligible", "expiry", "expired"],
+    },
 }
 
 SIMPLE_JWT = {"ACCESS_TOKEN_LIFETIME": timedelta(hours=12)}
@@ -129,6 +133,8 @@ def email_settings(url):
 # Sets EMAIL_BACKEND, or EMAIL_HOST and the other EMAIL_ settings.
 globals().update(email_settings(os.environ.get("SMTP_URL")))
 DEFAULT_FROM_EMAIL = required("MAIL_FROM")
+
+LICENCE_EXPIRY_WARNING_DAYS = 30
 
 LOGGING = {
     "version": 1,

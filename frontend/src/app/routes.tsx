@@ -16,7 +16,10 @@ import { LoginPage } from '@/app/LoginPage'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
 import { Today as InstructorToday } from '@/features/instructor/Today'
 import { Home as LearnerHome } from '@/features/learner/Home'
+import { Licence as LearnerLicence } from '@/features/learner/Licence'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
+import { Learner as OfficeLearner } from '@/features/office/Learner'
+import { Learners as OfficeLearners } from '@/features/office/Learners'
 import { Today as OfficeToday } from '@/features/office/Today'
 import { Button } from '@/shared/ui/button'
 import { EmptyScreen } from '@/shared/ui/empty-screen'
@@ -68,11 +71,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'licence',
-        element: (
-          <EmptyScreen title="Licence & Bill">
-            Your licence dates and your bill will appear here once you have joined a course.
-          </EmptyScreen>
-        ),
+        element: <LearnerLicence />,
       },
     ],
   },
@@ -98,12 +97,9 @@ export const router = createBrowserRouter([
       { index: true, element: <OfficeToday /> },
       {
         path: 'learners',
-        element: (
-          <EmptyScreen title="Learners">
-            Enquiries and learners will appear here once the first enquiry is recorded.
-          </EmptyScreen>
-        ),
+        element: <OfficeLearners />,
       },
+      { path: 'learners/:learnerId', element: <OfficeLearner /> },
       { path: 'instructors', element: <OfficeInstructors /> },
       {
         path: 'vehicles',

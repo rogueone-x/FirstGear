@@ -14,6 +14,29 @@ class Licence(Record):
         db_table = "licences"
 
 
+class LicenceReminder(Record):
+    licence = models.ForeignKey(Licence, on_delete=models.CASCADE, related_name="reminders")
+    kind = models.CharField(
+        max_length=8,
+        choices=[
+            ("eligible", "30-day wait complete"),
+            ("expiry", "Expiring soon"),
+            ("expired", "Expired"),
+        ],
+    )
+    due_on = models.DateField()
+    sent_at = models.DateTimeField(null=True, blank=True)
+    failed = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "licence_reminders"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["licence", "kind", "due_on"], name="licence_reminder_once"
+            )
+        ]
+
+
 class RTOTest(Record):
     person = models.ForeignKey(
         "learners.Person", on_delete=models.CASCADE, related_name="rto_tests"

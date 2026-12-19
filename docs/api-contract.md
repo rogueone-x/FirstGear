@@ -187,12 +187,51 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/enrol` | O L | Course and signature |
 | `POST /learners/{id}/documents` | L O | Upload |
 | `POST /documents/{id}/check` | O | |
-| `POST /learners/{id}/licences` | O | Recording a learner's licence triggers drafting |
+| `POST /learners/{id}/licences` | O | Record or correct licence dates; ticket 19 adds drafting |
 | `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
 | `POST /tests/{id}/result` | O | Passed or failed |
 | `POST /learners/{id}/payments` | O | |
 | `POST /learners/{id}/charges` | O | Government fees and licence services |
 | `POST /learners/{id}/payment-reminder` | O | |
+
+### Licence dates (ticket 18)
+
+`GET /learners` is the basic Office learner list. Each row has `id`, `name`,
+`phone`, and `licence_dates` with the same shape as `GET /learners/{id}/licence`:
+
+```ts
+{
+  licence: { id, kind, number, issued_on, expires_on } | null,
+  has_licence_track: boolean,
+  earliest_driving_test_on: string | null, // issue + 30 days, not Test-Ready approval
+  road_lessons_bookable: boolean, // licence gate only; other booking Needs still apply
+  driving_test_eligible: boolean, // date gate only
+  days_until_expiry: number | null,
+  expiry_warning: "expiring" | "expired" | null,
+  reminders: { kind: "eligible" | "expiry" | "expired", due_on, sent_at, failed }[]
+}
+```
+
+`POST /learners/{id}/licences` accepts `number`, `issued_on`, and optional `kind`
+(defaults to `learners`). Office can correct the latest record of that kind by
+posting again (200); the first record returns 201. Learner's expiry is calculated
+as six calendar months, clamping to the last day of the target month. Full licences
+require an explicit `expires_on`. Future issue dates are refused. Refresher enrolments
+require a full licence and have no Licence Track or driving-test waiting period.
+Validity includes the expiry date, using Asia/Kolkata dates from the application Clock.
+
+Booking callers must use `licensing.services.require_road_licence(person, on_date)`
+within their confirmation transaction for the lesson's local date, including trials.
+Drafting remains ticket 19; there is no booking endpoint in ticket 18.
+
+Licence reminders are checked every minute by the `licence-reminders` Compose service:
+when the 30-day wait ends, within 30 days of expiry, and after expiry. Late runs catch
+up on relevant reminders without sending obsolete pre-expiry messages. Delivered
+reminders are deduplicated per licence, kind and due date; failed delivery is visible
+on the Office learner page and retried. SMTP failure never changes licence validity.
+The scheduled process uses its own application Clock; an API-only demo clock change
+does not change a separate worker's clock. For frozen-clock demos/tests, invoke the
+command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |

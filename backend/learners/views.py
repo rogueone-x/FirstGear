@@ -6,7 +6,8 @@ from rest_framework.views import APIView
 from accounts.models import Role
 from accounts.permissions import only
 from learners.models import Person
-from learners.serializers import ProfileSerializer
+from learners.serializers import LearnerListSerializer, ProfileSerializer
+from licensing.services import licence_summary
 
 
 class ProfileView(APIView):
@@ -15,3 +16,20 @@ class ProfileView(APIView):
     @extend_schema(responses=ProfileSerializer)
     def get(self, request, learner_id):
         return Response(ProfileSerializer(get_object_or_404(Person, pk=learner_id)).data)
+
+
+class LearnerListView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(responses=LearnerListSerializer(many=True))
+    def get(self, request):
+        rows = [
+            {
+                "id": person.pk,
+                "name": person.name,
+                "phone": person.phone,
+                "licence_dates": licence_summary(person),
+            }
+            for person in Person.objects.order_by("name", "pk")
+        ]
+        return Response(LearnerListSerializer(rows, many=True).data)
