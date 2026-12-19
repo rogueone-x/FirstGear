@@ -16,7 +16,7 @@
 - [x] Without a licence, the learner is told why road lessons are closed and what to do next
 - [x] Lessons that can't be placed stay unscheduled and are shown as such
 
-Verified with 340 PostgreSQL tests, the Car 7 seed test separately, and the
-frontend build and lint. The browser walkthrough covered licence recording,
-review and change at 360 px, acceptance, lapse, and Office batch draft and
-re-draft with unscheduled counts.
+Verified after integrating latest main: 376 PostgreSQL tests passed, both Car 7
+tests passed separately, and the frontend build and lint passed. The browser
+walkthrough covered licence recording, review and change at 360 px, acceptance,
+lapse, and Office batch draft and re-draft with unscheduled counts.
