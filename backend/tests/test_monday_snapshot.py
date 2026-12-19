@@ -151,6 +151,20 @@ def test_kiran_attention_after_loading_monday(demo_office):
     )
 
 
+def test_scooter_4_insurance_attention_after_loading_monday(demo_office, mailoutbox):
+    client = load_snapshot(demo_office)
+    response = client.get("/api/attention")
+    assert response.status_code == 200
+    scooter = Vehicle.objects.get(name="Scooter 4")
+    item = next(
+        item for item in response.json() if item["key"] == f"vehicle-insurance:{scooter.pk}"
+    )
+    assert "Scooter 4" in item["title"]
+    assert item["due_at"] == "2027-01-17T23:59:59.999999+05:30"
+    assert item["urgency"] == "soon"
+    assert mailoutbox == []
+
+
 def test_priya_progress_is_derived_from_lessons(demo_office):
     load_snapshot(demo_office)
     enrolment = Enrolment.objects.get(person__name="Priya")

@@ -1,3 +1,35 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from accounts.models import Role
+from accounts.permissions import only
+from fleet import services
+from fleet.models import Vehicle
+from fleet.serializers import VehicleInputSerializer, VehicleSerializer
+
+
+class VehicleListView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(responses=VehicleSerializer(many=True))
+    def get(self, request):
+        return Response(VehicleSerializer(services.list_vehicles(), many=True).data)
+
+
+class VehicleDetailView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(responses=VehicleSerializer)
+    def get(self, request, id):
+        vehicle = get_object_or_404(Vehicle, pk=id)
+        return Response(VehicleSerializer(services.detail(vehicle)).data)
+
+    @extend_schema(request=VehicleInputSerializer, responses=VehicleSerializer)
+    def put(self, request, id):
+        form = VehicleInputSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        return Response(
+            VehicleSerializer(services.renew(id, form.validated_data["due_dates"])).data
+        )

@@ -516,12 +516,15 @@ def _learner_breaks(
         (cant := hours.on(start.day, tz)) and cant.overlaps(start.lesson) for hours in learner.cant
     ):
         yield Need.LEARNER_AVAILABLE
-    if not any(
-        licence.kind == request.licence_kind
-        and licence.issued_on <= start.day <= licence.expires_on
-        for licence in learner.licences
-    ):
+    if not has_valid_licence(request, start.day):
         yield Need.LICENCE_VALID
+
+
+def has_valid_licence(request: Request, day: date) -> bool:
+    return any(
+        licence.kind == request.licence_kind and licence.issued_on <= day <= licence.expires_on
+        for licence in request.learner.licences
+    )
 
 
 def _vehicle_breaks(start: _Start, vehicle: Vehicle, booked: list[Booking]) -> Iterator[Need]:

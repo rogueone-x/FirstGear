@@ -1,10 +1,84 @@
-"""Taking a vehicle out of service and back."""
+"""Office vehicle records, lesson history, and taking vehicles out of service and back."""
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from common import clock
-from fleet.models import Vehicle
+from fleet.models import Vehicle, VehicleDueDate
+from scheduling.models import Lesson, LessonStatus
+
+KINDS = tuple(VehicleDueDate.Kind.values)
+ACTIVE = [LessonStatus.DRAFTED, LessonStatus.CONFIRMED]
+VISIBLE = [*ACTIVE, LessonStatus.COMPLETED, LessonStatus.NO_SHOW]
+
+
+def latest_dates(vehicle):
+    dates = dict.fromkeys(KINDS)
+    for record in vehicle.due_dates.all():
+        current = dates[record.kind]
+        if current is None or current < record.due_on:
+            dates[record.kind] = record.due_on
+    return dates
+
+
+def lesson_ref(lesson):
+    return {
+        "id": str(lesson.pk),
+        "learner": {"id": str(lesson.person_id), "name": lesson.person.name},
+        "instructor": {"id": str(lesson.instructor_id), "name": lesson.instructor.name},
+        "starts_at": lesson.starts_at,
+        "ends_at": lesson.ends_at,
+    }
+
+
+def detail(vehicle):
+    dates = latest_dates(vehicle)
+    lessons = (
+        Lesson.objects.filter(vehicle=vehicle, status__in=VISIBLE)
+        .select_related("person", "instructor")
+        .order_by("-starts_at", "-pk")
+    )
+    return {
+        "id": str(vehicle.pk),
+        "name": vehicle.name,
+        "type": vehicle.type,
+        "model": vehicle.model,
+        "registration": vehicle.registration,
+        "due_dates": dates,
+        "out_of_service": vehicle.breakdowns.filter(returned_at=None).exists(),
+        "next_due": min((value for value in dates.values() if value is not None), default=None),
+        "lessons": [lesson_ref(lesson) for lesson in lessons],
+    }
+
+
+def list_vehicles():
+    return [detail(vehicle) for vehicle in Vehicle.objects.order_by("type", "name", "pk")]
+
+
+@transaction.atomic
+def renew(vehicle_id, dates):
+    vehicle = get_object_or_404(Vehicle.objects.select_for_update(), pk=vehicle_id)
+    # Retain earlier records: the latest date of each kind governs vehicle fitness.
+    current = latest_dates(vehicle)
+    for kind, due_on in dates.items():
+        if current[kind] != due_on:
+            VehicleDueDate.objects.create(vehicle=vehicle, kind=kind, due_on=due_on)
+    return detail(vehicle)
+
+
+def affected_lessons(vehicle, due_on):
+    today = timezone.localtime(clock.now()).date()
+    return (
+        Lesson.objects.filter(
+            vehicle=vehicle,
+            status__in=ACTIVE,
+            starts_at__date__gt=due_on,
+            starts_at__date__gte=today,
+        )
+        .select_related("person", "instructor")
+        .order_by("starts_at", "pk")
+    )
 
 
 def _lock(vehicle_id):

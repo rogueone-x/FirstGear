@@ -89,6 +89,8 @@ The server decides `can_move` and `cancel_uses_lesson`. Screens never work out t
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
 
+Ticket 05 supplies `next_lesson` (a Lesson or null) and `lessons_left` on Home. The remaining Home fields below are added in later tickets.
+
 ```json
 GET /learners/me/home
 {
@@ -105,7 +107,7 @@ GET /learners/me/home
 | Method and path | Who | Does |
 |---|---|---|
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
-| `POST /lessons` | L O | Book a lesson of kind `trial`, `course` or `extra` |
+| `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `POST /lessons/{id}/move` | L O | Move to a chosen option |
 | `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
 | `POST /lessons/{id}/complete` | I | Complete own lesson; optional note. Ratings are added in ticket 22 |
@@ -132,6 +134,8 @@ Ticket 22 adds ratings and weakest skills. Report breakdown calls
 - With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.
 - A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
+- To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
+- The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
 
 ```json
@@ -250,12 +254,37 @@ command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
-| `GET`, `PUT /vehicles/{id}` | O | Papers, services, costs, breakdowns and fines |
+| `GET /vehicles` | O | Vehicle list with papers, next due date and lesson history |
+| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services and lesson history; renew due dates |
 | `POST /vehicles/{id}/expenses` | O | |
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
 | `GET /business?period=` | O | `today`, `week` or `month` |
 | `GET /business/export?period=` | O | CSV |
+
+### Vehicle papers and services (ticket 31)
+
+`GET /vehicles` returns every vehicle in the same shape as `GET /vehicles/{id}`:
+`{ id, name, type, model, registration, due_dates, out_of_service, next_due, lessons }`.
+`due_dates` has `insurance`, `rc`, `puc`, `permit` and `service`, each a date or
+`null` when not recorded. `next_due` is the earliest recorded date. `lessons`
+lists non-cancelled lessons, latest first, each with `id`, learner and instructor
+references, `starts_at` and `ends_at`. `out_of_service` means an open breakdown.
+Expenses and fines remain for later tickets.
+
+`PUT /vehicles/{id}` accepts `{ "due_dates": { "insurance": "2028-01-17" } }`
+with one or more dates; omitted kinds stay unchanged. Renewal adds a due-date
+record, and the latest date of each kind governs availability and Attention
+Items. Empty or null dates return 422 `INVALID`. Office alone may read or edit
+vehicles.
+
+Each recorded kind raises an Attention Item from 14 days before its due date,
+including RC and service. Missing papers also raise an immediate item. An item
+disappears when the due date is renewed beyond the notice window. Insurance,
+RC, PUC and permit items name upcoming drafted or confirmed lessons after
+expiry. Those papers are valid through their due date; a late service raises
+an item but does not block free times. Vehicle actions target
+`/office/vehicles/{id}`.
 
 `GET /day` defaults to the date of the replaceable clock in Asia/Kolkata; `date` is an
 optional `YYYY-MM-DD`. The board always covers 6 AM–8 PM local time. The response

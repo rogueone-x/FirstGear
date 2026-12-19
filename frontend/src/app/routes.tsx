@@ -16,12 +16,14 @@ import { LoginPage } from '@/app/LoginPage'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
 import { Today as InstructorToday } from '@/features/instructor/Today'
 import { Home as LearnerHome } from '@/features/learner/Home'
+import { Lessons as LearnerLessons } from '@/features/learner/Lessons'
 import { Licence as LearnerLicence } from '@/features/learner/Licence'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
 import { Learners as OfficeLearners } from '@/features/office/Learners'
 import { RecoveryPlan as OfficeRecoveryPlan } from '@/features/office/RecoveryPlan'
 import { Today as OfficeToday } from '@/features/office/Today'
+import { VehiclePage, Vehicles as OfficeVehicles } from '@/features/office/Vehicles'
 import { Button } from '@/shared/ui/button'
 import { EmptyScreen } from '@/shared/ui/empty-screen'
 
@@ -54,14 +56,7 @@ export const router = createBrowserRouter([
     element: <RoleSection role="learner" shell={PhoneShell} nav={learnerNav} />,
     children: [
       { index: true, element: <LearnerHome /> },
-      {
-        path: 'lessons',
-        element: (
-          <EmptyScreen title="Lessons">
-            Your lessons will appear here once Office has scheduled them.
-          </EmptyScreen>
-        ),
-      },
+      { path: 'lessons', element: <LearnerLessons /> },
       {
         path: 'progress',
         element: (
@@ -103,14 +98,8 @@ export const router = createBrowserRouter([
       { path: 'learners/:learnerId', element: <OfficeLearner /> },
       { path: 'instructors', element: <OfficeInstructors /> },
       { path: 'recovery-plans/:planId', element: <OfficeRecoveryPlan /> },
-      {
-        path: 'vehicles',
-        element: (
-          <EmptyScreen title="Vehicles">
-            Cars and scooters, with their papers and costs, will appear here once they are added.
-          </EmptyScreen>
-        ),
-      },
+      { path: 'vehicles', element: <OfficeVehicles /> },
+      { path: 'vehicles/:vehicleId', element: <VehiclePage /> },
       {
         path: 'business',
         element: (

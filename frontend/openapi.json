@@ -593,6 +593,51 @@
                 }
             }
         },
+        "/api/learners/{learner_id}/lessons": {
+            "get": {
+                "operationId": "learners_lessons_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LearnerSchedule"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/licence": {
             "get": {
                 "operationId": "learners_licence_retrieve",
@@ -730,6 +775,96 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Profile"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/me/home": {
+            "get": {
+                "operationId": "learners_me_home_retrieve",
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LearnerHome"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/lessons": {
+            "post": {
+                "operationId": "lessons_create",
+                "tags": [
+                    "lessons"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookLesson"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LearnerLesson"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -1048,6 +1183,142 @@
                 }
             }
         },
+        "/api/vehicles": {
+            "get": {
+                "operationId": "vehicles_list",
+                "tags": [
+                    "vehicles"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Vehicle"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/vehicles/{id}": {
+            "get": {
+                "operationId": "vehicles_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "vehicles"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Vehicle"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "vehicles_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "vehicles"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VehicleInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Vehicle"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/vehicles/{vehicle_id}/breakdown": {
             "post": {
                 "operationId": "vehicles_breakdown_create",
@@ -1228,6 +1499,41 @@
                     "title",
                     "urgency"
                 ]
+            },
+            "BookLesson": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/BookLessonKindEnum"
+                    },
+                    "learner_id": {
+                        "type": "string"
+                    },
+                    "instructor_id": {
+                        "type": "string"
+                    },
+                    "vehicle_id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "instructor_id",
+                    "kind",
+                    "learner_id",
+                    "starts_at",
+                    "vehicle_id"
+                ]
+            },
+            "BookLessonKindEnum": {
+                "enum": [
+                    "course"
+                ],
+                "type": "string",
+                "description": "* `course` - course"
             },
             "BreakdownReported": {
                 "type": "object",
@@ -1494,6 +1800,31 @@
                     "type"
                 ]
             },
+            "DueDates": {
+                "type": "object",
+                "properties": {
+                    "insurance": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "rc": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "puc": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "permit": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "service": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                }
+            },
             "Error": {
                 "type": "object",
                 "properties": {
@@ -1657,7 +1988,7 @@
                         "$ref": "#/components/schemas/StatusEnum"
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/InstructorLessonKindEnum"
+                        "$ref": "#/components/schemas/LessonKindEnum"
                     },
                     "phone": {
                         "type": "string"
@@ -1678,16 +2009,6 @@
                     "status",
                     "vehicle"
                 ]
-            },
-            "InstructorLessonKindEnum": {
-                "enum": [
-                    "trial",
-                    "course",
-                    "extra",
-                    "test"
-                ],
-                "type": "string",
-                "description": "* `trial` - Trial\n* `course` - Course\n* `extra` - Extra\n* `test` - Test"
             },
             "InstructorToday": {
                 "type": "object",
@@ -1719,6 +2040,89 @@
                     "now"
                 ]
             },
+            "LearnerHome": {
+                "type": "object",
+                "properties": {
+                    "next_lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LearnerLesson"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "lessons_left": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "lessons_left",
+                    "next_lesson"
+                ]
+            },
+            "LearnerLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/LessonKindEnum"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/StatusEnum"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "pickup_address": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "number": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "can_move": {
+                        "type": "boolean"
+                    },
+                    "cancel_uses_lesson": {
+                        "type": "boolean"
+                    },
+                    "changed_by_school": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "can_move",
+                    "cancel_uses_lesson",
+                    "changed_by_school",
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "kind",
+                    "learner",
+                    "number",
+                    "pickup_address",
+                    "starts_at",
+                    "status",
+                    "vehicle"
+                ]
+            },
             "LearnerList": {
                 "type": "object",
                 "properties": {
@@ -1740,6 +2144,37 @@
                     "licence_dates",
                     "name",
                     "phone"
+                ]
+            },
+            "LearnerSchedule": {
+                "type": "object",
+                "properties": {
+                    "upcoming": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LearnerLesson"
+                        }
+                    },
+                    "past": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LearnerLesson"
+                        }
+                    },
+                    "today": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "still_to_schedule": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "past",
+                    "still_to_schedule",
+                    "today",
+                    "upcoming"
                 ]
             },
             "Leave": {
@@ -1786,6 +2221,16 @@
                     "ends_at",
                     "starts_at"
                 ]
+            },
+            "LessonKindEnum": {
+                "enum": [
+                    "trial",
+                    "course",
+                    "extra",
+                    "test"
+                ],
+                "type": "string",
+                "description": "* `trial` - Trial\n* `course` - Course\n* `extra` - Extra\n* `test` - Test"
             },
             "LessonMarked": {
                 "type": "object",
@@ -2406,6 +2851,14 @@
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
             },
+            "TypeEnum": {
+                "enum": [
+                    "car",
+                    "scooter"
+                ],
+                "type": "string",
+                "description": "* `car` - Car\n* `scooter` - Scooter"
+            },
             "UrgencyEnum": {
                 "enum": [
                     "now",
@@ -2413,6 +2866,94 @@
                 ],
                 "type": "string",
                 "description": "* `now` - now\n* `soon` - soon"
+            },
+            "Vehicle": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/TypeEnum"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "registration": {
+                        "type": "string"
+                    },
+                    "due_dates": {
+                        "$ref": "#/components/schemas/DueDates"
+                    },
+                    "out_of_service": {
+                        "type": "boolean"
+                    },
+                    "next_due": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleLesson"
+                        }
+                    }
+                },
+                "required": [
+                    "due_dates",
+                    "id",
+                    "lessons",
+                    "model",
+                    "name",
+                    "next_due",
+                    "out_of_service",
+                    "registration",
+                    "type"
+                ]
+            },
+            "VehicleInput": {
+                "type": "object",
+                "properties": {
+                    "due_dates": {
+                        "$ref": "#/components/schemas/DueDates"
+                    }
+                },
+                "required": [
+                    "due_dates"
+                ]
+            },
+            "VehicleLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "learner",
+                    "starts_at"
+                ]
             },
             "VehicleTypesEnum": {
                 "enum": [

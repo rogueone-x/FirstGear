@@ -11,6 +11,9 @@ from django.utils import timezone
 from automation import recovery
 from automation.models import RecoveryPlan
 from common import clock
+from config.school import VEHICLE_NOTICE_DAYS
+from fleet.models import Vehicle, VehicleDueDate
+from fleet.services import affected_lessons, latest_dates
 from licensing.models import Licence, RTOTest
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -162,6 +165,48 @@ def breakdown():
         )
         for plan in plans
     ]
+
+
+@attention_rule
+def vehicle_due_dates():
+    today = local_today()
+    items = []
+    for vehicle in Vehicle.objects.prefetch_related("due_dates").order_by("pk"):
+        for kind, due_on in latest_dates(vehicle).items():
+            if due_on is not None and due_on > today + timedelta(days=VEHICLE_NOTICE_DAYS):
+                continue
+            label = dict(VehicleDueDate.Kind.choices)[kind].upper()
+            expired = due_on is None or due_on < today
+            title = (
+                f"{vehicle.name}'s {label} is missing"
+                if due_on is None
+                else f"{vehicle.name}'s {label} is {'overdue' if expired else 'running out'}"
+            )
+            detail = (
+                f"{label} has no date on record."
+                if due_on is None
+                else f"{'Due' if kind == 'service' else 'Valid'} to {due_on.isoformat()}."
+            )
+            if kind != VehicleDueDate.Kind.SERVICE:
+                lessons = affected_lessons(vehicle, due_on or today - timedelta(days=1))
+                names = [
+                    f"{lesson.person.name} (lesson {lesson.pk}, {timezone.localtime(lesson.starts_at, IST):%d %b %Y %I:%M %p})"
+                    for lesson in lessons
+                ]
+                if names:
+                    detail += " Affected lessons: " + ", ".join(names) + "."
+            items.append(
+                AttentionItem(
+                    key=f"vehicle-{kind}:{vehicle.pk}",
+                    kind=f"vehicle-{kind}",
+                    urgency="now" if expired else "soon",
+                    title=title,
+                    detail=detail,
+                    due_at=datetime.combine(due_on, time.max, IST) if due_on else None,
+                    action={"label": "Review vehicle", "target": f"/office/vehicles/{vehicle.pk}"},
+                )
+            )
+    return items
 
 
 def attention_items():

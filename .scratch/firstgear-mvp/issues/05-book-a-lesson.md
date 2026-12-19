@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Free times that respect every Need)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W02, W04; stories 13, 15, 24
 

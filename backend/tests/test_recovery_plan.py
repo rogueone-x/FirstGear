@@ -351,7 +351,7 @@ def test_a_breakdown_with_no_lessons_left_still_tells_office(client, car_7):
     assert reported["affected_lessons"] == 0
     plan = get_plan(client, reported)
     assert (plan["items"], plan["waiting"]) == ([], None)
-    (item,) = client.get("/api/attention").json()
+    (item,) = [i for i in client.get("/api/attention").json() if i["kind"] == "breakdown"]
     assert item["detail"] == "No lessons affected today."
 
 

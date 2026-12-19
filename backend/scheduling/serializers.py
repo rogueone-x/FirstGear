@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from common.serializers import OffsetDateTimeField, RefSerializer
 from scheduling.engine import Need
+from scheduling.models import LessonKind, LessonStatus
 
 
 class CompleteLessonSerializer(serializers.Serializer):
@@ -76,6 +77,42 @@ class NearMissSerializer(serializers.Serializer):
 class SlotsSerializer(serializers.Serializer):
     options = OptionSerializer(many=True, help_text="Best first.")
     closest = NearMissSerializer(many=True, help_text="Only when there are no options.")
+
+
+class BookLessonSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
+    learner_id = IdField()
+    instructor_id = IdField()
+    vehicle_id = IdField()
+    starts_at = serializers.DateTimeField()
+
+
+class LearnerLessonSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    kind = serializers.ChoiceField(choices=LessonKind.choices)
+    status = serializers.ChoiceField(choices=LessonStatus.choices)
+    learner = RefSerializer()
+    instructor = RefSerializer()
+    vehicle = RefSerializer()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    pickup_address = serializers.CharField(allow_null=True)
+    number = serializers.IntegerField(allow_null=True)
+    can_move = serializers.BooleanField()
+    cancel_uses_lesson = serializers.BooleanField()
+    changed_by_school = serializers.BooleanField()
+
+
+class LearnerScheduleSerializer(serializers.Serializer):
+    upcoming = LearnerLessonSerializer(many=True)
+    past = LearnerLessonSerializer(many=True)
+    today = serializers.DateField()
+    still_to_schedule = serializers.IntegerField(allow_null=True)
+
+
+class LearnerHomeSerializer(serializers.Serializer):
+    next_lesson = LearnerLessonSerializer(allow_null=True)
+    lessons_left = serializers.IntegerField()
 
 
 class DayQuerySerializer(serializers.Serializer):
