@@ -7,7 +7,12 @@ from accounts.models import Role
 from accounts.permissions import only
 from fleet import services
 from fleet.models import Vehicle
-from fleet.serializers import VehicleInputSerializer, VehicleSerializer
+from fleet.serializers import (
+    VehicleExpenseInputSerializer,
+    VehicleExpenseSerializer,
+    VehicleInputSerializer,
+    VehicleSerializer,
+)
 
 
 class VehicleListView(APIView):
@@ -32,4 +37,17 @@ class VehicleDetailView(APIView):
         form.is_valid(raise_exception=True)
         return Response(
             VehicleSerializer(services.renew(id, form.validated_data["due_dates"])).data
+        )
+
+
+class VehicleExpenseView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=VehicleExpenseInputSerializer, responses={201: VehicleExpenseSerializer})
+    def post(self, request, id):
+        form = VehicleExpenseInputSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        return Response(
+            VehicleExpenseSerializer(services.record_expense(id, form.validated_data)).data,
+            status=201,
         )

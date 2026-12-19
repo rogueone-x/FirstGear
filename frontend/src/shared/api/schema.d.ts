@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vehicles/{id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["vehicles_expenses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vehicles/{vehicle_id}/breakdown": {
         parameters: {
             query?: never;
@@ -749,6 +765,14 @@ export interface components {
             next_working_day: string | null;
             lessons: components["schemas"]["InstructorLesson"][];
         };
+        /**
+         * @description * `fuel` - fuel
+         *     * `repair` - repair
+         *     * `insurance` - insurance
+         *     * `service` - service
+         * @enum {string}
+         */
+        KindAbaEnum: "fuel" | "repair" | "insurance" | "service";
         LearnerHome: {
             next_lesson: components["schemas"]["LearnerLesson"] | null;
             lessons_left: number;
@@ -1053,6 +1077,31 @@ export interface components {
             /** Format: date */
             next_due: string | null;
             lessons: components["schemas"]["VehicleLesson"][];
+            expenses: components["schemas"]["VehicleExpense"][];
+            breakdowns: components["schemas"]["VehicleBreakdown"][];
+            cost_this_month_paise: number;
+            breakdown_count: number;
+        };
+        VehicleBreakdown: {
+            id: string;
+            /** Format: date-time */
+            reported_at: string;
+            note: string;
+            /** Format: date-time */
+            returned_at: string | null;
+        };
+        VehicleExpense: {
+            kind: components["schemas"]["KindAbaEnum"];
+            amount_paise: number;
+            /** Format: date */
+            spent_on: string;
+            id: string;
+        };
+        VehicleExpenseInput: {
+            kind: components["schemas"]["KindAbaEnum"];
+            amount_paise: number;
+            /** Format: date */
+            spent_on: string;
         };
         VehicleInput: {
             due_dates: components["schemas"]["DueDates"];
@@ -2053,6 +2102,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    vehicles_expenses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleExpenseInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleExpense"];
                 };
             };
             default: {
