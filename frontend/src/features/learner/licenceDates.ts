@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 
-export type LicenceDates = components['schemas']['LicenceSummary']
+export type LicenceDates = components['schemas']['LicenceDetail']
 
 export function useLicenceDates(learnerId: string | undefined) {
   return useQuery({

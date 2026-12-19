@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from common import clock
 from common.errors import invalid, not_allowed, not_found
+from config.school import DRIVING_TEST_MINUTES
 from fleet.models import Breakdown, Vehicle
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Person
@@ -243,6 +244,19 @@ def course_request(person, enrolment, first_day, last_day, near=None):
     )
 
 
+def test_request(person, enrolment, day, starts_at, *, adding_test_reservation=None):
+    return engine.Request(
+        learner=_learner(person, enrolment, adding_test_reservation=adding_test_reservation),
+        vehicle_type="car",
+        licence_kind="learners",
+        minutes=DRIVING_TEST_MINUTES,
+        has_pickup=False,
+        first_day=day,
+        last_day=day,
+        fixed_start=starts_at,
+    )
+
+
 def load_school(first_day, last_day, *, now=None):
     """A snapshot of everything the engine needs to know to fill these days."""
     tz = timezone.get_current_timezone()
@@ -274,7 +288,17 @@ def load_school(first_day, last_day, *, now=None):
     )
 
 
-def _learner(person, enrolment, replacing=None):
+def past_practice(person, now):
+    return (
+        person.lessons.filter(
+            status__in=[LessonStatus.CONFIRMED, LessonStatus.COMPLETED], starts_at__lt=now
+        )
+        .exclude(kind=LessonKind.TEST)
+        .order_by("-starts_at", "-pk")
+    )
+
+
+def _learner(person, enrolment, replacing=None, *, adding_test_reservation=None):
     def hours(kind):
         return [
             engine.WeeklyHours(row.weekday, row.from_time, row.to_time)
@@ -282,14 +306,7 @@ def _learner(person, enrolment, replacing=None):
         ]
 
     now = clock.now()
-    past_lessons = list(
-        person.lessons.filter(
-            status__in=[LessonStatus.CONFIRMED, LessonStatus.COMPLETED], starts_at__lt=now
-        )
-        .exclude(kind=LessonKind.TEST)
-        .exclude(pk=replacing)
-        .order_by("-starts_at")
-    )
+    past_lessons = list(past_practice(person, now).exclude(pk=replacing))
     last_lesson = past_lessons[0] if past_lessons else None
     tests = list(person.rto_tests.filter(kind="driving"))
     today = timezone.localtime(now).date()
@@ -310,7 +327,8 @@ def _learner(person, enrolment, replacing=None):
         test_days=frozenset(
             test.test_on
             for test in tests
-            if replacing is None or test.lesson_id != replacing
+            if test.pk != adding_test_reservation
+            and (replacing is None or test.lesson_id != replacing)
         ),
         booked_test=min(
             (test.test_on for test in tests if test.result == "pending" and test.test_on >= today),

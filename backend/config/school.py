@@ -26,6 +26,7 @@ REFRESHER_PRIORITY = 0.5
 TIRING_RUN_DAYS = 3  # Lessons on this many days in a row lower a learner's Priority
 TIRING_RUN_FACTOR = 0.5
 TEST_OPENS_AFTER = timedelta(days=30)  # From the issue of a learner's licence
+DRIVING_TEST_MINUTES = 60
 VEHICLE_NOTICE_DAYS = 14
 
 DRAFT_HOLD = timedelta(hours=24)

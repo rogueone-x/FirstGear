@@ -389,6 +389,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_tests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/me/home": {
         parameters: {
             query?: never;
@@ -583,6 +599,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tests/{test_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tests_result_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vehicles": {
         parameters: {
             query?: never;
@@ -713,6 +745,14 @@ export interface components {
          * @enum {string}
          */
         BookLessonKindEnum: "course";
+        BookTest: {
+            kind: components["schemas"]["Kind46fEnum"];
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date */
+            test_on?: string;
+            result?: components["schemas"]["Result894Enum"];
+        };
         BreakdownReported: {
             vehicle: components["schemas"]["Ref"];
             recovery_plan_id: string;
@@ -985,6 +1025,12 @@ export interface components {
             lessons: components["schemas"]["InstructorLesson"][];
         };
         /**
+         * @description * `learners` - learners
+         *     * `driving` - driving
+         * @enum {string}
+         */
+        Kind46fEnum: "learners" | "driving";
+        /**
          * @description * `fuel` - fuel
          *     * `repair` - repair
          *     * `insurance` - insurance
@@ -1099,6 +1145,18 @@ export interface components {
             issued_on: string;
             /** Format: date */
             expires_on: string;
+        };
+        LicenceDetail: {
+            licence: components["schemas"]["Licence"] | null;
+            has_licence_track: boolean;
+            /** Format: date */
+            earliest_driving_test_on: string | null;
+            road_lessons_bookable: boolean;
+            driving_test_eligible: boolean;
+            days_until_expiry: number | null;
+            expiry_warning: (components["schemas"]["ExpiryWarningEnum"] | components["schemas"]["NullEnum"]) | null;
+            reminders: components["schemas"]["LicenceReminder"][];
+            tests: components["schemas"]["RTOTest"][];
         };
         LicenceInput: {
             /** @default learners */
@@ -1241,6 +1299,22 @@ export interface components {
             skills: components["schemas"]["SkillLevel"][];
             notes: components["schemas"]["LessonNote"][];
         };
+        RTOTest: {
+            id: string;
+            kind: components["schemas"]["Kind46fEnum"];
+            /** Format: date */
+            test_on: string;
+            attempt: number;
+            result: components["schemas"]["RTOTestResultEnum"];
+            lesson: components["schemas"]["TestReservation"] | null;
+        };
+        /**
+         * @description * `pending` - pending
+         *     * `passed` - passed
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        RTOTestResultEnum: "pending" | "passed" | "failed";
         /**
          * @description * `needs_work` - Needs work
          *     * `getting_there` - Getting there
@@ -1287,6 +1361,12 @@ export interface components {
             id: string;
             name: string;
         };
+        /**
+         * @description * `passed` - passed
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        Result894Enum: "passed" | "failed";
         /**
          * @description * `learner` - Learner
          *     * `instructor` - Instructor
@@ -1362,6 +1442,19 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
+        TestReservation: {
+            id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            status: components["schemas"]["StatusEnum"];
+        };
+        TestResult: {
+            result: components["schemas"]["Result894Enum"];
+        };
         /**
          * @description * `now` - now
          *     * `soon` - soon
@@ -2130,7 +2223,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LicenceSummary"];
+                    "application/json": components["schemas"]["LicenceDetail"];
                 };
             };
             default: {
@@ -2230,6 +2323,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Progress"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_tests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookTest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RTOTest"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RTOTest"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {
@@ -2690,6 +2840,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Slots"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tests_result_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestResult"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RTOTest"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {

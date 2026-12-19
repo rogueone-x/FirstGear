@@ -7,6 +7,7 @@ import { useDraft } from '@/features/learner/courseDraft'
 import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
 import { useLicenceDates, type LicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
+import { LearnerTests } from '@/features/office/LearnerTests'
 import { api, unwrap } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -107,6 +108,9 @@ export function Learner() {
             <LicenceDatesCard dates={licence.data} />
             <RecordLicence key={`${learnerId}-${licence.data.has_licence_track}`} learnerId={learnerId} dates={licence.data} />
           </div>
+          {licence.data.has_licence_track && (
+            <LearnerTests key={learnerId} learnerId={learnerId} dates={licence.data} />
+          )}
           <DraftedSchedule key={learnerId} learnerId={learnerId} draft={draft} />
           {licence.data.reminders.some((reminder) => reminder.failed) && (
             <p role="status" className="rounded-lg border p-4 text-destructive">

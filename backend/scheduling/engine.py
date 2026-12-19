@@ -161,6 +161,7 @@ class Request:
     near: datetime | None = None  # As close as possible to this, whatever times they prefer
     ideal_day: date | None = None  # Where even spacing would put the lesson
     not_before: datetime | None = None  # Earliest busy start, for a draft's review window
+    fixed_start: datetime | None = None  # An appointment set by the RTO
 
     @property
     def pickup_area(self) -> str:
@@ -595,14 +596,23 @@ def _starts(request: Request, school: School) -> Iterator[_Start]:
     length = timedelta(minutes=request.minutes)
     for offset in range((request.last_day - request.first_day).days + 1):
         day = request.first_day + timedelta(days=offset)
-        start = datetime.combine(day, OPENS, school.tz)
+        opens = datetime.combine(day, OPENS, school.tz)
         closes = datetime.combine(day, CLOSES, school.tz)
-        while (end := start + length) <= closes:
-            lesson = Span(start, end)
+        for start in _opening_starts(opens, closes - length, request.fixed_start):
+            lesson = Span(start, start + length)
             busy = request.busy(lesson)
             if busy.start >= max(school.now, request.not_before or school.now):
                 yield _Start(day, lesson, busy)
-            start += STEP
+
+
+def _opening_starts(first, last, fixed_start):
+    if fixed_start is not None:
+        if first <= fixed_start <= last:
+            yield fixed_start.astimezone(first.tzinfo)
+        return
+    while first <= last:
+        yield first
+        first += STEP
 
 
 def _clashes(span: Span, bookings: list[Booking]) -> bool:
