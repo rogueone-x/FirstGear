@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { HoursSummary } from '@/features/instructor/Hours'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { useToken } from '@/shared/session'
@@ -64,8 +65,9 @@ function Editor({ instructor, onSaved }: {
     try {
       const result = await action()
       setAffected(result.affected_lessons)
-      onSaved(result)
-      await queryClient.invalidateQueries({ queryKey: ['instructors'] })
+        onSaved(result)
+        await queryClient.invalidateQueries({ queryKey: ['instructors'] })
+        await queryClient.invalidateQueries({ queryKey: ['office-instructor-hours'] })
     } catch (failure) {
       setError(failure instanceof ApiError
         ? `${failure.message}${failure.field ? ` (${failure.field})` : ''}`
@@ -202,6 +204,7 @@ function Editor({ instructor, onSaved }: {
 export function Instructors() {
   const token = useToken()
   const [selected, setSelected] = useState<string | null>(null)
+  const [month, setMonth] = useState('')
   const query = useQuery({
     queryKey: ['instructors', token],
     queryFn: () => unwrap(api.GET('/api/instructors')),
@@ -209,10 +212,24 @@ export function Instructors() {
     refetchInterval: 15_000,
   })
   const instructors = query.data ?? []
+  const hours = useQuery({
+    queryKey: ['office-instructor-hours', token, month],
+    queryFn: () => unwrap(api.GET('/api/instructors/hours', {
+      params: { query: month ? { month } : {} },
+    })),
+    enabled: token !== null,
+  })
   const chosen = instructors.find((item) => item.id === selected)
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-6">
       <h1 className="text-2xl font-bold">Instructors</h1>
+      <label className="block">Hours for month
+        <input className="ml-2 rounded-md border bg-background p-2" type="month"
+          value={month || hours.data?.month || ''}
+          onChange={(event) => setMonth(event.target.value)} />
+      </label>
+      {hours.isPending && <p role="status">Loading instructor hours…</p>}
+      {hours.isError && <p role="alert">Could not load instructor hours.</p>}
       {query.isPending && <p role="status">Loading instructors…</p>}
       {query.isError && <p role="alert">Could not load instructors.</p>}
       <div className="grid gap-6 md:grid-cols-[minmax(15rem,1fr)_2fr]">
@@ -222,12 +239,19 @@ export function Instructors() {
             className="block w-full rounded-md border bg-card p-3 text-left">
             <strong>{instructor.name}</strong> · {instructor.on_shift_now ? 'On shift' : 'Off shift'}
             <small className="block">{instructor.todays_lessons.length} lessons today</small>
+            <small className="block">Hours this month: {
+              (hours.data?.instructors.find((row) => row.instructor.id === instructor.id)?.minutes ?? 0) / 60
+            }</small>
           </button>)}
           <button type="button" className="rounded-md border px-3 py-2"
             onClick={() => setSelected(null)}>Add instructor</button>
         </nav>
         <Editor key={selected ?? 'new'} instructor={chosen} onSaved={(result) => setSelected(result.id)} />
       </div>
+      {hours.data && <section className="space-y-4" aria-label="Monthly instructor pay">
+        <h2 className="text-xl font-semibold">Monthly hours and pay</h2>
+        {hours.data.instructors.map((row) => <HoursSummary key={row.instructor.id} data={row} />)}
+      </section>}
     </main>
   )
 }

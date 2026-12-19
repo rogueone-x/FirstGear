@@ -419,6 +419,7 @@ command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
+| `GET /instructors/hours` | O | Every instructor's teaching hours and pay for a month |
 | `GET /vehicles` | O | Vehicle list with papers, lessons, expenses, breakdowns, fines and monthly cost |
 | `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services, lessons, expenses, breakdowns and fines; renew due dates |
 | `POST /vehicles/{id}/expenses` | O | Record a vehicle expense |
@@ -546,6 +547,47 @@ return the updated instructor with `affected_lessons` and `recovery_plan_id` (se
 Invalid intervals return 422 `INVALID` with a dotted `field` (for example,
 `shifts.0.end_time` or `ends_at`). Neither endpoint changes existing lessons:
 they move only once Office approves the plan.
+
+### Instructor hours and pay (ticket 43)
+
+`GET /instructors/me/hours?month=YYYY-MM` (Instructor) returns:
+
+```json
+{
+  "month": "2027-01",
+  "instructor": { "id": "1", "name": "Suresh" },
+  "hourly_rate_paise": 12000,
+  "completed_lessons": 1,
+  "minutes": 45,
+  "pay_paise": 9000,
+  "lessons": [{
+    "id": "4", "learner": { "id": "2", "name": "Priya" },
+    "starts_at": "2027-01-11T07:15:00+05:30",
+    "ends_at": "2027-01-11T08:00:00+05:30", "minutes": 45
+  }]
+}
+```
+
+`GET /instructors/hours?month=YYYY-MM` (Office only) returns
+`{ "month": "2027-01", "instructors": [<the same instructor hours shape>, ...] }`,
+including instructors with zero hours, ordered by name then ID. The instructor
+endpoint returns only the logged-in instructor; neither role may use the other's
+endpoint. Omit `month` to use the application Clock's current calendar month in
+Asia/Kolkata. An invalid month (not `YYYY-MM`, invalid month number, year zero,
+or `9999-12` which has no representable following boundary) returns 422
+`INVALID` with `field: "month"`.
+
+Only `completed` lessons of kind `trial`, `course` or `extra` count. No-shows,
+cancellations, drafts, confirmed lessons and driving tests do not count,
+regardless of `uses_lesson`. Each row's `minutes` is teaching time from
+`starts_at` to `ends_at` within the requested local month; a lesson crossing a
+month boundary contributes its minutes to both months separately. The
+15-minute pick-up buffer is never teaching time. `completed_lessons` counts
+rows with teaching time in the month. Monthly `pay_paise` is
+`round_half_up(minutes × hourly_rate_paise / 60)` in whole paise, rounding the
+total once. The current rate on the instructor profile is used for every
+month, including past months; changing it through Office's existing
+`PUT /instructors/{id}` recalculates past reports (there is no rate history).
 
 ## Practice tests, readiness and sharing
 

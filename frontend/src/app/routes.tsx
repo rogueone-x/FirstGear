@@ -15,6 +15,7 @@ import { GoHome, RoleSection } from '@/app/guards'
 import { LoginPage } from '@/app/LoginPage'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
 import { Today as InstructorToday } from '@/features/instructor/Today'
+import { Hours as InstructorHours } from '@/features/instructor/Hours'
 import { Home as LearnerHome } from '@/features/learner/Home'
 import { Lessons as LearnerLessons } from '@/features/learner/Lessons'
 import { Licence as LearnerLicence } from '@/features/learner/Licence'
@@ -73,14 +74,7 @@ export const router = createBrowserRouter([
     element: <RoleSection role="instructor" shell={PhoneShell} nav={instructorNav} />,
     children: [
       { index: true, element: <InstructorToday /> },
-      {
-        path: 'hours',
-        element: (
-          <EmptyScreen title="My hours">
-            Your hours and pay will appear here after your first completed lesson.
-          </EmptyScreen>
-        ),
-      },
+      { path: 'hours', element: <InstructorHours /> },
     ],
   },
   {

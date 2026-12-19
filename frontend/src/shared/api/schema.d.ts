@@ -245,6 +245,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instructors/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instructors_hours_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instructors/me/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instructors_me_hours_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instructors/me/today": {
         parameters: {
             query?: never;
@@ -981,6 +1013,15 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        HoursLesson: {
+            id: string;
+            learner: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            minutes: number;
+        };
         Instructor: {
             id: string;
             name: string;
@@ -993,6 +1034,15 @@ export interface components {
             shifts: components["schemas"]["Shift"][];
             leave: components["schemas"]["Leave"][];
             affected_lessons: components["schemas"]["AffectedLesson"][];
+        };
+        InstructorHours: {
+            month: string;
+            instructor: components["schemas"]["Ref"];
+            hourly_rate_paise: number;
+            completed_lessons: number;
+            minutes: number;
+            pay_paise: number;
+            lessons: components["schemas"]["HoursLesson"][];
         };
         InstructorInput: {
             name: string;
@@ -1286,6 +1336,10 @@ export interface components {
         NearMissBreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
         /** @enum {unknown} */
         NullEnum: null;
+        OfficeHours: {
+            month: string;
+            instructors: components["schemas"]["InstructorHours"][];
+        };
         Option: {
             instructor: components["schemas"]["Ref"];
             vehicle: components["schemas"]["Ref"];
@@ -2086,6 +2140,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaveRecorded"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    instructors_hours_retrieve: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeHours"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    instructors_me_hours_retrieve: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructorHours"];
                 };
             };
             default: {
