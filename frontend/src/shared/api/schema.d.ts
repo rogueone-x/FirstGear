@@ -1647,6 +1647,7 @@ export interface components {
             recovery_plan_id: string | null;
         };
         LessonCancelled: {
+            call_phone?: string;
             id: string;
             status: components["schemas"]["LessonCancelledStatusEnum"];
             uses_lesson: boolean;
@@ -1801,6 +1802,28 @@ export interface components {
         MoveOptions: {
             /** @description Best first. */
             options: components["schemas"]["MoveOption"][];
+        };
+        MovedLesson: {
+            id: string;
+            kind: components["schemas"]["LessonKindEnum"];
+            status: components["schemas"]["StatusEnum"];
+            learner: components["schemas"]["Ref"];
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            pickup_address: string | null;
+            number: number | null;
+            can_move: boolean;
+            can_cancel: boolean;
+            cancel_uses_lesson: boolean;
+            cancel_keeps_charge: boolean;
+            changed_by_school: boolean;
+            /** @description Where it was before the school moved it. Null if it has moved again since. */
+            changed_from: components["schemas"]["ChangedFrom"] | null;
+            call_phone?: string;
         };
         NearMiss: {
             instructor: components["schemas"]["Ref"];
@@ -3919,7 +3942,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LearnerLesson"];
+                    "application/json": components["schemas"]["MovedLesson"];
                 };
             };
             409: {

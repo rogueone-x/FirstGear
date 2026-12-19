@@ -108,7 +108,7 @@ Based on prototype variant C, with parts of B.
 - **Nothing wrong:** "Nothing needs fixing", with the day board.
 - **Failed driving test:** Book a new date opens that learner’s booking form. The item clears when booked.
 - **Unplaced lesson:** an Attention Item that opens the closest slots, each with the Need it breaks in plain words. Slots that break a Need Office can't override are shown, but can't be chosen. To place one that breaks a Need, Office confirms the learner has agreed, gives a reason, and is reminded to call them.
-- **Moving by hand:** select a lesson, then choose a slot. Dragging isn't needed.
+- **Changing by hand:** select a lesson, then choose a slot or cancel. A successful change sends a Home message and email. If email fails or is unavailable, the confirmation offers **Call**. The reason stays private.
 
 ### Learners
 - **List:** name, phone, course, and where they are on each track. Filters: enquiries, waiting for licence, ready for test, owes money.

@@ -170,7 +170,12 @@ class CancelLessonSerializer(OfficeReasonSerializer):
     expected_uses_lesson = serializers.BooleanField(required=False)
 
 
+class MovedLessonSerializer(LearnerLessonSerializer):
+    call_phone = serializers.CharField(required=False)
+
+
 class LessonCancelledSerializer(serializers.Serializer):
+    call_phone = serializers.CharField(required=False)
     id = serializers.CharField()
     status = serializers.ChoiceField(
         choices=[LessonStatus.CANCELLED_BY_LEARNER, LessonStatus.CANCELLED_BY_SCHOOL]

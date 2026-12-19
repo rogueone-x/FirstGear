@@ -18,7 +18,7 @@ from config.school import RECOVERY_DAYS
 from fleet import services as fleet
 from instructors import services as instructors
 from notifications.models import Message
-from notifications.services import send_message
+from notifications.services import lesson_place, send_message
 from scheduling import engine, lessons
 from scheduling.models import UPCOMING, LessonKind
 from scheduling.serializers import OptionSerializer
@@ -105,8 +105,8 @@ def _approve(plan_id, user):
         if option is None:
             result["stale"].append(item.pk)
             continue
-        before = _lesson_place(item.lesson.starts_at, item.lesson.instructor.name, item.lesson.vehicle.name)
-        after = _lesson_place(option.starts_at, option.instructor.name, option.vehicle.name)
+        before = lesson_place(item.lesson.starts_at, item.lesson.instructor.name, item.lesson.vehicle.name)
+        after = lesson_place(option.starts_at, option.instructor.name, option.vehicle.name)
         changes[item.lesson.person].append((item.lesson, f"Before: {before}.\nNow: {after}."))
         lessons.move_by_school(item.lesson, option, user, reason=title(plan))
         item.applied_at = clock.now()
@@ -125,10 +125,6 @@ def _approve(plan_id, user):
             lesson=moves[0][0], recovery_plan=plan,
         )
     return result
-
-
-def _lesson_place(start, instructor, vehicle):
-    return f"{timezone.localtime(start):%A, %-d %B at %-I:%M %p} with {instructor} in {vehicle}"
 
 
 @transaction.atomic

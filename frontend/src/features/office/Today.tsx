@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Attention } from '@/features/office/Attention'
 import { ChangeLesson } from '@/features/office/ChangeLesson'
 import { RecoveryPlan } from '@/features/office/RecoveryPlan'
@@ -192,7 +192,7 @@ export function Today() {
   const [date, setDate] = useState('')
   const [view, setView] = useState<'vehicles' | 'instructors'>('vehicles')
   const [selected, setSelected] = useState<string | null>(null)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<ReactNode>(null)
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
   const attention = useQuery({
     queryKey: ['attention', token],

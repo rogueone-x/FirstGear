@@ -2562,7 +2562,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/LearnerLesson"
+                                    "$ref": "#/components/schemas/MovedLesson"
                                 }
                             }
                         },
@@ -5770,6 +5770,9 @@
             "LessonCancelled": {
                 "type": "object",
                 "properties": {
+                    "call_phone": {
+                        "type": "string"
+                    },
                     "id": {
                         "type": "string"
                     },
@@ -6279,6 +6282,90 @@
                 },
                 "required": [
                     "options"
+                ]
+            },
+            "MovedLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/LessonKindEnum"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/StatusEnum"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "pickup_address": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "number": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "can_move": {
+                        "type": "boolean"
+                    },
+                    "can_cancel": {
+                        "type": "boolean"
+                    },
+                    "cancel_uses_lesson": {
+                        "type": "boolean"
+                    },
+                    "cancel_keeps_charge": {
+                        "type": "boolean"
+                    },
+                    "changed_by_school": {
+                        "type": "boolean"
+                    },
+                    "changed_from": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ChangedFrom"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Where it was before the school moved it. Null if it has moved again since."
+                    },
+                    "call_phone": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "can_cancel",
+                    "can_move",
+                    "cancel_keeps_charge",
+                    "cancel_uses_lesson",
+                    "changed_by_school",
+                    "changed_from",
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "kind",
+                    "learner",
+                    "number",
+                    "pickup_address",
+                    "starts_at",
+                    "status",
+                    "vehicle"
                 ]
             },
             "NearMiss": {

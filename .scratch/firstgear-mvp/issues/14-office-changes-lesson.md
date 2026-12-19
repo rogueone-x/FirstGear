@@ -14,10 +14,11 @@
 - [x] The learner sees old and new details side by side, with "You can move or cancel this free of charge"
 - [x] A learner can move or cancel a lesson the school changed at any time before it starts, without using a lesson, with tests past the Cutoff
 - [x] The change is recorded with who made it and why
-- [ ] Once lesson change messages (ticket 11) exist, the learner is told about changes made here too
+- [x] Once lesson change messages (ticket 11) exist, the learner is told about changes made here too
 
 ## Comments
 
-The last criterion waits for ticket 11. Until then, the screen asks Office to call the learner
-after each change. Ticket 11 needs to send a message from `lessons.move_lesson` and
-`lessons.cancel_lesson` too, when there is no `learner_id`.
+Verified in `test_office_changes.py`: manual moves and cancellations notify only
+the affected learner, keep the reason private and do not duplicate notifications
+on refused retries. A browser check confirmed the Office Call button after email
+failure and the learner banner linking to the cancelled lesson.

@@ -48,6 +48,58 @@ def next_lesson(client):
     return client.get("/api/learners/me/home").json()["next_lesson"]
 
 
+@pytest.mark.django_db(transaction=True)
+def test_manual_changes_notify_only_the_affected_learner(lesson, priya, rohan, office, log_in, mailoutbox):
+    lesson.person.email = priya.email
+    lesson.person.save()
+    staff, learner, other = map(log_in, (office, priya, rohan))
+    home = "/api/learners/me/home"
+    (option,) = slots_on(staff, lesson, WEDNESDAY)
+    assert move(staff, lesson, option).status_code == 422
+    assert not mailoutbox and not learner.get(home).json()["banners"]
+    moved = move(staff, lesson, option, reason="Private staff note")
+    assert moved.status_code == 200 and "call_phone" not in moved.json()
+    assert move(staff, lesson, option, reason="Retry").status_code == 409
+    cancelled = cancel(staff, lesson, reason="Private staff note")
+    assert cancelled.status_code == 200 and "call_phone" not in cancelled.json()
+    assert cancel(staff, lesson, reason="Retry").status_code == 422
+    assert not other.get(home).json()["banners"]
+    cancellation, change = learner.get(home).json()["banners"]
+    assert "Before: Tuesday, 12 January at 10:00 AM" in change["text"]
+    assert "Now: Wednesday, 13 January at 10:00 AM with Deepa in Car 1" in change["text"]
+    assert "cancelled" in cancellation["text"] and "Wednesday, 13 January" in cancellation["text"]
+    assert len(mailoutbox) == 2
+    for email, banner in zip(mailoutbox, [change, cancellation], strict=True):
+        assert email.to == [priya.email] and email.body == banner["text"]
+        assert "Private staff note" not in email.body
+        assert banner["lesson_id"] == str(lesson.pk)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_office_can_call_after_failed_or_skipped_mail(lesson, priya, office, log_in, monkeypatch):
+    staff = log_in(office)
+    (option,) = slots_on(staff, lesson, WEDNESDAY)
+    moved = move(staff, lesson, option, reason="Unavailable")
+    assert moved.json()["call_phone"] == priya.person.phone
+    lesson.person.email = priya.email
+    lesson.person.save()
+    monkeypatch.setattr("notifications.services.send_email", lambda **kwargs: False)
+    cancelled = cancel(staff, lesson, reason="Unavailable")
+    assert cancelled.json()["call_phone"] == priya.person.phone
+    lesson.refresh_from_db()
+    assert lesson.status == "cancelled_by_school"
+    assert len(log_in(priya).get("/api/learners/me/home").json()["banners"]) == 2
+
+
+def test_learner_changes_do_not_send_school_messages(lesson, priya, log_in, mailoutbox):
+    learner = log_in(priya)
+    option = learner.get(f"/api/lessons/{lesson.pk}/move").json()["options"][0]
+    assert move(learner, lesson, option).status_code == 200
+    assert cancel(learner, lesson).status_code == 200
+    assert not learner.get("/api/learners/me/home").json()["banners"]
+    assert not mailoutbox
+
+
 def test_office_moves_a_lesson_after_the_cutoff_and_records_who_and_why(
     lesson, office, log_in, clock
 ):
