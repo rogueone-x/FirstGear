@@ -3021,6 +3021,9 @@
                     "kind": {
                         "$ref": "#/components/schemas/LessonKindEnum"
                     },
+                    "changed_by_school": {
+                        "type": "boolean"
+                    },
                     "phone": {
                         "type": "string"
                     },
@@ -3043,6 +3046,7 @@
                     }
                 },
                 "required": [
+                    "changed_by_school",
                     "ends_at",
                     "id",
                     "kind",

@@ -79,7 +79,8 @@ Based on prototype variant C, with parts of B.
 - **Middle:** the day board, vehicles against 6 AM to 8 PM. A switch shows instructors instead.
 - **Bottom:** the selected Recovery Plan. Each lesson shows what changes, why this fix, and a way to choose another.
 - **Waiting learner:** a banner with **Call**, above the plan.
-- **Main button:** **Approve 4 and notify**. The number is how many are ready.
+- **Main button (ticket 10):** **Approve 4 fixes**. The number is how many are ready.
+  Ticket 11 adds notification and changes the label to **Approve 4 and notify**.
 
 | Lesson on the board | Look |
 |---|---|
@@ -89,7 +90,8 @@ Based on prototype variant C, with parts of B.
 | Needs a decision | Solid, labelled "Decide" |
 | Moved and told | Tick |
 
-- **After approving:** "4 learners told. 1 lesson still needs you." Email failures are named, with a Call button.
+- **After approving (ticket 10):** "4 lessons moved. 1 lesson still needs you."
+  Ticket 11 adds learner notifications and names any email failures, with a Call button.
 - **Nothing wrong:** "Nothing needs fixing", with the day board.
 - **Moving by hand:** select a lesson, then choose a slot. Dragging isn't needed.
 

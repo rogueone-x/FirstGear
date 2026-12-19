@@ -13,14 +13,14 @@
 .day-section-heading h2 { font-weight: 700; font-size: 1.15rem; }
 .day-section-heading p { font-size: .8rem; }
 .day-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: .65rem; background: var(--card); }
-.day-grid { min-width: 1360px; }
+.day-grid { min-width: 1360px; position: relative; }
 .day-axis, .day-row { display: grid; grid-template-columns: 165px minmax(0, 1fr); }
 .day-axis { height: 39px; align-items: center; color: var(--muted-foreground); font-size: .75rem; background: var(--muted); }
 .day-axis strong { padding-left: .9rem; }
 .day-axis-track { position: relative; height: 100%; margin-right: 2.5rem; }
 .day-axis-track span { position: absolute; top: 11px; transform: translateX(-50%); white-space: nowrap; }
 .day-axis-track span:first-child { transform: none; }
-.day-row { min-height: 64px; border-top: 1px solid var(--border); }
+.day-row { height: 64px; border-top: 1px solid var(--border); }
 .day-row-label { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: .35rem .85rem; border-right: 1px solid var(--border); font-size: .82rem; }
 .day-row-label small { font-size: .69rem; color: var(--muted-foreground); }
 .day-row-label.day-down { background: #fce9e6; color: #8f1f16; }
@@ -43,3 +43,12 @@
 .day-details { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-top: 3px solid var(--primary); border-radius: .5rem; background: var(--card); box-shadow: 0 -5px 22px #16222e20; line-height: 1.75; }
 .day-details h2 { font-size: 1.25rem; font-weight: 700; }
 .day-close { float: right; min-height: 44px; padding: 0 1rem; color: var(--primary); }
+.day-lesson small { font-weight: 750; text-transform: uppercase; font-size: .58rem; }
+.day-affected { background: repeating-linear-gradient(135deg, #fff1cf 0 5px, #e7d5a9 5px 10px); border-color: #986516; }
+.day-decision { background: #703a26; color: white; border-color: #703a26; }
+.day-moved { background: #e6f5e8; border-color: #24763d; }
+.day-proposed { position: absolute; top: 5px; bottom: 5px; z-index: 2; display: flex; flex-direction: column; justify-content: center; overflow: hidden; white-space: nowrap; border: 2px dashed #25588e; border-radius: 4px; background: #f5faff; color: #122e4b; padding: 2px 5px; font-size: .64rem; line-height: 1.2; pointer-events: none; }
+.day-proposed small { font-weight: 800; }
+.day-docked-plan { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid var(--border); border-top: 4px solid var(--primary); border-radius: .65rem; background: var(--card); }
+.day-links { position: absolute; left: 165px; right: 2.5rem; top: 39px; width: calc(100% - 165px - 2.5rem); height: calc(100% - 39px); z-index: 3; pointer-events: none; }
+.day-links line { stroke: #25588e; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 5 4; }
