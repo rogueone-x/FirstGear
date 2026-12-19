@@ -50,7 +50,7 @@ type NearMiss = { instructor, vehicle, start, breaks: Need[] }  // only when opt
 
 A pick-up adds 15 busy minutes directly **before** the lesson.
 
-Office can place a lesson by hand. Clashes, vehicle fitness and licence rules still apply. Office may knowingly override only `LEARNER_AVAILABLE`, `WOMAN_INSTRUCTOR` and `ONE_A_DAY`, after seeing a warning and agreeing it with the learner.
+Office can place a lesson by hand. Clashes, vehicle fitness and licence rules still apply. Office may knowingly override only `LEARNER_AVAILABLE`, `WOMAN_INSTRUCTOR` and `ONE_A_DAY`, after seeing a warning and agreeing it with the learner. With those in `override`, `find_slots` and `check_slot` also give slots that break them, named in `breaks` and ranked after all that break none.
 
 ## Preferences: scored out of 100
 
@@ -112,8 +112,8 @@ The learner accepts all of them in one tap. They can move any before or after ac
 
 ## Use 2: move a lesson
 
-1. Refuse if it is past the Cutoff, unless the school changed the lesson.
-2. Search 7 days either side, never in the past, with `replacing` set to this lesson.
+1. Refuse a learner if it is past the Cutoff, unless the school changed the lesson. Office has no Cutoff.
+2. Search 7 days either side, never in the past, with `replacing` set to this lesson. Office searches any one day at a time.
 3. Show the best option selected, and the rest below it.
 4. On confirm, check again and swap in one transaction. The old slot is kept until the new one is secured.
 

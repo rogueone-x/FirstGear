@@ -55,7 +55,7 @@ class RecoveryItemSerializer(serializers.Serializer):
     decision_reason = serializers.CharField(allow_null=True)
     told = serializers.BooleanField()
     is_open = serializers.BooleanField(
-        help_text="Still to fix: it hasn't moved, been cancelled or taken place."
+        help_text="Still to fix: it hasn't moved, by hand or otherwise, been cancelled or taken place."
     )
 
 

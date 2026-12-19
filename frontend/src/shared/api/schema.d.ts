@@ -635,22 +635,18 @@ export interface components {
             recovery_plan_id: string;
             affected_lessons: number;
         };
-        /**
-         * @description * `INSTRUCTOR_FREE` - INSTRUCTOR_FREE
-         *     * `VEHICLE_FREE` - VEHICLE_FREE
-         *     * `LEARNER_FREE` - LEARNER_FREE
-         *     * `ONE_A_DAY` - ONE_A_DAY
-         *     * `VEHICLE_FIT` - VEHICLE_FIT
-         *     * `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED
-         *     * `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT
-         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
-         *     * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
-         *     * `LICENCE_VALID` - LICENCE_VALID
-         * @enum {string}
-         */
-        BreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
         CancelLesson: {
+            /** @description Why the school is changing the lesson. Required from Office. */
+            reason?: string;
             expected_uses_lesson?: boolean;
+        };
+        ChangedFrom: {
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
         };
         ChooseFix: {
             /** @description Index into the item's options. */
@@ -875,6 +871,8 @@ export interface components {
             can_cancel: boolean;
             cancel_uses_lesson: boolean;
             changed_by_school: boolean;
+            /** @description Where it was before the school moved it. Null if it has moved again since. */
+            changed_from: components["schemas"]["ChangedFrom"] | null;
         };
         LearnerList: {
             id: string;
@@ -1028,6 +1026,25 @@ export interface components {
             vehicle_id: string;
             /** Format: date-time */
             starts_at: string;
+            /** @description Why the school is changing the lesson. Required from Office. */
+            reason?: string;
+            /** @description Office only: Needs to break, once agreed with the learner. */
+            override?: components["schemas"]["OverridableNeedEnum"][];
+        };
+        MoveOption: {
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            reason: string;
+            /** @description Needs that Office has to override to use this slot. Always empty for a learner. */
+            breaks: components["schemas"]["OverridableNeedEnum"][];
+        };
+        MoveOptions: {
+            /** @description Best first. */
+            options: components["schemas"]["MoveOption"][];
         };
         NearMiss: {
             instructor: components["schemas"]["Ref"];
@@ -1037,8 +1054,22 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
             /** @description The Needs this slot would break. */
-            breaks: components["schemas"]["BreaksEnum"][];
+            breaks: components["schemas"]["NearMissBreaksEnum"][];
         };
+        /**
+         * @description * `INSTRUCTOR_FREE` - INSTRUCTOR_FREE
+         *     * `VEHICLE_FREE` - VEHICLE_FREE
+         *     * `LEARNER_FREE` - LEARNER_FREE
+         *     * `ONE_A_DAY` - ONE_A_DAY
+         *     * `VEHICLE_FIT` - VEHICLE_FIT
+         *     * `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED
+         *     * `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT
+         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
+         *     * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
+         *     * `LICENCE_VALID` - LICENCE_VALID
+         * @enum {string}
+         */
+        NearMissBreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
         /** @enum {unknown} */
         NullEnum: null;
         Option: {
@@ -1050,6 +1081,13 @@ export interface components {
             ends_at: string;
             reason: string;
         };
+        /**
+         * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
+         *     * `ONE_A_DAY` - ONE_A_DAY
+         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
+         * @enum {string}
+         */
+        OverridableNeedEnum: "LEARNER_AVAILABLE" | "ONE_A_DAY" | "WOMAN_INSTRUCTOR";
         Profile: {
             id: string;
             name: string;
@@ -1089,7 +1127,7 @@ export interface components {
             chosen: number | null;
             decision_reason: string | null;
             told: boolean;
-            /** @description Still to fix: it hasn't moved, been cancelled or taken place. */
+            /** @description Still to fix: it hasn't moved, by hand or otherwise, been cancelled or taken place. */
             is_open: boolean;
         };
         RecoveryPlan: {
@@ -2044,7 +2082,10 @@ export interface operations {
     };
     lessons_move_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Office only: the day to look at. By default the lesson's own. */
+                day?: string;
+            };
             header?: never;
             path: {
                 lesson_id: string;
@@ -2058,7 +2099,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Slots"];
+                    "application/json": components["schemas"]["MoveOptions"];
                 };
             };
             409: {

@@ -68,7 +68,14 @@ function AffectedLesson({ item, onChoose, disabled }: {
                 {dayFormat.format(new Date(lesson.starts_at))}, {timeFormat.format(new Date(lesson.starts_at))}
               </p>
             )
-          : <p>Nothing to fix: this lesson is {lesson.status.replaceAll('_', ' ')}.</p>}
+          : ['drafted', 'confirmed'].includes(lesson.status)
+            ? (
+                <p>
+                  Nothing to fix: moved outside this plan to {lesson.vehicle.name} with {lesson.instructor.name},{' '}
+                  {dayFormat.format(new Date(lesson.starts_at))}, {timeFormat.format(new Date(lesson.starts_at))}.
+                </p>
+              )
+            : <p>Nothing to fix: this lesson is {lesson.status.replaceAll('_', ' ')}.</p>}
       </li>
     )
   }

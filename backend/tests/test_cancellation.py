@@ -70,7 +70,7 @@ def test_office_cancellation_is_free_and_learner_cannot_cancel_for_others(
     clock.set(at("09:00"))
     path = f"/api/lessons/{booked_lesson['id']}/cancel"
     assert log_in(rohan).post(path).status_code == 403
-    response = log_in(office).post(path)
+    response = log_in(office).post(path, {"reason": "No car is free"}, format="json")
     assert response.status_code == 200
     assert response.json()["status"] == "cancelled_by_school"
     assert response.json()["uses_lesson"] is False

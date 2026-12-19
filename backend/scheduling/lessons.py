@@ -10,13 +10,14 @@ from common import clock
 from common.errors import ApiError, invalid, not_allowed, not_found
 from learners.models import Person
 from scheduling import engine, services
-from scheduling.models import Lesson, LessonChange, LessonKind, LessonStatus
+from scheduling.models import UPCOMING, Lesson, LessonChange, LessonKind, LessonStatus
 
 CUTOFF = timedelta(hours=3)
 MOVE_WINDOW = timedelta(days=7)
 CUTOFF_MESSAGE = "You can only move a lesson up to 3 hours before it starts."
 OVERLAP_CONSTRAINTS = ("no_instructor_overlap", "no_vehicle_overlap", "no_person_overlap")
 BOOKING_LOCK = 1
+PLACE = ["instructor", "vehicle", "starts_at", "ends_at"]
 
 
 class SlotTaken(Exception):
@@ -33,23 +34,34 @@ def lock_days(days):
 
 def move_by_school(lesson, option, user, reason):
     """Move a lesson for the school, and record it. The caller locks and checks the new slot."""
+    _record_change(
+        lesson,
+        user,
+        reason,
+        new_instructor_id=option.instructor.id,
+        new_vehicle_id=option.vehicle.id,
+        new_starts_at=option.starts_at,
+    )
+    _place(lesson, option)
+    lesson.changed_by_school = True
+    lesson.save(update_fields=[*PLACE, "changed_by_school"])
+
+
+def _record_change(lesson, user, reason, **new_place):
     LessonChange.objects.create(
         lesson=lesson,
         old_instructor_id=lesson.instructor_id,
-        new_instructor_id=option.instructor.id,
         old_vehicle_id=lesson.vehicle_id,
-        new_vehicle_id=option.vehicle.id,
         old_starts_at=lesson.starts_at,
-        new_starts_at=option.starts_at,
         changed_by=user,
         reason=reason,
+        **new_place,
     )
+
+
+def _place(lesson, option):
     lesson.instructor_id, lesson.vehicle_id = option.instructor.id, option.vehicle.id
     lesson.starts_at, lesson.ends_at = option.starts_at, option.ends_at
-    lesson.changed_by_school = True
-    lesson.save(
-        update_fields=["instructor", "vehicle", "starts_at", "ends_at", "changed_by_school"]
-    )
 
 
 def _counts(enrolment, now):
@@ -125,12 +137,21 @@ def _past_move_cutoff(lesson, now):
 
 
 def _check_move(lesson, now, learner_id):
-    if learner_id is not None and lesson.person_id != learner_id:
+    """Refuse a move that can't go ahead. Without a learner it is Office, who has no Cutoff."""
+    if learner_id is None:
+        _check_upcoming(lesson, now)
+        return
+    if lesson.person_id != learner_id:
         raise not_allowed()
     if not _can_cancel(lesson, now):
         raise invalid("Only an upcoming confirmed lesson can be moved.")
     if _past_move_cutoff(lesson, now):
         raise ApiError(409, "PAST_CUTOFF", CUTOFF_MESSAGE)
+
+
+def _check_upcoming(lesson, now):
+    if lesson.status not in UPCOMING or lesson.starts_at <= now:
+        raise invalid("Only a lesson that hasn't started can be changed.")
 
 
 def _move_days(lesson):
@@ -154,42 +175,102 @@ def move_options(lesson_id, *, learner_id, near=None):
     return engine.Slots(options, [])
 
 
-def move_lesson(lesson_id, *, learner_id, instructor_id, vehicle_id, starts_at):
+def office_move_options(lesson_id, day=None):
+    """Where Office could move any upcoming lesson on one day, by default its own.
+
+    Best first, then those the learner would have to agree to.
+    """
+    lesson = get_object_or_404(Lesson, pk=lesson_id)
+    _check_move(lesson, clock.now(), None)
+    day = day or lesson.starts_at.astimezone(services.IST).date()
+    request = services.build_request(lesson.person_id, day, day, lesson.pk)
+    slots = engine.find_slots(request, services.load_school(day, day), engine.OVERRIDABLE)
+    offered = {}
+    for option in slots.options:
+        if _is_place_of(option, lesson) or _moves_a_test(lesson, option.starts_at):
+            continue
+        # One vehicle is enough at another time. At its own, Office may only want another vehicle.
+        same_time = option.starts_at == lesson.starts_at
+        key = option.starts_at, option.instructor.id, same_time and option.vehicle.id
+        offered.setdefault(key, option)
+    return engine.Slots(list(offered.values()), [])
+
+
+def _is_place_of(option, lesson):
+    return (option.starts_at, option.instructor.id, option.vehicle.id) == (
+        lesson.starts_at,
+        lesson.instructor_id,
+        lesson.vehicle_id,
+    )
+
+
+def _moves_a_test(lesson, starts_at):
+    """The RTO sets the time of a driving test, not the school."""
+    return lesson.kind == LessonKind.TEST and starts_at != lesson.starts_at
+
+
+def move_lesson(
+    lesson_id,
+    *,
+    learner_id,
+    instructor_id,
+    vehicle_id,
+    starts_at,
+    user=None,
+    reason="",
+    override=(),
+):
+    """Move a lesson for its learner, or for Office if there is no `learner_id`.
+
+    Only Office may `override` Needs, and has to agree it with the learner first.
+    """
+    if learner_id is not None and override:
+        raise not_allowed()
     day = starts_at.astimezone(services.IST).date()
     try:
         with transaction.atomic():
-            lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
+            lesson = get_object_or_404(
+                Lesson.objects.select_for_update(of=("self",)).select_related("person"),
+                pk=lesson_id,
+            )
             _check_move(lesson, clock.now(), learner_id)
-            first, last = _move_days(lesson)
-            if starts_at == lesson.starts_at or not first <= day <= last:
-                raise SlotTaken()
-            old_day = lesson.starts_at.astimezone(services.IST).date()
-            for locked_day in sorted({old_day, day}):
-                _lock_day(locked_day)
+            if learner_id is None:
+                if _moves_a_test(lesson, starts_at):
+                    raise invalid(
+                        "The RTO sets the time of a driving test. "
+                        "Change only its vehicle or instructor.",
+                        field="starts_at",
+                    )
+            else:
+                first, last = _move_days(lesson)
+                if starts_at == lesson.starts_at or not first <= day <= last:
+                    raise SlotTaken()
+            lock_days([lesson.starts_at.astimezone(services.IST).date(), day])
 
             request = services.build_request(lesson.person_id, day, day, lesson.pk)
             school = services.load_school(day, day)
-            school = replace(
+            _check_move(lesson, school.now, learner_id)  # Waiting for the lock takes time
+            option = engine.check_slot(
+                engine.Slot(request, instructor_id, vehicle_id, starts_at),
                 school,
-                instructors=[row for row in school.instructors if row.id == instructor_id],
-                vehicles=[row for row in school.vehicles if row.id == vehicle_id],
+                engine.OVERRIDABLE.intersection(override),
             )
-            slots, _ = engine.find_slots(request, school)
-            option = next((slot for slot in slots if slot.starts_at == starts_at), None)
-            now = clock.now()
-            _check_move(lesson, now, learner_id)
-            if option is None or request.busy(engine.Span(option.starts_at, option.ends_at)).start < now:
+            if option is None or _is_place_of(option, lesson):
                 raise SlotTaken()
 
-            # Update the same row only after validation; rollback leaves the old slot held.
-            lesson.instructor_id = instructor_id
-            lesson.vehicle_id = vehicle_id
-            lesson.starts_at = option.starts_at
-            lesson.ends_at = option.ends_at
-            lesson.save(update_fields=["instructor", "vehicle", "starts_at", "ends_at"])
+            # The same row, so the old slot is held until the new one is secured.
+            if learner_id is None:
+                move_by_school(lesson, option, user, reason)
+            else:
+                _place(lesson, option)
+                lesson.save(update_fields=PLACE)
             enrolment = services.active_enrolment(lesson.person)
-            left, _ = _counts(enrolment, now)
-            return lesson_data(lesson, now, _next_number(lesson, enrolment, left))
+            left, _ = _counts(enrolment, school.now)
+            # Read again, since the old instructor and vehicle are still cached on this one.
+            lesson = Lesson.objects.select_related("person", "instructor", "vehicle").get(
+                pk=lesson.pk
+            )
+            return lesson_data(lesson, school.now, _next_number(lesson, enrolment, left))
     except IntegrityError as exc:
         diag = getattr(exc.__cause__, "diag", None)
         if getattr(diag, "constraint_name", None) not in OVERLAP_CONSTRAINTS:
@@ -207,12 +288,15 @@ def _cancel_uses_lesson(lesson, now):
 
 
 @transaction.atomic
-def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None):
+def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None, user=None, reason=""):
+    """Cancel a lesson for its learner, or for Office if there is no `learner_id`."""
     lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
     if learner_id is not None and lesson.person_id != learner_id:
         raise not_allowed()
     now = clock.now()
-    if not _can_cancel(lesson, now):
+    if learner_id is None:
+        _check_upcoming(lesson, now)
+    elif not _can_cancel(lesson, now):
         raise invalid("Only an upcoming confirmed lesson can be cancelled.")
     uses_lesson = learner_id is not None and _cancel_uses_lesson(lesson, now)
     if expected_uses_lesson is not None and expected_uses_lesson != uses_lesson:
@@ -221,6 +305,8 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None):
             "CANCELLATION_CHANGED",
             "The cancellation consequence changed. Review it before confirming again.",
         )
+    if learner_id is None:
+        _record_change(lesson, user, reason)
     lesson.status = (
         LessonStatus.CANCELLED_BY_SCHOOL
         if learner_id is None
@@ -248,6 +334,33 @@ def lesson_data(lesson, now, number):
         "can_cancel": before_start,
         "cancel_uses_lesson": _cancel_uses_lesson(lesson, now),
         "changed_by_school": lesson.changed_by_school,
+        "changed_from": _changed_from(lesson),
+    }
+
+
+def _changed_from(lesson):
+    """Where the lesson was before the school moved it, however many times in a row.
+
+    None if the learner has moved it since, or if it is back where it was.
+    """
+    if not lesson.changed_by_school:
+        return None
+    now_at = place = (lesson.starts_at, lesson.instructor_id, lesson.vehicle_id)
+    first = None
+    changes = lesson.changes.select_related("old_instructor", "old_vehicle")
+    for change in changes.order_by("-created_at", "-pk"):
+        if (change.new_starts_at, change.new_instructor_id, change.new_vehicle_id) != place:
+            break
+        first = change
+        place = (change.old_starts_at, change.old_instructor_id, change.old_vehicle_id)
+    if place == now_at:
+        return None
+    return {
+        "instructor": services.ref(first.old_instructor),
+        "vehicle": services.ref(first.old_vehicle),
+        "starts_at": first.old_starts_at,
+        # Moving a lesson never changes its length.
+        "ends_at": first.old_starts_at + (lesson.ends_at - lesson.starts_at),
     }
 
 

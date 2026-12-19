@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from common.serializers import OffsetDateTimeField, RefSerializer
 from learning.models import Level
-from scheduling.engine import Need
+from scheduling.engine import OVERRIDABLE, Need
 from scheduling.models import LessonKind, LessonStatus
 
 
@@ -81,15 +81,55 @@ class SlotsSerializer(serializers.Serializer):
     closest = NearMissSerializer(many=True, help_text="Only when there are no options.")
 
 
-class MoveLessonSerializer(serializers.Serializer):
+class ChosenSlotSerializer(serializers.Serializer):
     instructor_id = IdField()
     vehicle_id = IdField()
     starts_at = serializers.DateTimeField()
 
 
-class BookLessonSerializer(MoveLessonSerializer):
+class MoveOptionsQuerySerializer(serializers.Serializer):
+    day = serializers.DateField(
+        required=False, help_text="Office only: the day to look at. By default the lesson's own."
+    )
+
+
+class OfficeReasonSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        required=False,
+        max_length=500,
+        help_text="Why the school is changing the lesson. Required from Office.",
+    )
+
+
+class MoveLessonSerializer(ChosenSlotSerializer, OfficeReasonSerializer):
+    override = serializers.ListField(
+        child=serializers.ChoiceField(choices=sorted(OVERRIDABLE)),
+        required=False,
+        help_text="Office only: Needs to break, once agreed with the learner.",
+    )
+
+
+class MoveOptionSerializer(OptionSerializer):
+    breaks = serializers.ListField(
+        child=serializers.ChoiceField(choices=sorted(OVERRIDABLE)),
+        help_text="Needs that Office has to override to use this slot. Always empty for a learner.",
+    )
+
+
+class MoveOptionsSerializer(serializers.Serializer):
+    options = MoveOptionSerializer(many=True, help_text="Best first.")
+
+
+class BookLessonSerializer(ChosenSlotSerializer):
     kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
     learner_id = IdField()
+
+
+class ChangedFromSerializer(serializers.Serializer):
+    instructor = RefSerializer()
+    vehicle = RefSerializer()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
 
 
 class LearnerLessonSerializer(serializers.Serializer):
@@ -107,9 +147,12 @@ class LearnerLessonSerializer(serializers.Serializer):
     can_cancel = serializers.BooleanField()
     cancel_uses_lesson = serializers.BooleanField()
     changed_by_school = serializers.BooleanField()
+    changed_from = ChangedFromSerializer(
+        allow_null=True, help_text="Where it was before the school moved it. Null if it has moved again since."
+    )
 
 
-class CancelLessonSerializer(serializers.Serializer):
+class CancelLessonSerializer(OfficeReasonSerializer):
     expected_uses_lesson = serializers.BooleanField(required=False)
 
 

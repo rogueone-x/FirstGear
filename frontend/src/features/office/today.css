@@ -40,6 +40,7 @@
 .day-lesson:focus-visible { outline: 3px solid #b26a00; z-index: 3; }
 .day-now { top: 0; bottom: 0; width: 2px; background: #b3261e; z-index: 2; pointer-events: none; }
 .day-loading, .day-footnote { padding: 1.25rem; }
-.day-details { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-top: 3px solid var(--primary); border-radius: .5rem; background: var(--card); box-shadow: 0 -5px 22px #16222e20; line-height: 1.75; }
+.day-details { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-top: 3px solid var(--primary); border-radius: .5rem; background: var(--card); box-shadow: 0 -5px 22px #16222e20; line-height: 1.75; max-height: 80vh; overflow-y: auto; }
+.day-notice { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--card); }
 .day-details h2 { font-size: 1.25rem; font-weight: 700; }
 .day-close { float: right; min-height: 44px; padding: 0 1rem; color: var(--primary); }

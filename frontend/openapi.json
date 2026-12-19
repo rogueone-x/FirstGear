@@ -1207,6 +1207,15 @@
                 "operationId": "lessons_move_retrieve",
                 "parameters": [
                     {
+                        "in": "query",
+                        "name": "day",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "Office only: the day to look at. By default the lesson's own."
+                    },
+                    {
                         "in": "path",
                         "name": "lesson_id",
                         "schema": {
@@ -1228,7 +1237,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Slots"
+                                    "$ref": "#/components/schemas/MoveOptions"
                                 }
                             }
                         },
@@ -2152,29 +2161,43 @@
                     "vehicle"
                 ]
             },
-            "BreaksEnum": {
-                "enum": [
-                    "INSTRUCTOR_FREE",
-                    "VEHICLE_FREE",
-                    "LEARNER_FREE",
-                    "ONE_A_DAY",
-                    "VEHICLE_FIT",
-                    "INSTRUCTOR_QUALIFIED",
-                    "INSTRUCTOR_ON_SHIFT",
-                    "WOMAN_INSTRUCTOR",
-                    "LEARNER_AVAILABLE",
-                    "LICENCE_VALID"
-                ],
-                "type": "string",
-                "description": "* `INSTRUCTOR_FREE` - INSTRUCTOR_FREE\n* `VEHICLE_FREE` - VEHICLE_FREE\n* `LEARNER_FREE` - LEARNER_FREE\n* `ONE_A_DAY` - ONE_A_DAY\n* `VEHICLE_FIT` - VEHICLE_FIT\n* `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED\n* `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `LICENCE_VALID` - LICENCE_VALID"
-            },
             "CancelLesson": {
                 "type": "object",
                 "properties": {
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the school is changing the lesson. Required from Office.",
+                        "maxLength": 500
+                    },
                     "expected_uses_lesson": {
                         "type": "boolean"
                     }
                 }
+            },
+            "ChangedFrom": {
+                "type": "object",
+                "properties": {
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "instructor",
+                    "starts_at",
+                    "vehicle"
+                ]
             },
             "ChooseFix": {
                 "type": "object",
@@ -2928,6 +2951,15 @@
                     },
                     "changed_by_school": {
                         "type": "boolean"
+                    },
+                    "changed_from": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ChangedFrom"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Where it was before the school moved it. Null if it has moved again since."
                     }
                 },
                 "required": [
@@ -2935,6 +2967,7 @@
                     "can_move",
                     "cancel_uses_lesson",
                     "changed_by_school",
+                    "changed_from",
                     "ends_at",
                     "id",
                     "instructor",
@@ -3458,12 +3491,76 @@
                     "starts_at": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the school is changing the lesson. Required from Office.",
+                        "maxLength": 500
+                    },
+                    "override": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OverridableNeedEnum"
+                        },
+                        "description": "Office only: Needs to break, once agreed with the learner."
                     }
                 },
                 "required": [
                     "instructor_id",
                     "starts_at",
                     "vehicle_id"
+                ]
+            },
+            "MoveOption": {
+                "type": "object",
+                "properties": {
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "breaks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OverridableNeedEnum"
+                        },
+                        "description": "Needs that Office has to override to use this slot. Always empty for a learner."
+                    }
+                },
+                "required": [
+                    "breaks",
+                    "ends_at",
+                    "instructor",
+                    "reason",
+                    "starts_at",
+                    "vehicle"
+                ]
+            },
+            "MoveOptions": {
+                "type": "object",
+                "properties": {
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MoveOption"
+                        },
+                        "description": "Best first."
+                    }
+                },
+                "required": [
+                    "options"
                 ]
             },
             "NearMiss": {
@@ -3486,7 +3583,7 @@
                     "breaks": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/BreaksEnum"
+                            "$ref": "#/components/schemas/NearMissBreaksEnum"
                         },
                         "description": "The Needs this slot would break."
                     }
@@ -3498,6 +3595,22 @@
                     "starts_at",
                     "vehicle"
                 ]
+            },
+            "NearMissBreaksEnum": {
+                "enum": [
+                    "INSTRUCTOR_FREE",
+                    "VEHICLE_FREE",
+                    "LEARNER_FREE",
+                    "ONE_A_DAY",
+                    "VEHICLE_FIT",
+                    "INSTRUCTOR_QUALIFIED",
+                    "INSTRUCTOR_ON_SHIFT",
+                    "WOMAN_INSTRUCTOR",
+                    "LEARNER_AVAILABLE",
+                    "LICENCE_VALID"
+                ],
+                "type": "string",
+                "description": "* `INSTRUCTOR_FREE` - INSTRUCTOR_FREE\n* `VEHICLE_FREE` - VEHICLE_FREE\n* `LEARNER_FREE` - LEARNER_FREE\n* `ONE_A_DAY` - ONE_A_DAY\n* `VEHICLE_FIT` - VEHICLE_FIT\n* `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED\n* `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `LICENCE_VALID` - LICENCE_VALID"
             },
             "NullEnum": {
                 "enum": [
@@ -3532,6 +3645,15 @@
                     "starts_at",
                     "vehicle"
                 ]
+            },
+            "OverridableNeedEnum": {
+                "enum": [
+                    "LEARNER_AVAILABLE",
+                    "ONE_A_DAY",
+                    "WOMAN_INSTRUCTOR"
+                ],
+                "type": "string",
+                "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `ONE_A_DAY` - ONE_A_DAY\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR"
             },
             "Profile": {
                 "type": "object",
@@ -3655,7 +3777,7 @@
                     },
                     "is_open": {
                         "type": "boolean",
-                        "description": "Still to fix: it hasn't moved, been cancelled or taken place."
+                        "description": "Still to fix: it hasn't moved, by hand or otherwise, been cancelled or taken place."
                     }
                 },
                 "required": [
