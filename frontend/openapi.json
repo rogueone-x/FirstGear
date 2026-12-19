@@ -813,6 +813,98 @@
                 }
             }
         },
+        "/api/instructors/hours": {
+            "get": {
+                "operationId": "instructors_hours_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "month",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                            "minLength": 1
+                        }
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OfficeHours"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/instructors/me/hours": {
+            "get": {
+                "operationId": "instructors_me_hours_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "month",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                            "minLength": 1
+                        }
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InstructorHours"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/instructors/me/today": {
             "get": {
                 "operationId": "instructors_me_today_retrieve",
@@ -3368,6 +3460,35 @@
                     "id"
                 ]
             },
+            "HoursLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "minutes": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "learner",
+                    "minutes",
+                    "starts_at"
+                ]
+            },
             "Instructor": {
                 "type": "object",
                 "properties": {
@@ -3432,6 +3553,44 @@
                     "shifts",
                     "todays_lessons",
                     "vehicle_types"
+                ]
+            },
+            "InstructorHours": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "hourly_rate_paise": {
+                        "type": "integer"
+                    },
+                    "completed_lessons": {
+                        "type": "integer"
+                    },
+                    "minutes": {
+                        "type": "integer"
+                    },
+                    "pay_paise": {
+                        "type": "integer"
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HoursLesson"
+                        }
+                    }
+                },
+                "required": [
+                    "completed_lessons",
+                    "hourly_rate_paise",
+                    "instructor",
+                    "lessons",
+                    "minutes",
+                    "month",
+                    "pay_paise"
                 ]
             },
             "InstructorInput": {
@@ -4419,6 +4578,24 @@
             "NullEnum": {
                 "enum": [
                     null
+                ]
+            },
+            "OfficeHours": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string"
+                    },
+                    "instructors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InstructorHours"
+                        }
+                    }
+                },
+                "required": [
+                    "instructors",
+                    "month"
                 ]
             },
             "Option": {
