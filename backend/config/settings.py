@@ -101,6 +101,7 @@ SPECTACULAR_SETTINGS = {
         "LicenceKindEnum": ["learners", "full"],
         "LicenceReminderKindEnum": ["eligible", "expiry", "expired"],
         "LessonKindEnum": "scheduling.models.LessonKind",
+        "StatusEnum": "scheduling.models.LessonStatus",
     },
 }
 

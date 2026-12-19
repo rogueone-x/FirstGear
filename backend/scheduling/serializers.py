@@ -99,8 +99,21 @@ class LearnerLessonSerializer(serializers.Serializer):
     pickup_address = serializers.CharField(allow_null=True)
     number = serializers.IntegerField(allow_null=True)
     can_move = serializers.BooleanField()
+    can_cancel = serializers.BooleanField()
     cancel_uses_lesson = serializers.BooleanField()
     changed_by_school = serializers.BooleanField()
+
+
+class CancelLessonSerializer(serializers.Serializer):
+    expected_uses_lesson = serializers.BooleanField(required=False)
+
+
+class LessonCancelledSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    status = serializers.ChoiceField(
+        choices=[LessonStatus.CANCELLED_BY_LEARNER, LessonStatus.CANCELLED_BY_SCHOOL]
+    )
+    uses_lesson = serializers.BooleanField()
 
 
 class LearnerScheduleSerializer(serializers.Serializer):
