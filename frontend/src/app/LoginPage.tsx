@@ -8,6 +8,7 @@ import { setToken, useToken } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { Refusal } from '@/shared/ui/page'
 import { AuthPage } from './Brand'
 
 const schema = z.object({
@@ -29,6 +30,7 @@ export function LoginPage() {
   })
 
   if (token) return <Navigate to="/" replace />
+  const invalid = Object.keys(errors).length
 
   return (
     <AuthPage>
@@ -38,6 +40,9 @@ export function LoginPage() {
         className="grid gap-5"
         onSubmit={handleSubmit((values) => login.mutate(values))}
       >
+        {formState.isSubmitted && invalid > 0 && <p role="alert" className="text-sm text-destructive">
+          Check {invalid === 1 ? 'the field' : 'the fields'} below.
+        </p>}
         <div className="grid gap-2">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -68,13 +73,12 @@ export function LoginPage() {
             {errors.password?.message}
           </p>
         </div>
-        <p role="alert" className="text-sm text-destructive empty:hidden">
-          {login.error?.message}
-        </p>
+        <Refusal error={login.error} />
         <Button type="submit" className="h-11 text-base" disabled={login.isPending}>
           {login.isPending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
+      <p className="text-sm text-muted-foreground">Need help? Contact your driving school.</p>
     </AuthPage>
   )
 }

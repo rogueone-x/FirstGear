@@ -3,45 +3,27 @@ import { Label } from '@/shared/ui/label'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useId, useState } from 'react'
+import { UnsavedChanges } from '@/app/navigation'
 import { optionKey } from '@/features/learner/lessonOptions'
 import { lessonTime } from '@/features/learner/lessonTime'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { Refusal, useChange } from '@/shared/ui/page'
+import { clockTime, isoDay } from '@/shared/format'
 
 type Lesson = components['schemas']['DayLesson']
 type Option = components['schemas']['MoveOption']
 type Need = components['schemas']['OverridableNeedEnum']
 
 const BATCH = 8
-const timeFormat = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true,
-})
-const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }) // YYYY-MM-DD
 const brokenNeed: Record<Need, string> = {
   LEARNER_AVAILABLE: 'It’s at a time they said they can’t do.',
   WOMAN_INSTRUCTOR: 'They said they must have a woman instructor.',
   ONE_A_DAY: 'They already have a lesson or driving test that day.',
-}
-
-/** A change by hand, after which everything that shows lessons is loaded again. */
-function useLessonChange<T>(
-  change: (input: T) => Promise<{ call_phone?: string }>,
-  onDone: (input: T, phone?: string) => void,
-) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: change,
-    onSuccess: (result, input) => onDone(input, result.call_phone),
-    // After a refusal too, because then something has changed since it was loaded.
-    onSettled: () => Promise.all(
-      [['office-day'], ['attention'], ['recovery-plan'], ['office-move-slots'], ['instructors'], ['vehicles'], ['vehicle']]
-        .map((queryKey) => client.invalidateQueries({ queryKey })),
-    ),
-  })
 }
 
 /** Why the school is making a change by hand, which every such change needs. */
@@ -62,16 +44,16 @@ export function Reason({ label = 'Why is the school changing this lesson?', valu
   )
 }
 
-function MoveByHand({ lesson, now, onMoved, onClose }: {
+export function MoveByHand({ lesson, now, onMoved, onClose }: {
   lesson: Lesson
   now: string
   onClose: () => void
   onMoved: (option: Option, phone?: string) => void
 }) {
   const id = useId()
-  const today = dayFormat.format(new Date(now))
+  const today = isoDay(now)
   const isTest = lesson.kind === 'test'
-  const [day, setDay] = useState(dayFormat.format(new Date(lesson.starts_at)))
+  const [day, setDay] = useState(isoDay(lesson.starts_at))
   const [time, setTime] = useState('')
   const [limit, setLimit] = useState(BATCH)
   const [selected, select] = useState<string | null>(null)
@@ -85,13 +67,13 @@ function MoveByHand({ lesson, now, onMoved, onClose }: {
     })),
     enabled: day >= today,
   })
-  const move = useLessonChange((option: Option) => unwrap(api.POST('/api/lessons/{lesson_id}/move', {
+  const move = useChange((option: Option) => unwrap(api.POST('/api/lessons/{lesson_id}/move', {
     params,
     body: {
       instructor_id: option.instructor.id, vehicle_id: option.vehicle.id, starts_at: option.starts_at,
       reason, override: option.breaks,
     },
-  })), onMoved)
+  })), { onSuccess: (result, option) => onMoved(option, result.call_phone) })
 
   function choose(key: string | null) {
     select(key)
@@ -114,7 +96,8 @@ function MoveByHand({ lesson, now, onMoved, onClose }: {
       event.preventDefault()
       if (canSubmit) move.mutate(current)
     }}>
-      <h3 className="font-semibold">Move lesson</h3>
+      <UnsavedChanges when={reason.trim() !== '' && !move.isSuccess} />
+      <h2>Move lesson</h2>
       {isTest
         ? <p>The RTO sets the time of a driving test, so only its vehicle or instructor can change.</p>
         : (
@@ -131,7 +114,7 @@ function MoveByHand({ lesson, now, onMoved, onClose }: {
                   disabled={move.isPending}
                   onChange={(event) => { setTime(event.target.value); setLimit(BATCH); choose(null) }}>
                   <option value="">Any, best first</option>
-                  {times.map((value) => <option key={value} value={value}>{timeFormat.format(new Date(value))}</option>)}
+                  {times.map((value) => <option key={value} value={value}>{clockTime(value)}</option>)}
                 </NativeSelect>
               </div>
             </div>
@@ -189,7 +172,7 @@ function MoveByHand({ lesson, now, onMoved, onClose }: {
         </div>
       )}
       <Reason value={reason} onChange={setReason} disabled={move.isPending} />
-      {move.isError && <ErrorMessage>{move.error.message}</ErrorMessage>}
+      <Refusal error={move.error} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" className="h-11" disabled={!canSubmit}>
           {move.isPending ? 'Moving…' : 'Move lesson'}
@@ -208,65 +191,32 @@ function LeaveAsItIs({ disabled, onClose }: { disabled: boolean; onClose: () => 
   )
 }
 
-function CancelByHand({ lesson, onCancelled, onClose }: {
+export function CancelByHand({ lesson, onCancelled, onClose }: {
   lesson: Lesson
   onCancelled: (phone?: string) => void
   onClose: () => void
 }) {
   const [reason, setReason] = useState('')
-  const cancel = useLessonChange((why: string) => unwrap(api.POST('/api/lessons/{lesson_id}/cancel', {
+  const cancel = useChange((why: string) => unwrap(api.POST('/api/lessons/{lesson_id}/cancel', {
     params: { path: { lesson_id: lesson.id } }, body: { reason: why },
-  })), (_, phone) => onCancelled(phone))
+  })), { onSuccess: (result) => onCancelled(result.call_phone) })
   return (
     <form className="grid gap-3" onSubmit={(event) => {
       event.preventDefault()
       if (reason.trim() && !cancel.isPending) cancel.mutate(reason)
     }}>
-      <h3 className="font-semibold">Cancel lesson</h3>
+      <UnsavedChanges when={reason.trim() !== '' && !cancel.isSuccess} />
+      <h2>Cancel {lesson.kind === 'test' ? 'the car reservation' : 'lesson'}</h2>
       <p>This won’t use up one of {lesson.learner.name}’s lessons.
-        {lesson.kind === 'test' && ' It doesn’t cancel the driving test with the RTO.'}</p>
+        {lesson.kind === 'test' && ' The RTO appointment stays as it is, and will need a car.'}</p>
       <Reason value={reason} onChange={setReason} disabled={cancel.isPending} />
-      {cancel.isError && <ErrorMessage>{cancel.error.message}</ErrorMessage>}
+      <Refusal error={cancel.error} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="destructive" className="h-11" disabled={!reason.trim() || cancel.isPending}>
-          {cancel.isPending ? 'Cancelling…' : 'Cancel this lesson'}
+          {cancel.isPending ? 'Cancelling…' : lesson.kind === 'test' ? 'Cancel car reservation' : 'Cancel lesson'}
         </Button>
         <LeaveAsItIs disabled={cancel.isPending} onClose={onClose} />
       </div>
     </form>
-  )
-}
-
-/** Lets Office move or cancel the lesson selected on the day board. */
-export function ChangeLesson({ lesson, now, onChanged }: {
-  lesson: Lesson
-  now: string
-  onChanged: (notice: ReactNode) => void
-}) {
-  const [doing, setDoing] = useState<'move' | 'cancel' | null>(null)
-  const { name } = lesson.learner
-  if (!['drafted', 'confirmed'].includes(lesson.status) || new Date(lesson.starts_at) <= new Date(now)) return null
-  const onClose = () => setDoing(null)
-  const tell = (what: string, phone?: string) => onChanged(<>
-    {name}’s {lesson.kind === 'test' ? 'test reservation' : 'lesson'} is {what}.{' '}
-    {phone ? <>
-      Couldn’t reach {name} by email.{' '}
-      <Button asChild variant="outline" className="h-11"><a href={`tel:${phone}`}>Call {name}</a></Button>
-    </> : 'Email sent.'}
-  </>)
-  return (
-    <div className="mt-3 border-t pt-3">
-      {doing === 'move' && <MoveByHand lesson={lesson} now={now} onClose={onClose} onMoved={(option, phone) => tell(
-        `now ${lessonTime(option.starts_at, option.ends_at)} with ${option.instructor.name} in ${option.vehicle.name}`,
-        phone,
-      )} />}
-      {doing === 'cancel' && <CancelByHand lesson={lesson} onClose={onClose} onCancelled={phone => tell('cancelled', phone)} />}
-      {doing === null && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="h-11" onClick={() => setDoing('move')}>Move lesson</Button>
-          <Button variant="outline" className="h-11" onClick={() => setDoing('cancel')}>Cancel lesson</Button>
-        </div>
-      )}
-    </div>
   )
 }

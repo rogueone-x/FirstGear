@@ -59,3 +59,20 @@ class User(Record, AbstractBaseUser):
                 ),
             ),
         ]
+
+
+class Invitation(Record):
+    """One email inviting a learner to set a password. Only the newest can be used, and only once."""
+
+    class EmailStatus(models.TextChoices):
+        PENDING = "pending"
+        SENT = "sent"
+        FAILED = "failed"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="invitations")
+    email_status = models.CharField(
+        max_length=7, choices=EmailStatus.choices, default=EmailStatus.PENDING
+    )
+
+    class Meta:
+        db_table = "invitations"

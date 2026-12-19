@@ -7,6 +7,7 @@ import pytest
 from scheduling.models import LessonChange
 
 from .test_move_lesson import choice
+from .test_recovery_plan import reviewed
 from .test_slots import TUESDAY, add_instructor, add_lesson, add_vehicle, at, enrol, starts
 
 WEDNESDAY = TUESDAY + timedelta(days=1)
@@ -360,7 +361,7 @@ def test_approving_a_plan_leaves_alone_a_lesson_already_moved_by_hand(
 
     (item,) = client.get(f"/api/recovery-plans/{plan_id}").json()["items"]
     assert (item["is_open"], item["told"]) == (False, False)
-    result = client.post(f"/api/recovery-plans/{plan_id}/approve").json()
+    result = client.post(f"/api/recovery-plans/{plan_id}/approve", reviewed(client, plan_id)).json()
     assert result == {"applied": [], "stale": [], "undecided": []}
     (still,) = client.get("/api/day", {"date": WEDNESDAY}).json()["lessons"]
     assert starts([still]) == [at("10:00", WEDNESDAY)]
@@ -387,7 +388,7 @@ def test_changing_only_the_car_by_hand_also_takes_a_lesson_out_of_its_plan(
     )
     move(client, lesson, option, reason="Priya learnt in Car 3")
 
-    client.post(f"/api/recovery-plans/{plan_id}/approve")
+    client.post(f"/api/recovery-plans/{plan_id}/approve", reviewed(client, plan_id))
     (still,) = client.get("/api/day", {"date": TUESDAY}).json()["lessons"]
     assert still["vehicle"]["name"] == "Car 3"
 
@@ -407,7 +408,7 @@ def test_moving_a_lesson_out_of_an_absence_by_hand_takes_it_out_of_the_plan(
     )
     assert move(client, lesson, option, reason="Priya wants to stay with Deepa").status_code == 200
 
-    result = client.post(f"/api/recovery-plans/{plan_id}/approve").json()
+    result = client.post(f"/api/recovery-plans/{plan_id}/approve", reviewed(client, plan_id)).json()
     assert result == {"applied": [], "stale": [], "undecided": []}
     (still,) = client.get("/api/day", {"date": WEDNESDAY}).json()["lessons"]
     assert still["instructor"]["name"] == "Deepa"

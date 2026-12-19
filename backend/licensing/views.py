@@ -57,6 +57,18 @@ class BookTestView(APIView):
         return Response(RTOTestSerializer(test).data, status=201 if created else 200)
 
 
+class ReserveTestCarView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        request=None,
+        responses={200: RTOTestSerializer, 409: ErrorSerializer, 422: ErrorSerializer},
+        description="Reserves a car again, at the same time, for a test whose reservation was cancelled.",
+    )
+    def post(self, request, test_id):
+        return Response(RTOTestSerializer(rto.repair_reservation(test_id)).data)
+
+
 class TestResultView(APIView):
     permission_classes = [only(Role.OFFICE)]
 

@@ -77,7 +77,7 @@ class InstructorDetailView(APIView):
 
         from instructors.models import Instructor
 
-        return Response(InstructorSerializer(services.detail(get_object_or_404(Instructor, pk=id))).data)
+        return Response(InstructorSerializer(services.with_affected(get_object_or_404(Instructor, pk=id))).data)
 
     @extend_schema(request=InstructorInputSerializer, responses=InstructorSerializer)
     def put(self, request, id):

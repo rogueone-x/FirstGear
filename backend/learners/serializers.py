@@ -95,6 +95,7 @@ class SearchResultSerializer(LearnerIdentitySerializer):
 class LearnerListSerializer(LearnerIdentitySerializer):
     next_step = NextStepSerializer(allow_null=True)
     course = serializers.CharField(allow_null=True)
+    wants = serializers.CharField(allow_blank=True, help_text="The kind of vehicle they asked about.")
     tracks = TracksSerializer()
     theory_ready = serializers.BooleanField()
     licence_dates = LicenceSummarySerializer()

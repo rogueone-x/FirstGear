@@ -1044,6 +1044,60 @@
                 }
             }
         },
+        "/api/instructors/{id}/leave/{leave_id}/prepare-today": {
+            "post": {
+                "operationId": "instructors_leave_prepare_today_create",
+                "description": "Plans today's lessons for leave already recorded. Approves nothing.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "leave_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TodayPrepared"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/instructors/hours": {
             "get": {
                 "operationId": "instructors_hours_retrieve",
@@ -1118,6 +1172,89 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/InstructorHours"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/instructors/me/incidents": {
+            "get": {
+                "operationId": "instructors_me_incidents_list",
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Incident"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/instructors/me/incidents/{plan_id}": {
+            "get": {
+                "operationId": "instructors_me_incidents_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "plan_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Incident"
                                 }
                             }
                         },
@@ -1633,6 +1770,128 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Enrolled"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/invitation": {
+            "get": {
+                "operationId": "learners_invitation_retrieve",
+                "description": "404 if this person has no login yet.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Invitation"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/invitation/reissue": {
+            "post": {
+                "operationId": "learners_invitation_reissue_create",
+                "description": "Emails a new link and ends the earlier ones. Check `email_status` afterwards.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Invitation"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -2885,7 +3144,7 @@
         "/api/recovery-plans/{plan_id}/approve": {
             "post": {
                 "operationId": "recovery_plans_approve_create",
-                "description": "Applies every fix that still holds. Approving again is harmless.",
+                "description": "Applies every reviewed fix that still holds. 409 REVIEW_CHANGED, with the current plan in `options` and nothing applied, if the plan changed since it was read.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2899,6 +3158,16 @@
                 "tags": [
                     "recovery-plans"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Reviewed"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "security": [
                     {
                         "jwtAuth": []
@@ -2910,6 +3179,82 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Approval"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/recovery-plans/{plan_id}/contact-outcomes": {
+            "post": {
+                "operationId": "recovery_plans_contact_outcomes_create",
+                "description": "Records what came of a call, also once the plan is closed. Returns the plan.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "plan_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "recovery-plans"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactOutcome"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecoveryPlan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -2931,7 +3276,7 @@
         "/api/recovery-plans/{plan_id}/items/{item_id}": {
             "put": {
                 "operationId": "recovery_plans_items_update",
-                "description": "Choose another option. Returns the whole plan, as other fixes may change too.",
+                "description": "Choose another option. Returns the whole plan, as other fixes may change too. 409 REVIEW_CHANGED, with the current plan in `options`, if it changed since it was read.",
                 "parameters": [
                     {
                         "in": "path",
@@ -2974,6 +3319,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/RecoveryPlan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -3207,6 +3562,72 @@
                         "description": ""
                     },
                     "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/tests/{test_id}/reserve-car": {
+            "post": {
+                "operationId": "tests_reserve_car_create",
+                "description": "Reserves a car again, at the same time, for a test whose reservation was cancelled.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "test_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "tests"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RTOTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3757,6 +4178,54 @@
                     "starts_at"
                 ]
             },
+            "AffectedVehicleLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reasons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AffectedVehicleLessonReasonsEnum"
+                        },
+                        "description": "Why the vehicle can't take it: it is out, or that paper has run out by then."
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "learner",
+                    "reasons",
+                    "starts_at"
+                ]
+            },
+            "AffectedVehicleLessonReasonsEnum": {
+                "enum": [
+                    "out_of_service",
+                    "insurance",
+                    "rc",
+                    "puc",
+                    "permit"
+                ],
+                "type": "string",
+                "description": "* `out_of_service` - out_of_service\n* `insurance` - insurance\n* `rc` - rc\n* `puc` - puc\n* `permit` - permit"
+            },
             "Approval": {
                 "type": "object",
                 "description": "The ids of the plan's items, by what became of them.",
@@ -3787,6 +4256,65 @@
                     "undecided"
                 ]
             },
+            "AttentionContext": {
+                "type": "object",
+                "description": "What the item is about, so that a screen can open on it without reading any text.",
+                "properties": {
+                    "subject": {
+                        "$ref": "#/components/schemas/SubjectEnum"
+                    },
+                    "subject_id": {
+                        "type": "string"
+                    },
+                    "task": {
+                        "type": "string",
+                        "description": "The task that resolves it, such as `renewal`."
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "The first date it affects."
+                    },
+                    "leave_id": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "paper": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "For a vehicle: which paper or service."
+                    },
+                    "learner_id": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "test_id": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "waiting": {
+                        "type": "boolean",
+                        "description": "A learner is waiting for a lesson right now."
+                    },
+                    "contacts_needed": {
+                        "type": "integer",
+                        "description": "Learners that Office still has to call."
+                    }
+                },
+                "required": [
+                    "contacts_needed",
+                    "date",
+                    "learner_id",
+                    "leave_id",
+                    "paper",
+                    "subject",
+                    "subject_id",
+                    "task",
+                    "test_id",
+                    "waiting"
+                ]
+            },
             "AttentionItem": {
                 "type": "object",
                 "properties": {
@@ -3812,10 +4340,19 @@
                     },
                     "action": {
                         "$ref": "#/components/schemas/Action"
+                    },
+                    "context": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/AttentionContext"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "required": [
                     "action",
+                    "context",
                     "detail",
                     "due_at",
                     "key",
@@ -3833,13 +4370,22 @@
                     "text": {
                         "type": "string"
                     },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
                     "lesson_id": {
                         "type": "string",
                         "nullable": true
                     }
                 },
                 "required": [
+                    "created_at",
                     "id",
+                    "kind",
                     "lesson_id",
                     "text"
                 ]
@@ -4009,11 +4555,16 @@
                     },
                     "affected_lessons": {
                         "type": "integer"
+                    },
+                    "reported_by_you": {
+                        "type": "boolean",
+                        "description": "False if someone else had reported it already."
                     }
                 },
                 "required": [
                     "affected_lessons",
                     "recovery_plan_id",
+                    "reported_by_you",
                     "vehicle"
                 ]
             },
@@ -4168,6 +4719,26 @@
                     "learner_id"
                 ]
             },
+            "Call": {
+                "type": "object",
+                "properties": {
+                    "outcome": {
+                        "$ref": "#/components/schemas/OutcomeEnum"
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "by": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "at",
+                    "by",
+                    "outcome"
+                ]
+            },
             "CancelLesson": {
                 "type": "object",
                 "properties": {
@@ -4279,6 +4850,11 @@
             "ChooseFix": {
                 "type": "object",
                 "properties": {
+                    "expected_review_revision": {
+                        "type": "string",
+                        "description": "The plan's `review_revision` when Office reviewed it.",
+                        "maxLength": 64
+                    },
                     "chosen": {
                         "type": "integer",
                         "minimum": 0,
@@ -4286,7 +4862,8 @@
                     }
                 },
                 "required": [
-                    "chosen"
+                    "chosen",
+                    "expected_review_revision"
                 ]
             },
             "Clock": {
@@ -4325,6 +4902,25 @@
                 },
                 "required": [
                     "confirmed"
+                ]
+            },
+            "ContactOutcome": {
+                "type": "object",
+                "properties": {
+                    "message_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "waiting_item_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "outcome": {
+                        "$ref": "#/components/schemas/OutcomeEnum"
+                    }
+                },
+                "required": [
+                    "outcome"
                 ]
             },
             "Course": {
@@ -4654,6 +5250,14 @@
                 "required": [
                     "learner_ids"
                 ]
+            },
+            "DraftStateEnum": {
+                "enum": [
+                    "held",
+                    "accepted"
+                ],
+                "type": "string",
+                "description": "* `held` - held\n* `accepted` - accepted"
             },
             "DraftStatusEnum": {
                 "enum": [
@@ -5145,6 +5749,45 @@
                     "starts_at"
                 ]
             },
+            "Incident": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "reported_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/StateEnum"
+                    },
+                    "affected": {
+                        "type": "integer"
+                    },
+                    "remaining": {
+                        "type": "integer",
+                        "description": "Lessons that Office has still to decide."
+                    },
+                    "returned_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "affected",
+                    "id",
+                    "remaining",
+                    "reported_at",
+                    "returned_at",
+                    "state",
+                    "vehicle"
+                ]
+            },
             "Instructor": {
                 "type": "object",
                 "properties": {
@@ -5401,6 +6044,63 @@
                     "now"
                 ]
             },
+            "Invitation": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "activated": {
+                        "type": "boolean",
+                        "description": "They have set a password."
+                    },
+                    "email_status": {
+                        "nullable": true,
+                        "description": "Null if not recorded.\n\n* `pending` - Pending\n* `sent` - Sent\n* `failed` - Failed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/InvitationEmailStatusEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "issued_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "expired": {
+                        "type": "boolean"
+                    },
+                    "can_reissue": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "activated",
+                    "can_reissue",
+                    "email",
+                    "email_status",
+                    "expired",
+                    "expires_at",
+                    "issued_at"
+                ]
+            },
+            "InvitationEmailStatusEnum": {
+                "enum": [
+                    "pending",
+                    "sent",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `pending` - Pending\n* `sent` - Sent\n* `failed` - Failed"
+            },
             "Joining": {
                 "type": "object",
                 "properties": {
@@ -5461,6 +6161,15 @@
                         ],
                         "nullable": true
                     },
+                    "driving_test": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RTOTest"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "The latest attempt."
+                    },
                     "lessons_left": {
                         "type": "integer"
                     },
@@ -5481,6 +6190,7 @@
                 "required": [
                     "banners",
                     "drafted_lessons",
+                    "driving_test",
                     "lessons_left",
                     "next_lesson",
                     "next_step",
@@ -5593,6 +6303,10 @@
                         "type": "string",
                         "nullable": true
                     },
+                    "wants": {
+                        "type": "string",
+                        "description": "The kind of vehicle they asked about."
+                    },
                     "tracks": {
                         "$ref": "#/components/schemas/Tracks"
                     },
@@ -5611,7 +6325,8 @@
                     "next_step",
                     "phone",
                     "theory_ready",
-                    "tracks"
+                    "tracks",
+                    "wants"
                 ]
             },
             "LearnerSchedule": {
@@ -5843,7 +6558,7 @@
                     "reasons": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/ReasonsEnum"
+                            "$ref": "#/components/schemas/LessonNeedWarningReasonsEnum"
                         }
                     }
                 },
@@ -5853,6 +6568,15 @@
                     "reasons",
                     "starts_at"
                 ]
+            },
+            "LessonNeedWarningReasonsEnum": {
+                "enum": [
+                    "LEARNER_AVAILABLE",
+                    "WOMAN_INSTRUCTOR",
+                    "PICKUP_CHANGED"
+                ],
+                "type": "string",
+                "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `PICKUP_CHANGED` - PICKUP_CHANGED"
             },
             "LessonNote": {
                 "type": "object",
@@ -5949,6 +6673,14 @@
                             "$ref": "#/components/schemas/LicenceReminder"
                         }
                     },
+                    "now": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "theory_ready": {
+                        "type": "boolean",
+                        "description": "Has passed enough practice tests. It says nothing about the official online test."
+                    },
                     "tests": {
                         "type": "array",
                         "items": {
@@ -5963,9 +6695,11 @@
                     "expiry_warning",
                     "has_licence_track",
                     "licence",
+                    "now",
                     "reminders",
                     "road_lessons_bookable",
-                    "tests"
+                    "tests",
+                    "theory_ready"
                 ]
             },
             "LicenceInput": {
@@ -6488,6 +7222,14 @@
                     "vehicle"
                 ]
             },
+            "OutcomeEnum": {
+                "enum": [
+                    "reached",
+                    "no_answer"
+                ],
+                "type": "string",
+                "description": "* `reached` - Reached\n* `no_answer` - No Answer"
+            },
             "OverridableNeedEnum": {
                 "enum": [
                     "LEARNER_AVAILABLE",
@@ -6601,6 +7343,59 @@
                     "starts_at",
                     "vehicle"
                 ]
+            },
+            "PlanContact": {
+                "type": "object",
+                "description": "The latest message to one learner. `sent` doesn't mean that they have read it.",
+                "properties": {
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "message_id": {
+                        "type": "string"
+                    },
+                    "email_status": {
+                        "$ref": "#/components/schemas/PlanContactEmailStatusEnum"
+                    },
+                    "posted_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "call": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Call"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "The latest call that Office recorded."
+                    },
+                    "needs_call": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "call",
+                    "email_status",
+                    "learner",
+                    "message_id",
+                    "needs_call",
+                    "phone",
+                    "posted_at"
+                ]
+            },
+            "PlanContactEmailStatusEnum": {
+                "enum": [
+                    "pending",
+                    "sent",
+                    "failed",
+                    "skipped"
+                ],
+                "type": "string",
+                "description": "* `pending` - Pending\n* `sent` - Sent\n* `failed` - Failed\n* `skipped` - Skipped"
             },
             "PracticeResult": {
                 "type": "object",
@@ -6811,6 +7606,19 @@
                             }
                         ],
                         "nullable": true
+                    },
+                    "reservation": {
+                        "description": "For a pending driving test: whether its car and instructor are still reserved.",
+                        "nullable": true,
+                        "readOnly": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/ReservationEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -6818,6 +7626,7 @@
                     "id",
                     "kind",
                     "lesson",
+                    "reservation",
                     "result",
                     "test_on"
                 ]
@@ -6861,15 +7670,6 @@
                     "total"
                 ]
             },
-            "ReasonsEnum": {
-                "enum": [
-                    "LEARNER_AVAILABLE",
-                    "WOMAN_INSTRUCTOR",
-                    "PICKUP_CHANGED"
-                ],
-                "type": "string",
-                "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `PICKUP_CHANGED` - PICKUP_CHANGED"
-            },
             "RecoveryCause": {
                 "type": "object",
                 "properties": {
@@ -6896,11 +7696,29 @@
                         ],
                         "nullable": true,
                         "description": "Null for a breakdown."
+                    },
+                    "leave_id": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it was reported, or the leave starts."
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "When the vehicle returned to service, or the leave ends."
                     }
                 },
                 "required": [
+                    "ends_at",
                     "instructor",
                     "kind",
+                    "leave_id",
+                    "starts_at",
                     "title",
                     "vehicle"
                 ]
@@ -6965,6 +7783,14 @@
                     "cause": {
                         "$ref": "#/components/schemas/RecoveryCause"
                     },
+                    "now": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "review_revision": {
+                        "type": "string",
+                        "description": "Send it back when choosing or approving, so that only what was reviewed applies."
+                    },
                     "closed_at": {
                         "type": "string",
                         "format": "date-time",
@@ -6981,7 +7807,13 @@
                     "unreached": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/WaitingLearner"
+                            "$ref": "#/components/schemas/UnreachedLearner"
+                        }
+                    },
+                    "contacts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlanContact"
                         }
                     },
                     "items": {
@@ -6994,8 +7826,11 @@
                 "required": [
                     "cause",
                     "closed_at",
+                    "contacts",
                     "id",
                     "items",
+                    "now",
+                    "review_revision",
                     "unreached",
                     "waiting"
                 ]
@@ -7016,6 +7851,15 @@
                     "name"
                 ]
             },
+            "ReservationEnum": {
+                "enum": [
+                    "none",
+                    "reserved",
+                    "replacement_pending",
+                    "cancelled"
+                ],
+                "type": "string"
+            },
             "Result894Enum": {
                 "enum": [
                     "passed",
@@ -7023,6 +7867,19 @@
                 ],
                 "type": "string",
                 "description": "* `passed` - passed\n* `failed` - failed"
+            },
+            "Reviewed": {
+                "type": "object",
+                "properties": {
+                    "expected_review_revision": {
+                        "type": "string",
+                        "description": "The plan's `review_revision` when Office reviewed it.",
+                        "maxLength": 64
+                    }
+                },
+                "required": [
+                    "expected_review_revision"
+                ]
             },
             "RoleEnum": {
                 "enum": [
@@ -7326,6 +8183,16 @@
                 "type": "string",
                 "description": "* `call` - call\n* `walk_in` - walk_in\n* `whatsapp` - whatsapp"
             },
+            "StateEnum": {
+                "enum": [
+                    "no_lessons",
+                    "awaiting_office",
+                    "partly_decided",
+                    "decided"
+                ],
+                "type": "string",
+                "description": "* `no_lessons` - no_lessons\n* `awaiting_office` - awaiting_office\n* `partly_decided` - partly_decided\n* `decided` - decided"
+            },
             "StatusEnum": {
                 "enum": [
                     "drafted",
@@ -7337,6 +8204,18 @@
                 ],
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
+            },
+            "SubjectEnum": {
+                "enum": [
+                    "recovery_plan",
+                    "unplaced_lesson",
+                    "learner",
+                    "enquiry",
+                    "instructor",
+                    "vehicle"
+                ],
+                "type": "string",
+                "description": "* `recovery_plan` - recovery_plan\n* `unplaced_lesson` - unplaced_lesson\n* `learner` - learner\n* `enquiry` - enquiry\n* `instructor` - instructor\n* `vehicle` - vehicle"
             },
             "Submission": {
                 "type": "object",
@@ -7402,6 +8281,19 @@
                     "result"
                 ]
             },
+            "TodayPrepared": {
+                "type": "object",
+                "properties": {
+                    "recovery_plan_id": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Null if no lessons are affected today."
+                    }
+                },
+                "required": [
+                    "recovery_plan_id"
+                ]
+            },
             "Tracks": {
                 "type": "object",
                 "properties": {
@@ -7439,6 +8331,19 @@
                         "format": "date",
                         "description": "Where even spacing would have put the lesson."
                     },
+                    "deadline": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When Office has to place it by."
+                    },
+                    "draft_state": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DraftStateEnum"
+                            }
+                        ],
+                        "description": "Whether its learner still has the draft to accept, or the rest is confirmed.\n\n* `held` - held\n* `accepted` - accepted"
+                    },
                     "options": {
                         "type": "array",
                         "items": {
@@ -7448,10 +8353,27 @@
                     }
                 },
                 "required": [
+                    "deadline",
+                    "draft_state",
                     "id",
                     "ideal_day",
                     "learner",
                     "options",
+                    "phone"
+                ]
+            },
+            "UnreachedLearner": {
+                "type": "object",
+                "properties": {
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "phone": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "learner",
                     "phone"
                 ]
             },
@@ -7524,6 +8446,12 @@
                             "$ref": "#/components/schemas/VehicleLesson"
                         }
                     },
+                    "affected_lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AffectedVehicleLesson"
+                        }
+                    },
                     "expenses": {
                         "type": "array",
                         "items": {
@@ -7550,6 +8478,7 @@
                     }
                 },
                 "required": [
+                    "affected_lessons",
                     "breakdown_count",
                     "breakdowns",
                     "cost_this_month_paise",
@@ -7583,11 +8512,16 @@
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
+                    },
+                    "recovery_plan_id": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "required": [
                     "id",
                     "note",
+                    "recovery_plan_id",
                     "reported_at",
                     "returned_at"
                 ]
@@ -7713,11 +8647,30 @@
                     },
                     "phone": {
                         "type": "string"
+                    },
+                    "item_id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "call": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Call"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "The latest call that Office recorded."
                     }
                 },
                 "required": [
+                    "call",
+                    "item_id",
                     "learner",
-                    "phone"
+                    "phone",
+                    "starts_at"
                 ]
             },
             "WeeklyAvailability": {

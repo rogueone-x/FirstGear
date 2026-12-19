@@ -69,9 +69,9 @@ cd frontend && npm run types
 
 ## Learner's Licence dates
 
-Office opens **Learners**, selects a person, and records their licence number and issue
+Office opens **People**, selects a person, then **Licence and tests**, and records their licence number and issue
 date. The learner sees the earliest driving-test date and the last valid day under
-**Licence & Bill**. Office's learner list highlights licences expiring within 30 days
+**Course → Licence and tests**. Office's learner list highlights licences expiring within 30 days
 and licences already expired. Refresher learners use a full licence instead.
 
 `docker compose up --build` also starts the licence-reminder worker. It emails learners

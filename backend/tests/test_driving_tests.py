@@ -10,7 +10,7 @@ from django.db import connections
 from scheduling.models import Lesson
 
 from .test_booking import free_times, selection
-from .test_recovery_plan import get_plan, report
+from .test_recovery_plan import get_plan, report, reviewed
 from .test_slots import add_instructor, add_lesson, add_vehicle, at, enrol
 
 ISSUED = date(2026, 12, 18)
@@ -165,11 +165,12 @@ def test_recovers_only_after_office_chooses_and_approves_same_time_car(
     assert all(option["starts_at"] == test["lesson"]["starts_at"] for option in item["options"])
     path = f"/api/recovery-plans/{plan['id']}"
     licence_path = f"/api/learners/{priya.person_id}/licence"
-    assert client.post(f"{path}/approve").json()["undecided"] == [item["id"]]
-    assert client.get(licence_path).json()["tests"] == [test]
-    assert client.put(f"{path}/items/{item['id']}", {"chosen": 0}).status_code == 200
-    assert client.get(licence_path).json()["tests"] == [test]
-    assert client.post(f"{path}/approve").json()["applied"] == [item["id"]]
+    assert client.post(f"{path}/approve", reviewed(client, plan["id"])).json()["undecided"] == [item["id"]]
+    waiting = {**test, "reservation": "replacement_pending"}
+    assert client.get(licence_path).json()["tests"] == [waiting]
+    assert client.put(f"{path}/items/{item['id']}", {"chosen": 0, **reviewed(client, plan["id"])}).status_code == 200
+    assert client.get(licence_path).json()["tests"] == [waiting]
+    assert client.post(f"{path}/approve", reviewed(client, plan["id"])).json()["applied"] == [item["id"]]
     (updated,) = client.get(licence_path).json()["tests"]
     assert updated["lesson"]["vehicle"]["id"] == str(replacement.pk)
     assert updated["lesson"]["starts_at"] == test["lesson"]["starts_at"]
@@ -224,7 +225,7 @@ def test_online_licence_test_is_date_only_and_office_only(training, office, priy
     response = client.post(path, body)
     assert response.status_code == 201
     result = response.json()
-    assert result == {"id": result["id"], "attempt": 1, "lesson": None, **body}
+    assert result == {"id": result["id"], "attempt": 1, "lesson": None, "reservation": None, **body}
     assert client.post(path, body).json() == result
     assert learner.post(f"/api/tests/{result['id']}/result", {"result": "failed"}).status_code == 403
     assert learner.get(f"/api/learners/{priya.person_id}/licence").json()["tests"] == [result]
@@ -268,3 +269,54 @@ def test_competing_tests_cannot_reserve_same_car(training, office, priya, rohan,
     assert conflict[0] == 409
     assert conflict[1]["code"] == "SLOT_TAKEN"
     assert Lesson.objects.filter(kind="test").count() == 1
+
+
+def test_a_cancelled_reservation_can_be_made_again_at_the_same_time(
+    training, office, priya, log_in, clock,
+):
+    client = log_in(office)
+    test = book(client, priya).json()
+    assert test["reservation"] == "reserved"
+    path = f"/api/tests/{test['id']}/reserve-car"
+    assert client.post(path).status_code == 422
+    client.post(f"/api/lessons/{test['lesson']['id']}/cancel", {"reason": "Car needed"})
+    licence_path = f"/api/learners/{priya.person_id}/licence"
+    (cancelled,) = client.get(licence_path).json()["tests"]
+    assert cancelled["reservation"] == "cancelled"
+    assert log_in(priya).post(path).status_code == 403
+
+    again = client.post(path)
+
+    assert again.status_code == 200, again.json()
+    (updated,) = client.get(licence_path).json()["tests"]
+    assert updated["id"] == test["id"]
+    assert updated["reservation"] == "reserved"
+    assert updated["lesson"]["id"] != test["lesson"]["id"]
+    assert updated["lesson"]["starts_at"] == test["lesson"]["starts_at"]
+    home = log_in(priya).get("/api/learners/me/home").json()
+    assert home["driving_test"]["reservation"] == "reserved"
+
+
+def test_no_car_free_leaves_the_appointment_and_its_cancelled_reservation(
+    training, office, priya, log_in,
+):
+    _, car, _ = training
+    client = log_in(office)
+    test = book(client, priya).json()
+    client.post(f"/api/lessons/{test['lesson']['id']}/cancel", {"reason": "Car needed"})
+    report(client, car.pk)
+    assert client.post(f"/api/tests/{test['id']}/reserve-car").status_code == 409
+    (still,) = client.get(f"/api/learners/{priya.person_id}/licence").json()["tests"]
+    assert (still["reservation"], still["result"]) == ("cancelled", "pending")
+
+
+def test_a_broken_down_car_makes_a_replacement_pending(training, office, priya, log_in):
+    _, car, _ = training
+    client = log_in(office)
+    book(client, priya)
+    report(client, car.pk)
+    (test,) = client.get(f"/api/learners/{priya.person_id}/licence").json()["tests"]
+    assert test["reservation"] == "replacement_pending"
+    detail = client.get(f"/api/vehicles/{car.pk}").json()
+    assert detail["affected_lessons"][0]["reasons"] == ["out_of_service"]
+    assert detail["breakdowns"][0]["recovery_plan_id"]

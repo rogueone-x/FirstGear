@@ -58,6 +58,9 @@ def test_sureshs_leave_passes_priyas_next_lesson_to_deepa(scene):
         "title": "Suresh is on leave",
         "vehicle": None,
         "instructor": {"id": suresh, "name": "Suresh"},
+        "leave_id": plan["cause"]["leave_id"],
+        "starts_at": at("06:15").isoformat(),
+        "ends_at": at("00:00", TUESDAY).isoformat(),
     }
     assert [item["lesson"]["learner"]["name"] for item in plan["items"]] == [
         "Priya", "Neha", "Arjun",
@@ -294,6 +297,9 @@ def test_office_is_led_to_the_plan_until_every_lesson_is_fixed(client, lesson, a
     recorded = away()
     plan = get_plan(client, recorded)
     (item,) = attention(client, "absence")
+    context = item.pop("context")
+    assert context["subject_id"] == plan["id"]
+    assert context["leave_id"] == recorded["leave"][0]["id"]
     assert item == {
         "key": f"absence:{recorded['leave'][0]['id']}",
         "kind": "absence",
@@ -326,6 +332,9 @@ def test_lessons_on_later_days_of_the_leave_raise_an_attention_item(
 
     assert [i["lesson"]["id"] for i in get_plan(client, recorded)["items"]] == [str(lesson.pk)]
     (item,) = attention(client, "absence-later")
+    context = item.pop("context")
+    assert (context["subject"], context["date"]) == ("instructor", TUESDAY.isoformat())
+    assert context["leave_id"] == recorded["leave"][0]["id"]
     assert item == {
         "key": f"absence-later:{recorded['leave'][0]['id']}",
         "kind": "absence-later",

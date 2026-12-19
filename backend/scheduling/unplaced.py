@@ -106,6 +106,8 @@ def details(unplaced_id, now):
         "learner": services.ref(person),
         "phone": person.phone,
         "ideal_day": row.ideal_day,
+        "deadline": deadline(row),
+        "draft_state": "held" if row.draft.accepted_at is None else "accepted",
         "options": _closest(row, now),
     }
 

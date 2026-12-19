@@ -84,7 +84,7 @@ def directory(q="", filter_by="", learner_id=None):
             continue
         yield {
             "next_step": home(person)["next_step"] if learner_id and row else None,
-            "id": person.pk, "name": person.name, "phone": person.phone,
+            "id": person.pk, "name": person.name, "phone": person.phone, "wants": person.wants,
             "course": row.course.name if row else None,
             "tracks": track_labels(row, dates, balance, ready, latest_test(person)),
             "licence_dates": dates, "theory_ready": theory_ready(person.pk),
@@ -138,6 +138,7 @@ def home(person):
     dates, account = licence_summary(person), learner_bill(person)
     ready = bool(row and hasattr(row, "drivingreadiness"))
     test = latest_test(person)
+    data["driving_test"] = test
     data["tracks"] = track_labels(row, dates, account["balance_paise"], ready, test)
     data["next_step"] = next_step(row, dates, account, ready, test, data["drafted_lessons"], data["next_lesson"])
     return data

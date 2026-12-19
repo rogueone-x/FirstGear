@@ -69,6 +69,8 @@ def test_expiry_31_and_30_days_and_cause_fixed(client, learner, clock, mailoutbo
     result = items(client)
     assert len(result) == 2  # day 30 after issue is also reached
     expiry = next(item for item in result if item["kind"] == "licence-expiry")
+    context = expiry.pop("context")
+    assert (context["subject_id"], context["task"]) == (str(learner.id), "renewal")
     assert expiry == {
         "key": f"licence-expiry:{learner.id}",
         "kind": "licence-expiry",

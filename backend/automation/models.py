@@ -82,3 +82,39 @@ class RecoveryItem(Record):
         to where it no longer needs what is missing, and then the plan must leave it alone.
         """
         return self.is_unresolved and self.plan.affects(self.lesson)
+
+
+class ContactOutcome(Record):
+    """What came of one call that Office made about a plan, recorded only when Office says so.
+
+    It is about one message that didn't arrive, or one learner who was waiting. A newer message
+    starts a new follow-up, which an older call never closes.
+    """
+
+    class Outcome(models.TextChoices):
+        REACHED = "reached"
+        NO_ANSWER = "no_answer"
+
+    plan = models.ForeignKey(RecoveryPlan, on_delete=models.CASCADE, related_name="contacts")
+    message = models.ForeignKey(
+        "notifications.Message",
+        on_delete=models.CASCADE,
+        related_name="contacts",
+        null=True,
+        blank=True,
+    )
+    waiting_item = models.ForeignKey(
+        RecoveryItem, on_delete=models.CASCADE, related_name="contacts", null=True, blank=True
+    )
+    outcome = models.CharField(max_length=9, choices=Outcome.choices)
+    contacted_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        db_table = "contact_outcomes"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(message__isnull=False, waiting_item=None)
+                | models.Q(message=None, waiting_item__isnull=False),
+                name="contact_outcome_one_subject",
+            )
+        ]

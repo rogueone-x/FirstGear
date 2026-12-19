@@ -1,255 +1,339 @@
-import { Card } from '@/shared/ui/card'
-import { ErrorMessage, Loading } from '@/shared/ui/feedback'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { api, unwrap } from '@/shared/api/client'
+import { BackLink, TaskLink } from '@/app/navigation'
+import { kindText, statusText } from '@/features/learner/LessonDetails'
+import { fetchPlan, lessonPath, planKey, usePlan, type Plan, type PlanItem } from '@/features/office/queries'
+import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
+import { clockTime, count, dayAndTime, isoDay } from '@/shared/format'
+import { useMedia } from '@/shared/useMedia'
 import { Button } from '@/shared/ui/button'
+import { CallLink, Loaded, Notice, Outcome, PageHeader, Refusal, Section, useChange } from '@/shared/ui/page'
 
-type Item = components['schemas']['RecoveryItem']
 type Option = components['schemas']['Option']
-type Approval = components['schemas']['Approval']
-
-const zone = 'Asia/Kolkata'
-const timeFormat = new Intl.DateTimeFormat('en-IN', {
-  timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true,
-})
-const dayFormat = new Intl.DateTimeFormat('en-IN', {
-  timeZone: zone, weekday: 'short', day: 'numeric', month: 'short',
-})
+type Call = components['schemas']['Call']
+type Outcomes = components['schemas']['OutcomeEnum']
 
 /** The time, with its day if that isn't the lesson's own. */
-function when(value: string, lessonStart: string) {
-  const [day, time] = [dayFormat, timeFormat].map((format) => format.format(new Date(value)))
-  return day === dayFormat.format(new Date(lessonStart)) ? time : `${day}, ${time}`
+const when = (value: string, lessonStart: string) =>
+  isoDay(value) === isoDay(lessonStart) ? clockTime(value) : dayAndTime(value)
+
+const fixOf = (item: PlanItem) => item.chosen === null ? null : item.options[item.chosen]
+const seen = (item: PlanItem) => JSON.stringify([item.is_open, fixOf(item), item.lesson.starts_at, item.lesson.vehicle.id, item.lesson.instructor.id])
+
+/** Whose row isn't what Office reviewed. */
+function changedSince(reviewed: Plan, current: Plan) {
+  const before = new Map(reviewed.items.map((item) => [item.id, seen(item)]))
+  return current.items.filter((item) => before.get(item.id) !== seen(item))
 }
 
-function Fix({ option, lesson }: { option: Option; lesson: Item['lesson'] }) {
+/** The plan as reviewed, except for rows that have yet to be looked at. */
+const notYetReviewed = (plan: Plan, before: Plan, rows: string[]): Plan => ({
+  ...plan, review_revision: '',
+  items: plan.items.map((item) => rows.includes(item.id) ? before.items.find(({ id }) => id === item.id) ?? item : item),
+})
+
+// Calls
+
+const callText = (call: Call) => `${call.outcome === 'reached' ? 'Reached' : 'No answer'} at ${dayAndTime(call.at)}, by ${call.by}`
+
+/** Someone to call, and what came of it. Opening the phone records nothing. */
+function Contact({ planId, name, phone, subject, call, primary, children }: {
+  planId: string
+  name: string
+  phone: string
+  subject: { message_id: number } | { waiting_item_id: number }
+  call: Call | null
+  primary?: boolean
+  children: ReactNode
+}) {
+  const client = useQueryClient()
+  const record = useChange((outcome: Outcomes) => unwrap(api.POST('/api/recovery-plans/{plan_id}/contact-outcomes', {
+    params: { path: { plan_id: planId } }, body: { ...subject, outcome },
+  })), { onSuccess: (plan) => client.setQueryData(planKey(planId), plan) })
   return (
-    <>
-      {option.vehicle.name} with {option.instructor.name}, {when(option.starts_at, lesson.starts_at)}
-      <span className="text-muted-foreground"> · {option.reason}</span>
-    </>
+    <div className="grid gap-2">
+      {children}
+      <div className="flex flex-wrap items-center gap-2">
+        <CallLink name={name} phone={phone} primary={primary} />
+        <div role="group" aria-label={`After calling ${name}`} className="flex flex-wrap items-center gap-2">
+          <span className="text-[.8125rem]">After calling:</span>
+          <Button variant="outline" disabled={record.isPending} onClick={() => record.mutate('reached')}>Reached</Button>
+          <Button variant="outline" disabled={record.isPending} onClick={() => record.mutate('no_answer')}>No answer</Button>
+        </div>
+      </div>
+      {call && <p role="status" className="text-[.8125rem]">{callText(call)}{call.outcome === 'no_answer' && '. Still to be reached.'}</p>}
+      <Refusal error={record.error} />
+    </div>
   )
 }
 
-const lessons = (count: number) => (count === 1 ? '1 lesson' : `${count} lessons`)
-
-/** Whose chosen fix became another one, besides the lesson Office was choosing for. */
-function alsoChanged(before: Item[], after: Item[], chosenFor: string) {
-  const fix = (item?: Item) => JSON.stringify(item && item.chosen !== null ? item.options[item.chosen] : null)
-  return after
-    .filter((item) => item.id !== chosenFor && fix(item) !== fix(before.find(({ id }) => id === item.id)))
-    .map((item) => item.lesson.learner.name)
+const emailText = {
+  pending: 'Email not confirmed yet', sent: 'Email sent', failed: 'Email could not be sent', skipped: 'No email address',
 }
 
-function outcome({ applied, stale, undecided }: Approval) {
-  const left = stale.length + undecided.length
-  return [
-    `${lessons(applied.length)} moved.`,
-    stale.length > 0 && `${lessons(stale.length)} could no longer have the chosen fix, so there are new options.`,
-    left > 0 && `${lessons(left)} still ${left === 1 ? 'needs' : 'need'} you.`,
-  ].filter(Boolean).join(' ')
+function Outreach({ plan }: { plan: Plan }) {
+  const [all, setAll] = useState(false)
+  const owed = plan.contacts.filter((row) => row.needs_call)
+  const others = plan.contacts.filter((row) => !row.needs_call)
+  if (plan.contacts.length === 0) return null
+  return (
+    <Section id="contact" title={owed.length > 0 ? `Contact needed (${owed.length})` : 'Learners told'}>
+      {owed.length > 0 && <ul className="grid gap-4">
+        {(all ? owed : owed.slice(0, 1)).map((row) => <li key={row.message_id}>
+          <Contact planId={plan.id} name={row.learner.name} phone={row.phone} call={row.call}
+            subject={{ message_id: Number(row.message_id) }}>
+            <p><b>{row.learner.name}</b> · {emailText[row.email_status]} · Office to call. In-app notice created {dayAndTime(row.posted_at)}.</p>
+          </Contact>
+        </li>)}
+      </ul>}
+      {!all && owed.length > 1 && <Button variant="outline" className="justify-self-start" onClick={() => setAll(true)}>Show {owed.length - 1} more</Button>}
+      {others.length > 0 && <details open={owed.length === 0}>
+        <summary className="min-h-9 cursor-pointer py-1.5">{count(others.length, 'learner')} with no call needed</summary>
+        <ul className="grid gap-1 pl-4">
+          {others.map((row) => <li key={row.message_id}>
+            {row.learner.name} · In-app notice created · {emailText[row.email_status]}{row.call && ` · ${callText(row.call)}`}
+          </li>)}
+        </ul>
+        <p className="pt-1 pl-4 text-[.8125rem] text-muted-foreground">None of these show that the message has been read.</p>
+      </details>}
+    </Section>
+  )
 }
 
-function AffectedLesson({ item, onChoose, disabled }: {
-  item: Item
-  onChoose?: (option: number) => void // Left out when the plan is closed
-  disabled: boolean
+// One affected lesson
+
+function Change({ label, from, to }: { label: string; from: string; to: string }) {
+  return from === to ? <span className="text-muted-foreground">Same {label}</span>
+    : <span><s className="text-muted-foreground no-underline">{from}</s> <span aria-hidden>→</span><span className="sr-only"> becomes </span> <b>{to}</b></span>
+}
+
+function Proposal({ item, option }: { item: PlanItem; option: Option }) {
+  const { lesson } = item
+  return (
+    <span className="flex flex-wrap gap-x-4 gap-y-0.5">
+      <Change label="time" from={clockTime(lesson.starts_at)} to={when(option.starts_at, lesson.starts_at)} />
+      <Change label="vehicle" from={lesson.vehicle.name} to={option.vehicle.name} />
+      <Change label="instructor" from={lesson.instructor.name} to={option.instructor.name} />
+    </span>
+  )
+}
+
+function Affected({ item, plan, isOpen, toggle, choose, busy }: {
+  item: PlanItem
+  plan: Plan
+  isOpen: boolean
+  toggle: () => void
+  choose: (option: number) => void
+  busy: boolean
 }) {
   const { lesson, options, chosen } = item
-  if (!item.is_open) {
-    return (
-      <Card asChild className="grid gap-3 p-4 sm:p-5"><li>
-        <h2 className="font-semibold">{lesson.learner.name}</h2>
-        {item.told
-          ? (
-              <p>
-                <b>✓ Moved:</b> {lesson.vehicle.name} with {lesson.instructor.name},{' '}
-                {dayFormat.format(new Date(lesson.starts_at))}, {timeFormat.format(new Date(lesson.starts_at))}
-              </p>
-            )
-          : ['drafted', 'confirmed'].includes(lesson.status)
-            ? (
-                <p>
-                  Nothing to fix: moved outside this plan to {lesson.vehicle.name} with {lesson.instructor.name},{' '}
-                  {dayFormat.format(new Date(lesson.starts_at))}, {timeFormat.format(new Date(lesson.starts_at))}.
-                </p>
-              )
-            : <p>Nothing to fix: this lesson is {lesson.status.replaceAll('_', ' ')}.</p>}
-      </li></Card>
-    )
-  }
-  const fix = chosen === null ? null : options[chosen]
+  const fix = fixOf(item)
+  const name = lesson.learner.name
   const others = options.map((option, index) => ({ option, index })).filter(({ index }) => index !== chosen)
+  const isTest = lesson.kind === 'test'
+  const links = <span className="flex flex-wrap gap-x-4">
+    <TaskLink back="the incident" id={`compare-${item.id}`} className="inline-flex min-h-9 items-center text-primary underline"
+      to={`/office?view=schedule&incident=${plan.id}&date=${isoDay(lesson.starts_at)}&lesson=${lesson.id}`}>Compare schedule</TaskLink>
+    <TaskLink back="the incident" id={`by-hand-${item.id}`} className="inline-flex min-h-9 items-center text-primary underline"
+      to={lessonPath(lesson.id, isoDay(lesson.starts_at))}>Change by hand</TaskLink>
+  </span>
   return (
-    <Card asChild className="grid gap-3 p-4 sm:p-5"><li>
-      <h2 className="font-semibold">
-        {timeFormat.format(new Date(lesson.starts_at))} · {lesson.learner.name}
-        {lesson.kind === 'test' && ' · Driving test'}
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        Now: {lesson.vehicle.name} with {lesson.instructor.name}
-      </p>
-      {fix
-        ? <p><b>Proposed:</b> <Fix option={fix} lesson={lesson} /></p>
-        : <p><b>Needs your decision.</b> {item.decision_reason}</p>}
-      {others.length > 0 && (
-        <div className="text-sm">
-          <p>{fix ? 'Alternatives' : 'Options'}</p>
-          <ul className="space-y-2 pt-1">
-            {others.map(({ option, index }) => (
-              <li key={`${option.starts_at} ${option.instructor.id} ${option.vehicle.id}`}
-                className="flex items-center gap-3">
-                {onChoose && (
-                  <Button variant="outline" className="h-11" disabled={disabled}
-                    aria-label={`Choose ${option.vehicle.name} with ${option.instructor.name}, ${when(option.starts_at, lesson.starts_at)} for ${lesson.learner.name}`}
-                    onClick={() => onChoose(index)}>
-                    Choose
-                  </Button>
-                )}
-                <span><Fix option={option} lesson={lesson} /></span>
-              </li>
-            ))}
-          </ul>
+    <li className="py-2.5">
+      <div className="grid items-start gap-x-4 gap-y-1 md:grid-cols-[13rem_minmax(0,1fr)_auto]">
+        <h3 id={`item-${item.id}`} tabIndex={-1}><span className="tabular-nums">{clockTime(lesson.starts_at)}</span> · {name}
+          {lesson.kind !== 'course' && <span className="block font-normal">{kindText(lesson.kind)}</span>}</h3>
+        <div className="grid gap-0.5">
+          {fix ? <>
+            <Proposal item={item} option={fix} />
+            <span className="text-[.8125rem] text-muted-foreground">Suggested: {fix.reason}</span>
+          </> : <span><b>Needs a decision.</b> {item.decision_reason}{isTest && ' The test must keep the RTO’s time.'}</span>}
         </div>
-      )}
-    </li></Card>
+        {options.length > 0
+          ? others.length > 0 && <Button variant={fix ? 'ghost' : 'outline'} aria-expanded={isOpen} aria-controls={`options-${item.id}`} onClick={toggle}>
+            {fix ? 'Other options' : 'Review options'}<span className="sr-only"> for {name}</span>
+          </Button>
+          : links}
+      </div>
+      {isOpen && <div id={`options-${item.id}`} className="mt-2 grid gap-2 border-l-2 pl-3">
+        <ul className="divide-y">
+          {others.map(({ option, index }) => (
+            <li key={`${option.starts_at} ${option.instructor.id} ${option.vehicle.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+              <span className="grid gap-0.5"><Proposal item={item} option={option} />
+                <span className="text-[.8125rem] text-muted-foreground">{option.reason}</span></span>
+              <Button variant="outline" disabled={busy} onClick={() => choose(index)}
+                aria-label={`Use this option for ${name}: ${option.vehicle.name} with ${option.instructor.name}, ${when(option.starts_at, lesson.starts_at)}`}>
+                Use this option
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {links}
+      </div>}
+    </li>
   )
 }
 
-/** The same plan can be opened on its own or docked beneath the Day. */
-export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
-  const { planId: routePlanId = '' } = useParams()
-  const planId = dockedPlanId ?? routePlanId
-  const queryClient = useQueryClient()
-  const plan = useQuery({
-    queryKey: ['recovery-plan', planId],
-    queryFn: () => unwrap(api.GET('/api/recovery-plans/{plan_id}', {
-      params: { path: { plan_id: planId } },
-    })),
-    refetchInterval: 5_000,
-  })
-  const [affected, setAffected] = useState<string[]>([])
-  const choose = useMutation({
-    mutationFn: ({ itemId, chosen }: { itemId: string; chosen: number }) =>
-      unwrap(api.PUT('/api/recovery-plans/{plan_id}/items/{item_id}', {
-        params: { path: { plan_id: planId, item_id: itemId } }, body: { chosen },
-      })),
-    onMutate: () => ({ before: plan.data?.items ?? [] }),
-    onSuccess: async (changed, { itemId }, { before }) => {
-      setAffected(alsoChanged(before, changed.items, itemId))
-      queryClient.setQueryData(['recovery-plan', planId], changed)
-      await queryClient.invalidateQueries({ queryKey: ['attention'] })
-    },
-    // The plan may have changed since it was loaded.
-    onError: () => queryClient.invalidateQueries({ queryKey: ['recovery-plan', planId] }),
-  })
-  const approve = useMutation({
-    mutationFn: () => unwrap(api.POST('/api/recovery-plans/{plan_id}/approve', {
-      params: { path: { plan_id: planId } },
-    })),
-    onMutate: () => choose.reset(),
-    onSettled: () => Promise.all(
-      [['recovery-plan', planId], ['attention'], ['office-day'], ['vehicles'], ['vehicle'], ['instructors']]
-        .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-    ),
-  })
-  const returnVehicle = useMutation({
-    mutationFn: (vehicleId: string) => unwrap(api.POST('/api/vehicles/{vehicle_id}/return', {
-      params: { path: { vehicle_id: vehicleId } },
-    })),
-    onSuccess: () => Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['recovery-plan', planId] }),
-      queryClient.invalidateQueries({ queryKey: ['attention'] }),
-      queryClient.invalidateQueries({ queryKey: ['office-day'] }),
-    ]),
-  })
-
-  if (plan.isPending) return <Loading>Loading the Recovery Plan…</Loading>
-  if (plan.isError) {
-    return (
-      <div role="alert">
-        <p>Could not load the Recovery Plan. {plan.error.message}</p>
-        <Button variant="outline" className="mt-2 h-11" onClick={() => void plan.refetch()}>
-          Try again
-        </Button>
-      </div>
-    )
-  }
-
-  const { cause, closed_at, items, unreached, waiting } = plan.data
-  const { vehicle, instructor } = cause
-  const ready = items.filter((item) => item.is_open && item.chosen !== null).length
-  const busy = choose.isPending || approve.isPending || returnVehicle.isPending
+function Resolved({ items }: { items: PlanItem[] }) {
+  if (items.length === 0) return null
   return (
-    <section className="max-w-3xl space-y-4" aria-labelledby="plan-title">
-      {!dockedPlanId && <Link className="text-primary underline" to="/office">Back to Today</Link>}
-      <h1 id="plan-title">Recovery Plan: {cause.title}</h1>
-      {closed_at
-        ? <p role="status">This plan is closed.</p>
-        : <p>Lessons move only when you approve. Learners get an email and a Home message when their lesson moves.</p>}
-      {unreached.length > 0 && (
-        <Card asChild className="grid gap-3 p-4 sm:p-5"><section aria-label="Learners to call">
-          <h2 className="font-semibold">Couldn’t reach these learners by email</h2>
-          <ul className="space-y-2">
-            {unreached.map(({ learner, phone }) => (
-              <li key={learner.id} className="flex flex-wrap items-center gap-2">
-                <span>{learner.name}</span>
-                <Button asChild variant="outline" className="h-11"><a href={`tel:${phone}`} aria-label={`Call ${learner.name}`}>Call {phone}</a></Button>
-              </li>
-            ))}
-          </ul>
-        </section></Card>
-      )}
-      {waiting && (
-        <p className="rounded-lg border p-4">
-          <b>{waiting.learner.name} is waiting now.</b>{' '}
-          <a className="inline-block min-h-11 rounded border px-4 py-2 text-primary underline"
-            href={`tel:${waiting.phone}`}>Call {waiting.phone}</a>
-        </p>
-      )}
-      {items.length === 0 && <p>No lessons are affected.</p>}
-      <ol className="space-y-3">
-        {items.map((item) => (
-          <AffectedLesson key={item.id} item={item} disabled={busy}
-            onChoose={closed_at ? undefined : (chosen) => {
-              approve.reset()
-              choose.mutate({ itemId: item.id, chosen })
-            }} />
-        ))}
-      </ol>
-      {choose.isSuccess && affected.length > 0 && (
-        <p role="status">That choice also changed the fix for {affected.join(', ')}. Check before approving.</p>
-      )}
-      {choose.isError && <ErrorMessage>{choose.error.message}</ErrorMessage>}
-      {approve.isError && <ErrorMessage>{approve.error.message}</ErrorMessage>}
-      {approve.isSuccess && <p role="status">{outcome(approve.data)}</p>}
-      {!closed_at && ready > 0 && (
-        <Button className="h-11" disabled={busy} onClick={() => approve.mutate()}>
-          Approve {ready} {ready === 1 ? 'fix' : 'fixes'}
-        </Button>
-      )}
-      {!closed_at && vehicle && (
-        <div className="space-y-2">
-          <Button variant="outline" className="h-11" disabled={busy}
-            onClick={() => returnVehicle.mutate(vehicle.id)}>
-            Return {vehicle.name} to service
-          </Button>
-          <p className="text-sm text-muted-foreground">
-            Use this once it is fixed. Lessons that haven’t moved go ahead in it, and this plan closes.
-          </p>
-          {returnVehicle.isError && <ErrorMessage>{returnVehicle.error.message}</ErrorMessage>}
-        </div>
-      )}
-      {!closed_at && instructor && (
-        <p className="text-sm text-muted-foreground">
-          If {instructor.name} can teach after all, change the leave in{' '}
-          <Link className="text-primary underline" to="/office/instructors">Instructors</Link>.
-          Lessons that haven’t moved and no longer clash with it go ahead.
-        </p>
-      )}
-    </section>
+    <details>
+      <summary className="min-h-9 cursor-pointer py-1.5">Resolved ({items.length})</summary>
+      <ul className="grid gap-1.5 pl-4">{items.map(({ id, lesson, told }) => {
+        const now = `${lesson.vehicle.name} with ${lesson.instructor.name}, ${dayAndTime(lesson.starts_at)}`
+        return <li key={id}><b>{lesson.learner.name}</b> · {told ? `Moved to ${now}`
+          : ['drafted', 'confirmed'].includes(lesson.status) ? `Settled outside this plan: ${now}`
+          : statusText(lesson.status)}</li>
+      })}</ul>
+    </details>
   )
+}
+
+// The incident
+
+function Incident({ plan }: { plan: Plan }) {
+  const client = useQueryClient()
+  const wide = useMedia('(min-width: 48rem)')
+  // Office approves what it has looked at. Polling may bring something else in the meantime.
+  const [reviewed, setReviewed] = useState(plan)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const commit = useRef<HTMLButtonElement>(null)
+  const reviewTitle = useRef<HTMLHeadingElement>(null)
+  const { cause, items, waiting } = plan
+  const body = { expected_review_revision: plan.review_revision }
+  const path = { plan_id: plan.id }
+
+  function refused(error: Error) {
+    const current = error instanceof ApiError && error.code === 'REVIEW_CHANGED' ? error.options[0] : null
+    if (current) client.setQueryData(planKey(plan.id), current)
+  }
+  const choose = useChange(({ item, chosen }: { item: PlanItem; chosen: number }) =>
+    unwrap(api.PUT('/api/recovery-plans/{plan_id}/items/{item_id}', {
+      params: { path: { ...path, item_id: item.id } }, body: { ...body, chosen },
+    })), {
+    onSuccess(changed, { item }) {
+      client.setQueryData(planKey(plan.id), changed)
+      const others = changedSince(plan, changed).map(({ id }) => id).filter((id) => id !== item.id)
+      setReviewed(others.length > 0 ? notYetReviewed(changed, plan, others) : changed)
+      setOpenId(null)
+      document.getElementById(`item-${item.id}`)?.focus()
+    },
+    onError: refused,
+  })
+  const approve = useChange(async () => {
+    const result = await unwrap(api.POST('/api/recovery-plans/{plan_id}/approve', { params: { path }, body }))
+    return { result, after: await fetchPlan(plan.id).catch(() => null) }
+  }, {
+    onSuccess({ result, after }) {
+      setOpenId(null)
+      if (!after) return
+      client.setQueryData(planKey(plan.id), after)
+      setReviewed(result.stale.length > 0 ? notYetReviewed(after, plan, result.stale) : after)
+    },
+    onError: refused,
+  })
+
+  const open = plan.closed_at ? [] : items.filter((item) => item.is_open)
+  const undecided = open.filter((item) => item.chosen === null)
+  const ready = open.filter((item) => item.chosen !== null)
+  const moved = items.filter((item) => item.told)
+  const changed = plan.review_revision === reviewed.review_revision ? [] : changedSince(reviewed, plan)
+  const mustReview = changed.length > 0
+  const busy = choose.isPending || approve.isPending
+  const unreachable = approve.error instanceof ApiError && approve.error.status === 0
+  const people = new Set(ready.map((item) => item.lesson.learner.id)).size
+
+  const approval = ready.length > 0 && <div className="grid justify-items-start gap-1">
+    <Button ref={commit} disabled={busy || mustReview} onClick={() => approve.mutate()}>
+      {approve.isPending ? 'Approving…' : `Approve ${count(ready.length, 'move')} and notify`}
+    </Button>
+    {mustReview && <p className="text-[.8125rem]">Review the updated plan first.</p>}
+  </div>
+
+  return (
+    <div className="mx-auto grid max-w-5xl gap-5">
+      <PageHeader back={<BackLink to="/office" label="Today" />} title={cause.title}
+        context={<>{cause.vehicle ? `Reported ${dayAndTime(cause.starts_at)}` : `On leave from ${dayAndTime(cause.starts_at)}`}
+          {' · '}{cause.vehicle
+            ? cause.ends_at ? `${cause.vehicle.name} returned to service ${dayAndTime(cause.ends_at)}` : `${cause.vehicle.name} is out of service`
+            : `until ${dayAndTime(cause.ends_at!)}`}</>}
+        actions={items[0] && <Button asChild variant="outline"><TaskLink back="the incident" id="compare"
+          to={`/office?view=schedule&incident=${plan.id}&date=${isoDay(items[0].lesson.starts_at)}${cause.instructor ? '&by=instructor' : ''}`}>Compare schedule</TaskLink></Button>} />
+
+      {waiting && <Notice tone="urgent" aria-label="Learner waiting">
+        <Contact primary planId={plan.id} name={waiting.learner.name} phone={waiting.phone} call={waiting.call}
+          subject={{ waiting_item_id: Number(waiting.item_id) }}>
+          <h2>{waiting.learner.name} is waiting · lesson due {clockTime(waiting.starts_at)}</h2>
+        </Contact>
+      </Notice>}
+
+      {plan.contacts.some((row) => row.needs_call) && <Outreach plan={plan} />}
+
+      {approve.isSuccess && <Outcome title={[
+        `${count(approve.data.result.applied.length, 'lesson')} moved`,
+        undecided.length > 0 && `${undecided.length} still ${undecided.length === 1 ? 'needs' : 'need'} a decision`,
+      ].filter(Boolean).join(' · ')}>
+        {approve.data.result.stale.length > 0 && <p>{count(approve.data.result.stale.length, 'lesson')} couldn’t move, because the place was taken. There are new options to review.</p>}
+        {undecided[0] && <a className="justify-self-start underline" href={`#item-${undecided[0].id}`} onClick={(event) => {
+          event.preventDefault(); document.getElementById(`item-${undecided[0].id}`)?.focus()
+        }}>See {undecided[0].lesson.learner.name}</a>}
+      </Outcome>}
+      {approve.isError && <div className="grid gap-1"><Refusal error={approve.error} />
+        {unreachable && <p>We don’t know whether that went through. Check what has moved below before trying again.</p>}</div>}
+
+      <section aria-labelledby="review-title" className="grid gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="grid max-w-2xl gap-1">
+            <h2 id="review-title" ref={reviewTitle} tabIndex={-1}>
+              Needs a decision {undecided.length} · Ready to approve {ready.length} · Moved {moved.length}
+            </h2>
+            <p>{items.length === 0 ? 'No lessons are affected.'
+              : plan.closed_at ? `This plan closed ${dayAndTime(plan.closed_at)}. Nothing more can move from here.`
+              : open.length === 0 ? 'Every affected lesson is settled.'
+              : ready.length === 0 ? 'Nothing is ready to approve. Choose an option for each lesson below.'
+              : `Approving applies ${count(ready.length, 'reviewed move')} for ${count(people, 'learner')}. FirstGear posts in-app notices and attempts email. ${
+                undecided.length > 0 ? `${count(undecided.length, 'lesson')} will still need a decision.` : ''}`}</p>
+          </div>
+          {wide ? approval : ready.length > 3 && <a href="#approve" className="inline-flex min-h-11 items-center underline"
+            onClick={(event) => { event.preventDefault(); commit.current?.focus() }}>Go to approval</a>}
+        </div>
+        {mustReview && <Notice tone="warning" role="status">
+          <p><b>This plan changed after you reviewed it:</b> {changed.map((item) => item.lesson.learner.name).join(', ')}.</p>
+          <Button variant="outline" className="justify-self-start" onClick={() => { setReviewed(plan); reviewTitle.current?.focus() }}>Review updated plan</Button>
+        </Notice>}
+        <Refusal error={choose.error} />
+        {open.length > 0 && <ol className="divide-y border-y">
+          {[...undecided, ...ready].map((item) => <Affected key={item.id} item={item} plan={plan} busy={busy}
+            isOpen={openId === item.id} toggle={() => setOpenId(openId === item.id ? null : item.id)}
+            choose={(chosen) => { approve.reset(); choose.mutate({ item, chosen }) }} />)}
+        </ol>}
+        {!wide && approval}
+      </section>
+
+      <Resolved items={items.filter((item) => !open.includes(item))} />
+      {!plan.contacts.some((row) => row.needs_call) && <Outreach plan={plan} />}
+
+      <p className="border-t pt-4">
+        {cause.vehicle && <>Approving moves lessons only. <TaskLink back="the incident" id="service-status" className="text-primary underline"
+          to={`/office/vehicles/${cause.vehicle.id}?task=service-status`}>Vehicle service status</TaskLink></>}
+        {cause.instructor && <>If {cause.instructor.name} can teach after all, <TaskLink back="the incident" id="leave" className="text-primary underline"
+          to={`/office/instructors/${cause.instructor.id}?task=leave&leave=${cause.leave_id ?? ''}`}>change the recorded leave</TaskLink>.</>}
+      </p>
+    </div>
+  )
+}
+
+export function RecoveryPlan() {
+  const { planId = '' } = useParams()
+  const plan = usePlan(planId)
+  if (!plan.data) {
+    return <div className="mx-auto grid max-w-5xl gap-4">
+      <PageHeader back={<BackLink to="/office" label="Today" />} title="Incident" />
+      {plan.error instanceof ApiError && plan.error.status === 404
+        ? <p>This record isn’t available. <Link className="underline" to="/office">Go to Today</Link></p>
+        : <Loaded query={plan} what="the incident">{() => null}</Loaded>}
+    </div>
+  }
+  return <Incident key={planId} plan={plan.data} />
 }

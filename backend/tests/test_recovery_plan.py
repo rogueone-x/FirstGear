@@ -39,6 +39,12 @@ def report(client, vehicle_id, status=201):
     return response.json()
 
 
+def reviewed(client, plan_id):
+    """What Office sends to say which review it is choosing from or approving."""
+    plan = client.get(f"/api/recovery-plans/{plan_id}").json()
+    return {"expected_review_revision": plan.get("review_revision", "none")}
+
+
 def get_plan(office, reported):
     response = office.get(f"/api/recovery-plans/{reported['recovery_plan_id']}")
     assert response.status_code == 200, response.json()
@@ -84,6 +90,9 @@ def test_car_7_gives_the_expected_plan(scene):
         "title": "Car 7 won't start",
         "vehicle": {"id": car_7, "name": "Car 7"},
         "instructor": None,
+        "leave_id": None,
+        "starts_at": at("06:15").isoformat(),
+        "ends_at": None,
     }
     assert plan["closed_at"] is None
     assert [(i["lesson"]["learner"]["name"], chosen(i)) for i in plan["items"]] == [
@@ -150,7 +159,7 @@ def test_reporting_twice_gives_the_same_plan(scene):
     office, suresh, car_7 = scene
     first = report(suresh, car_7)
     assert report(suresh, car_7, status=200) == first
-    assert report(office, car_7, status=200) == first
+    assert report(office, car_7, status=200) == {**first, "reported_by_you": False}
     assert [item["kind"] for item in office.get("/api/attention").json()].count("breakdown") == 1
 
 

@@ -19,6 +19,7 @@ from instructors.models import Leave
 from instructors.services import lessons_during
 from learners.models import Person
 from licensing.models import Licence, RTOTest
+from notifications.models import Message
 from scheduling import unplaced
 from scheduling.models import UPCOMING, Lesson
 
@@ -36,6 +37,16 @@ class AttentionItem:
     detail: str
     due_at: datetime | None
     action: dict[str, str]
+    context: dict | None = None
+
+
+def about(subject, subject_id, task, **details):
+    """The item's `context`: what it is about and the task that resolves it."""
+    return {
+        "subject": subject, "subject_id": subject_id, "task": task, "date": None, "leave_id": None,
+        "paper": None, "learner_id": None, "test_id": None, "waiting": False, "contacts_needed": 0,
+        **details,
+    }
 
 
 Rule = Callable[[], list[AttentionItem]]
@@ -86,7 +97,7 @@ def local_today():
     return timezone.localtime(clock.now(), IST).date()
 
 
-def item(licence, *, kind, today, title, detail, action, target="/office/learners"):
+def item(licence, *, kind, today, title, detail, action, task, target="/office/learners"):
     return AttentionItem(
         key=f"{kind}:{licence.person_id}",
         kind=kind,
@@ -95,6 +106,10 @@ def item(licence, *, kind, today, title, detail, action, target="/office/learner
         detail=detail,
         due_at=datetime.combine(licence.expires_on, time.max, IST),
         action={"label": action, "target": target},
+        context=about(
+            "learner", licence.person_id, task, date=licence.expires_on,
+            learner_id=licence.person_id,
+        ),
     )
 
 
@@ -116,6 +131,7 @@ def licence_expiry():
             ),
             detail=f"Expires on {licence.expires_on.isoformat()}.",
             action="Review learner",
+            task="renewal",
         )
         for licence in licences
     ]
@@ -138,22 +154,22 @@ def driving_test_open():
 
 def _booking_item(licence, today):
     name = licence.person.name
-    target = "/office/learners"
+    target, task = "/office/learners", "eligibility"
     if licence.expires_on < today:
         title = f"{name} needs a valid learner's licence for a driving test"
         detail = f"The learner's licence expired on {licence.expires_on.isoformat()}."
-        action = "Review learner"
+        action, task = "Review learner", "renewal"
     elif licence.failed:
         title = f"{name} needs a new driving test date"
         detail = "The last attempt was unsuccessful. Arrange more practice and a new date."
-        action = "Book a new date"
+        action, task = "Book a new date", "appointment"
         target = f"/office/learners/{licence.person_id}#book-test"
     else:
         title = f"{name} can book a driving test"
         detail = f"The test opened on {(licence.issued_on + timedelta(days=TEST_WAIT_DAYS)).isoformat()}."
         action = "Book driving test"
     return item(licence, kind="driving-test-open", today=today, title=title,
-                detail=detail, action=action, target=target)
+                detail=detail, action=action, target=target, task=task)
 
 
 @attention_rule
@@ -174,6 +190,8 @@ def unpaid_balances():
                 detail=f"Driving test on {test.test_on:%d %B %Y}.",
                 due_at=datetime.combine(test.test_on, time.max, IST),
                 action={"label": "Open bill and send reminder", "target": f"/office/learners/{person.pk}/bill"},
+                context=about("learner", person.pk, "remind", date=test.test_on,
+                              learner_id=person.pk, test_id=test.pk),
             ))
     return items
 
@@ -182,7 +200,7 @@ def open_plans(cause):
     return (
         RecoveryPlan.objects.filter(cause=cause, closed_at=None)
         .select_related("breakdown__vehicle", "leave__instructor")
-        .prefetch_related("items__lesson")
+        .prefetch_related("items__lesson__draft")
     )
 
 
@@ -200,6 +218,49 @@ def plan_item(plan, key):
             "label": "Open Recovery Plan",
             "target": f"/office/recovery-plans/{plan.pk}",
         },
+        context=about(
+            "recovery_plan", plan.pk, "review", leave_id=plan.leave_id,
+            waiting=recovery.is_anyone_waiting(plan),
+            contacts_needed=_calls_owed(plan),
+        ),
+    )
+
+
+def _calls_owed(plan):
+    return sum(row["needs_call"] for row in recovery.plan_contacts(plan))
+
+
+@attention_rule
+def calls_after_a_plan():
+    """Learners whose message failed still need a call, though nothing is left to move."""
+    unsent = RecoveryPlan.objects.filter(
+        messages__email_status__in=[Message.EmailStatus.FAILED, Message.EmailStatus.SKIPPED]
+    ).select_related("breakdown__vehicle", "leave__instructor").prefetch_related("items__lesson__draft")
+    items = []
+    for plan in unsent.distinct():
+        if _is_listed(plan):
+            continue  # Its own item counts the calls
+        owed = [row for row in recovery.plan_contacts(plan) if row["needs_call"]]
+        if owed:
+            names = ", ".join(row["learner"]["name"] for row in owed)
+            items.append(AttentionItem(
+                key=f"plan-contact:{plan.pk}",
+                kind="plan-contact",
+                urgency="now",
+                title=f"Call {names} about a changed lesson",
+                detail=f"{recovery.title(plan)}. Email could not be sent.",
+                due_at=None,
+                action={"label": "Open contact list", "target": f"/office/recovery-plans/{plan.pk}"},
+                context=about("recovery_plan", plan.pk, "contact", contacts_needed=len(owed)),
+            ))
+    return items
+
+
+def _is_listed(plan):
+    if plan.closed_at:
+        return False
+    return plan.cause == RecoveryPlan.Cause.BREAKDOWN or any(
+        item.is_open for item in plan.items.all()
     )
 
 
@@ -234,6 +295,8 @@ def later_lessons_in_broken_vehicles():
             detail=f"{len(lessons)} later lessons need Office to review: {names}.",
             due_at=lessons[0].starts_at,
             action={"label": "Review vehicle", "target": f"/office/vehicles/{vehicle.pk}"},
+            context=about("vehicle", vehicle.pk, "conflicts",
+                          date=timezone.localtime(lessons[0].starts_at, IST).date()),
         ))
     return items
 
@@ -283,6 +346,8 @@ def unplanned_lessons_during_leave():
                 + (" Save the leave again to plan today's lessons." if is_due_today else ""),
                 due_at=first,
                 action={"label": "Review instructor", "target": "/office/instructors"},
+                context=about("instructor", leave.instructor_id, "conflicts", date=first.date(),
+                              leave_id=leave.pk),
             )
         )
     return items
@@ -303,6 +368,8 @@ def unplaced_lessons():
             detail="Drafting found no time that meets every Need. See the closest options.",
             due_at=unplaced.deadline(row),
             action={"label": "Place lesson", "target": f"/office/unplaced-lessons/{row.pk}"},
+            context=about("unplaced_lesson", row.pk, "place", date=row.ideal_day,
+                          learner_id=row.draft.enrolment.person_id),
         )
         for row in unplaced.outstanding(clock.now())
     ]
@@ -345,6 +412,7 @@ def vehicle_due_dates():
                     detail=detail,
                     due_at=datetime.combine(due_on, time.max, IST) if due_on else None,
                     action={"label": "Review vehicle", "target": f"/office/vehicles/{vehicle.pk}"},
+                    context=about("vehicle", vehicle.pk, "papers", paper=kind, date=due_on),
                 )
             )
     return items
@@ -370,9 +438,17 @@ def unfollowed_enquiries():
                 "label": "Record follow-up",
                 "target": f"/office/learners/enquiries/{person.pk}",
             },
+            context=about("enquiry", person.pk, "follow-up"),
         )
         for person in people
     ]
+
+
+def _rank(item):
+    """Someone waiting at the gate comes first, then the day's disruptions, then everything else."""
+    if item.context and item.context["waiting"]:
+        return 0
+    return 1 if item.kind in RecoveryPlan.Cause.values else 2
 
 
 def attention_items():
@@ -380,7 +456,7 @@ def attention_items():
     return sorted(
         items,
         key=lambda item: (
-            0 if item.kind == "breakdown" else 1,
+            _rank(item),
             0 if item.urgency == "now" else 1,
             item.due_at is None,
             item.due_at or datetime.max.replace(tzinfo=IST),

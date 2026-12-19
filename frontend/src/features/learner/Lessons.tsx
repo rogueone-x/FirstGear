@@ -1,175 +1,118 @@
-import { Empty, EmptyDescription } from '@/shared/ui/empty'
-import { ErrorMessage, Loading } from '@/shared/ui/feedback'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router'
+import { BackLink, TaskLink, useEntryState } from '@/app/navigation'
+import { latestDriving, nextTestStep, testDate } from '@/features/TestState'
 import { BookLesson } from '@/features/learner/BookLesson'
-import { billKey, money } from './bill'
+import { money } from '@/features/learner/bill'
 import { useDraft } from '@/features/learner/courseDraft'
 import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
-import { LessonCard } from '@/features/learner/LessonCard'
-import { MoveLesson } from '@/features/learner/MoveLesson'
-import { StepTarget } from './StepTarget'
-import { api, ApiError, unwrap } from '@/shared/api/client'
+import { LessonRows } from '@/features/learner/LessonCard'
+import { useLicenceDates } from '@/features/learner/licenceDates'
+import { useHome, useSchedule } from '@/features/learner/queries'
+import { api, unwrap } from '@/shared/api/client'
+import { count, dateText, dayAndTime } from '@/shared/format'
 import { Button } from '@/shared/ui/button'
+import { Loaded, Notice, Outcome, PageHeader, Refusal, RowArrow, rowLink, Rows, Section, useChange } from '@/shared/ui/page'
 import { useMe } from '@/shared/useMe'
+
+const FIRST = 7
+
+/** What booking would be: one of the course's lessons, or an extra one at its price. Null if neither. */
+function useBooking() {
+  const id = useMe().data?.learner?.id
+  const [draft, schedule] = [useDraft(id), useSchedule(id)]
+  if (!draft.data || !schedule.data) return { draft, schedule, kind: undefined }
+  const { still_to_schedule: remaining, road_lesson_notice: notice } = draft.data
+  const price = remaining === 0 ? schedule.data.extra_price_paise : null
+  const kind = notice ? null : (remaining ?? 0) > 0 ? 'course' as const : price ? 'extra' as const : null
+  return { draft, schedule, kind, price, remaining, notice }
+}
+
+function Changes() {
+  const home = useHome()
+  const dismiss = useChange((id: string) => unwrap(api.POST('/api/messages/{message_id}/seen', { params: { path: { message_id: id } } })))
+  if (!home.data?.banners.length) return null
+  return <Section id="changes" title={`Messages and changes (${home.data.banners.length})`}>
+    <ul className="grid gap-3">{home.data.banners.map((banner) => <li key={banner.id}><Notice tone={banner.kind === 'lesson-change' ? 'warning' : 'plain'}>
+      <p className="whitespace-pre-line">{banner.text}</p>
+      <div className="flex flex-wrap gap-2">
+        {banner.lesson_id && <Button asChild variant="outline"><TaskLink back="Schedule" id={`banner-${banner.id}`} to={`/learner/lessons/${banner.lesson_id}`}>{banner.kind === 'lesson-change' ? 'View change' : 'View details'}</TaskLink></Button>}
+        <Button variant="ghost" disabled={dismiss.isPending} onClick={() => dismiss.mutate(banner.id)}>Mark as seen</Button>
+      </div>
+    </Notice></li>)}</ul>
+    <Refusal error={dismiss.error} />
+  </Section>
+}
 
 export function Lessons() {
   const { hash } = useLocation()
-  const { data: me } = useMe()
-  const learnerId = me?.learner?.id
-  const draft = useDraft(learnerId)
-  const client = useQueryClient()
-  const [booking, setBooking] = useState(hash === '#book')
-  const [notice, setNotice] = useState('')
-  const [cancelling, setCancelling] = useState<string | null>(null)
-  const [moving, setMoving] = useState<string | null>(null)
-  const schedule = useQuery({
-    queryKey: ['learner-schedule', learnerId],
-    queryFn: ({ signal }) => unwrap(api.GET('/api/learners/{learner_id}/lessons', {
-      params: { path: { learner_id: learnerId ?? '' } }, signal,
-    })),
-    enabled: learnerId !== undefined,
-  })
-  const remaining = draft.data ? draft.data.still_to_schedule : schedule.data?.still_to_schedule
-  const price = remaining === 0 ? schedule.data?.extra_price_paise : null
-  const canBook = draft.data && !draft.data.road_lesson_notice && ((remaining ?? 0) > 0 || Boolean(price))
-  const linkedId = /^#lesson-(\d+)$/.exec(hash)?.[1]
-  const linkedLessonIsVisible = Boolean(linkedId && (
-    schedule.data?.upcoming.some((lesson) => lesson.id === linkedId)
-    || schedule.data?.past.some((lesson) => lesson.id === linkedId)
-    || (draft.data?.status === 'ready' && draft.data.lessons.some((lesson) => lesson.id === linkedId))
-  ))
-
-  useEffect(() => {
-    if (!linkedLessonIsVisible) return
-    const target = document.getElementById(`lesson-${linkedId}`)
-    target?.focus({ preventScroll: true })
-    target?.scrollIntoView({ block: 'start' })
-  }, [linkedId, linkedLessonIsVisible])
-
-  async function refreshLessons() {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ['learner-home'] }),
-      client.invalidateQueries({ queryKey: ['course-draft', learnerId] }),
-      client.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
-      client.invalidateQueries({ queryKey: ['course-slots', learnerId] }),
-      client.invalidateQueries({ queryKey: ['extra-slots', learnerId] }),
-      client.invalidateQueries({ queryKey: billKey(learnerId) }),
-      client.invalidateQueries({ queryKey: ['move-slots'], refetchType: 'none' }),
-    ])
-  }
-
-  async function onBooked() {
-    await refreshLessons()
-    setBooking(false)
-    setNotice('Lesson booked.')
-  }
-
-  async function onMoved() {
-    await refreshLessons()
-    setMoving(null)
-    setNotice('Lesson moved. No lesson was used.')
-  }
-
-  const cancellation = useMutation({
-    mutationFn: ({ id, usesLesson, keeps }: { id: string; usesLesson: boolean; keeps: boolean }) => unwrap(
-      api.POST('/api/lessons/{lesson_id}/cancel', {
-        params: { path: { lesson_id: id } },
-        body: { expected_uses_lesson: usesLesson, expected_keeps_charge: keeps },
-      }),
-    ),
-    async onSuccess(result) {
-      await refreshLessons()
-      setCancelling(null)
-      setNotice(result.uses_lesson ? 'Lesson cancelled. This used one lesson.' : 'Lesson cancelled. No lesson was used.')
-    },
-    async onError(error) {
-      if (error instanceof ApiError && (error.code === 'CANCELLATION_CHANGED' || error.status === 422)) {
-        await schedule.refetch()
-      }
-    },
-  })
+  const { draft, schedule, kind, price, remaining, notice } = useBooking()
+  const licence = useLicenceDates(useMe().data?.learner?.id)
+  const [all, setAll] = useEntryState('all')
+  const [past, setPast] = useEntryState('past')
+  // Where earlier links and messages lead.
+  const linked = /^#lesson-(\d+)$/.exec(hash)?.[1]
+  if (linked) return <Navigate replace to={`/learner/lessons/${linked}`} />
+  if (hash === '#book') return <Navigate replace to="/learner/lessons/book" />
+  const test = licence.data && latestDriving(licence.data)
+  const unreserved = test?.result === 'pending' && test.reservation !== 'reserved' ? test : null
 
   return (
-    <div className="grid gap-4">
-      <h1>Lessons</h1>
-      {draft.data?.road_lesson_notice && <p>{draft.data.road_lesson_notice}</p>}
-      {learnerId && <DraftedSchedule key={learnerId} learnerId={learnerId} draft={draft} />}
-      {schedule.isPending && <Loading>Loading your lessons…</Loading>}
-      {schedule.isError && (
-        <>
-          <ErrorMessage>{schedule.error.message}</ErrorMessage>
-          <Button variant="outline" className="h-11" onClick={() => void schedule.refetch()}>Try again</Button>
-        </>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      {cancellation.isError && <ErrorMessage>{cancellation.error.message}</ErrorMessage>}
-      {schedule.data && (
-        <>
-          <section className="grid gap-4" aria-labelledby="upcoming-lessons">
-            <h2 id="upcoming-lessons" className="font-semibold">Upcoming</h2>
-            {schedule.data.upcoming.length === 0 && <Empty className="border p-6"><EmptyDescription>No upcoming lessons.</EmptyDescription></Empty>}
-            {schedule.data.upcoming.map((lesson) => (
-              <div key={lesson.id} id={`lesson-${lesson.id}`} tabIndex={-1} className="grid scroll-mt-4 gap-2 rounded-xl target:ring-2">
-                <LessonCard lesson={lesson} />
-                {moving === lesson.id ? (
-                  <MoveLesson lessonId={lesson.id} onMoved={onMoved} onClose={() => setMoving(null)} />
-                ) : lesson.can_move ? (
-                  <Button variant="outline" className="h-11" disabled={moving !== null || cancelling !== null}
-                    onClick={() => { setMoving(lesson.id); setNotice(''); cancellation.reset() }}>
-                    Move lesson
-                  </Button>
-                ) : lesson.can_cancel && (
-                  <p className="text-sm text-muted-foreground">You can only move a lesson up to 3 hours before it starts.</p>
-                )}
-                {lesson.can_cancel && (cancelling === lesson.id ? (
-                  <div className="grid gap-2">
-                    <Button variant="destructive" className="min-h-11 whitespace-normal"
-                      disabled={cancellation.isPending || schedule.isError}
-                      onClick={() => cancellation.mutate({ id: lesson.id, usesLesson: lesson.cancel_uses_lesson, keeps: lesson.cancel_keeps_charge })}>
-                      {cancellation.isPending ? 'Cancelling…' : lesson.kind === 'extra'
-                        ? lesson.cancel_keeps_charge ? 'Cancel and keep charge' : 'Cancel and remove charge'
-                        : lesson.cancel_uses_lesson
-                        ? 'Cancel lesson, uses 1 lesson' : 'Cancel lesson, no lesson used'}
-                    </Button>
-                    <Button variant="outline" className="h-11" disabled={cancellation.isPending}
-                      onClick={() => { setCancelling(null); cancellation.reset() }}>
-                      Keep lesson
-                    </Button>
-                  </div>
-                ) : (
-                  <Button variant="ghost" className="h-11" disabled={cancellation.isPending || moving !== null}
-                    onClick={() => { setCancelling(lesson.id); setNotice(''); cancellation.reset() }}>
-                    Cancel lesson
-                  </Button>
-                ))}
-              </div>
-            ))}
-            {remaining === null && <p>Office can help you set up a course.</p>}
-            {remaining === 0 && <p>No course lessons left to schedule.</p>}
-            {!booking && canBook && (
-              <Button className="h-11" disabled={moving !== null} onClick={() => { setBooking(true); setNotice('') }}>
-                {price ? `Extra Lesson · ${money(price)} including GST` : 'Find free times'}
-              </Button>
-            )}
-            {booking && moving === null && learnerId && canBook && (
-              <StepTarget id="book">
-                {hash === '#book' && !price && <p>Use your included lessons before paying for extra lessons.</p>}
-                <BookLesson key={price ?? 'course'} kind={price ? 'extra' : 'course'} price={price}
-                  learnerId={learnerId} today={schedule.data.today} onBooked={onBooked} />
-              </StepTarget>
-            )}
-          </section>
-          <section className="grid gap-4" aria-labelledby="past-lessons">
-            <h2 id="past-lessons" className="font-semibold">Past</h2>
-            {schedule.data.past.length === 0 && <Empty className="border p-6"><EmptyDescription>No lesson history yet.</EmptyDescription></Empty>}
-            {schedule.data.past.map((lesson) => (
-              <div key={lesson.id} id={`lesson-${lesson.id}`} tabIndex={-1}><LessonCard lesson={lesson} /></div>
-            ))}
-          </section>
-        </>
-      )}
+    <div className="grid gap-5">
+      <PageHeader title="Schedule" actions={kind && <Button asChild><TaskLink back="Schedule" id="find-lesson" to="/learner/lessons/book">
+        {kind === 'extra' ? `Find an extra lesson · ${money(price!)}` : 'Find a lesson'}</TaskLink></Button>} />
+      {notice && <p>{notice}</p>}
+      {draft.data?.status === 'ready' && draft.data.lessons.length > 0 && draft.data.expires_at && <Notice>
+        <p><b>{count(draft.data.lessons.length, 'lesson')} held until {dayAndTime(draft.data.expires_at)} IST.</b>{' '}
+          {remaining ? `${remaining} still to schedule.` : 'All included lessons are placed.'}</p>
+        <Button asChild className="justify-self-start"><TaskLink back="Schedule" id="review-draft" to="/learner/lessons/draft">Review draft</TaskLink></Button>
+      </Notice>}
+      {draft.data?.status === 'lapsed' && <Notice tone="warning"><p>Your held lessons have lapsed. Contact Office about a new draft.</p></Notice>}
+      <Changes />
+      <Loaded query={schedule} what="your schedule">{({ upcoming, past: earlier }) => <>
+        <Section id="upcoming-title" title="Coming up">
+          {unreserved && <Rows><li><TaskLink back="Schedule" id="pending-test" to="/learner/course/test" className={rowLink}>
+            <span className="grid"><span className="font-medium">Driving test · {dateText(testDate(unreserved))}</span>
+              <span className="text-[.8125rem] text-muted-foreground">Not confirmed yet · {nextTestStep(licence.data!).title}</span></span><RowArrow />
+          </TaskLink></li></Rows>}
+          {upcoming.length === 0 && <p>Nothing is booked.{kind === null && remaining === null && ' Office can help you set up a course.'}</p>}
+          <LessonRows lessons={all ? upcoming : upcoming.slice(0, FIRST)} back="Schedule" to={(lesson) => `/learner/lessons/${lesson.id}`} />
+          {!all && upcoming.length > FIRST && <Button variant="outline" className="justify-self-start" onClick={() => setAll('1')}>Show {upcoming.length - FIRST} more</Button>}
+          {remaining === 0 && <p className="text-muted-foreground">No more included lessons to book.{price ? ` An extra lesson is ${money(price)} including GST.` : ''}</p>}
+        </Section>
+        <details open={past === '1'} onToggle={(event) => setPast(event.currentTarget.open ? '1' : '')}>
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">Past lessons ({earlier.length})</summary>
+          {earlier.length === 0 ? <p>No lesson history yet.</p>
+            : <LessonRows lessons={earlier} back="Schedule" to={(lesson) => `/learner/lessons/${lesson.id}`} />}
+        </details>
+      </>}</Loaded>
+      <TaskLink back="Schedule" id="availability" to="/learner/preferences" className="inline-flex min-h-11 items-center justify-self-start text-primary underline">Availability and pick-up</TaskLink>
     </div>
   )
+}
+
+export function Book() {
+  const id = useMe().data?.learner?.id
+  const { draft, schedule, kind, price, remaining, notice } = useBooking()
+  const [booked, setBooked] = useState<string | null>(null)
+  return (
+    <div className="grid gap-4">
+      <PageHeader back={<BackLink to="/learner/lessons" label="Schedule" />} title="Find a lesson"
+        context={kind === 'extra' ? `Extra lesson · ${money(price!)} including GST` : kind === 'course' ? `Included in your course · ${remaining} left to schedule` : undefined} />
+      {booked ? <><Outcome title="Lesson confirmed"><p>{booked}</p></Outcome>
+        <div className="flex flex-wrap gap-2"><Button asChild><Link to="/learner/lessons">See schedule</Link></Button>
+          {kind && <Button variant="outline" onClick={() => setBooked(null)}>Find another</Button>}</div></>
+        : kind && id && schedule.data ? <BookLesson key={kind} learnerId={id} today={schedule.data.today} kind={kind} price={price} onBooked={setBooked} />
+        : kind === null ? <p>{notice ?? (remaining === 0 ? 'No more included lessons to book.' : 'Office can help you set up a course.')}</p>
+        : <><Loaded query={schedule} what="your schedule">{() => null}</Loaded><Loaded query={draft} what="your course">{() => null}</Loaded></>}
+    </div>
+  )
+}
+
+export function DraftReview() {
+  const id = useMe().data?.learner?.id
+  return <div className="grid gap-4">
+    <PageHeader back={<BackLink to="/learner/lessons" label="Schedule" />} title="Review draft" />
+    {id && <DraftedSchedule learnerId={id} />}
+  </div>
 }

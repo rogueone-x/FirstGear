@@ -1,57 +1,52 @@
-import { CalendarDays } from 'lucide-react'
-import { Badge } from '@/shared/ui/badge'
-import { Card } from '@/shared/ui/card'
-import { lessonTime } from '@/features/learner/lessonTime'
-import type { components } from '@/shared/api/schema'
+import { TaskLink } from '@/app/navigation'
+import { kindText } from '@/features/learner/LessonDetails'
+import type { Lesson } from '@/features/learner/queries'
+import { clockTime, isoDay, shortDay, timeRange } from '@/shared/format'
+import { Facts, RowArrow, rowLink, Rows, Tag } from '@/shared/ui/page'
 
-type Lesson = components['schemas']['LearnerLesson']
+const status: Record<Lesson['status'], string> = {
+  drafted: 'Held, not confirmed', confirmed: 'Confirmed', completed: 'Completed', no_show: 'No-show',
+  cancelled_by_learner: 'Cancelled by you', cancelled_by_school: 'Cancelled by the school',
+}
+export const lessonStatus = (lesson: Lesson, office = false) =>
+  office && lesson.status === 'cancelled_by_learner' ? 'Cancelled by the learner' : status[lesson.status]
 
-const statusLabel: Record<Lesson['status'], string> = {
-  drafted: 'Drafted',
-  confirmed: 'Confirmed',
-  completed: 'Completed',
-  no_show: 'No-show',
-  cancelled_by_learner: 'Cancelled by you',
-  cancelled_by_school: 'Cancelled by the school',
+/** What the school changed about a lesson, field by field. */
+export function changes(lesson: Lesson) {
+  const before = lesson.changed_from
+  if (!before) return []
+  const at = (value: string) => isoDay(before.starts_at) === isoDay(lesson.starts_at) ? clockTime(value) : `${shortDay(value)}, ${clockTime(value)}`
+  return ([['Time', at(before.starts_at), at(lesson.starts_at)], ['Vehicle', before.vehicle.name, lesson.vehicle.name],
+    ['Instructor', before.instructor.name, lesson.instructor.name]] as const).filter(([, from, to]) => from !== to)
 }
 
-function Details({ title, place }: { title: string; place: NonNullable<Lesson['changed_from']> }) {
-  return (
-    <div className="min-w-0">
-      <p className="font-medium">{title}</p>
-      <p>{lessonTime(place.starts_at, place.ends_at)}</p>
-      <p>{place.instructor.name}</p>
-      <p>{place.vehicle.name}</p>
+export function ChangeFacts({ lesson }: { lesson: Lesson }) {
+  return <Facts facts={changes(lesson).map(([label, from, to]) => [label, <>{from} → <b>{to}</b></>])} />
+}
+
+export const pickup = (lesson: Lesson) => lesson.pickup_address || 'Not arranged'
+
+/** Lessons by day, one thin row each. Every row opens its lesson. */
+export function LessonRows({ lessons, to, back, office = false }: {
+  lessons: Lesson[]
+  to: (lesson: Lesson) => string
+  back: string
+  office?: boolean
+}) {
+  const days = [...new Set(lessons.map((lesson) => isoDay(lesson.starts_at)))]
+  return <div className="grid gap-3">{days.map((day) => {
+    const rows = lessons.filter((lesson) => isoDay(lesson.starts_at) === day)
+    return <div key={day}>
+      <h3 className="pb-1">{shortDay(rows[0].starts_at)}</h3>
+      <Rows>{rows.map((lesson) => <li key={lesson.id}>
+        <TaskLink back={back} id={`lesson-${lesson.id}`} to={to(lesson)} className={rowLink}>
+          <span className="grid gap-0.5">
+            <span className="font-medium tabular-nums">{timeRange(lesson.starts_at, lesson.ends_at)}{lesson.kind !== 'course' && ` · ${kindText(lesson.kind)}`}</span>
+            <span className="text-[.8125rem] text-muted-foreground">{lesson.instructor.name} · {lesson.vehicle.name} · {lessonStatus(lesson, office)}</span>
+            {lesson.changed_by_school && lesson.changed_from && <Tag tone="warning">Changed by the school</Tag>}
+          </span><RowArrow />
+        </TaskLink>
+      </li>)}</Rows>
     </div>
-  )
-}
-
-export function LessonCard({ lesson }: { lesson: Lesson }) {
-  return (
-    <Card asChild className="grid gap-2 p-4 wrap-anywhere sm:p-5"><article>
-      {lesson.kind === 'test' && <p className="font-semibold">Driving test</p>}
-      {lesson.kind === 'trial' && <p className="font-semibold">Trial Lesson</p>}
-      {lesson.kind === 'extra' && <p className="font-semibold">Extra Lesson</p>}
-      <time dateTime={lesson.starts_at} className="flex items-center gap-2 font-semibold">
-        <CalendarDays className="size-4 shrink-0" />{lessonTime(lesson.starts_at, lesson.ends_at)}
-      </time>
-      <p>{lesson.instructor.name} · {lesson.vehicle.name}</p>
-      <p className="text-muted-foreground">
-        {lesson.pickup_address ? `Pick-up: ${lesson.pickup_address}` : 'No home pick-up'}
-      </p>
-      <Badge variant={lesson.status === 'confirmed' ? 'default' : 'secondary'}>{statusLabel[lesson.status]}</Badge>
-      {lesson.changed_by_school && (lesson.can_move || lesson.can_cancel) && (
-        <div className="mt-1 grid gap-2 border-t pt-2">
-          <p className="font-semibold">The school changed this lesson</p>
-          {lesson.changed_from && (
-            <div className="grid grid-cols-2 gap-3">
-              <Details title="Before" place={lesson.changed_from} />
-              <Details title="Now" place={lesson} />
-            </div>
-          )}
-          <p>You can {lesson.can_cancel ? 'move or cancel' : 'move'} this free of charge.</p>
-        </div>
-      )}
-    </article></Card>
-  )
+  })}</div>
 }

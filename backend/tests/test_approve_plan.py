@@ -16,7 +16,17 @@ from learners.models import Person
 from scheduling.models import Lesson, LessonChange
 
 from .test_monday_snapshot import client_for, demo_mode, demo_office, mode  # noqa: F401
-from .test_recovery_plan import ALL_DAY, MONDAY, at, by_learner, chosen, fix, get_plan, report
+from .test_recovery_plan import (
+    ALL_DAY,
+    MONDAY,
+    at,
+    by_learner,
+    chosen,
+    fix,
+    get_plan,
+    report,
+    reviewed,
+)
 from .test_recovery_plan import scene as car_7_scene  # noqa: F401
 from .test_slots import add_instructor, add_lesson, add_vehicle, enrol
 
@@ -32,14 +42,15 @@ def choose(office, plan, name, option, status=200):
     """Pick one of a learner's options, and get the whole plan back."""
     (item,) = ids(plan, name)
     response = office.put(
-        f"/api/recovery-plans/{plan['id']}/items/{item}", {"chosen": option}, format="json"
+        f"/api/recovery-plans/{plan['id']}/items/{item}", {"chosen": option, **reviewed(office, plan["id"])}, format="json"
     )
     assert response.status_code == status, response.json()
     return response.json()
 
 
 def approve(office, plan, status=200):
-    response = office.post(f"/api/recovery-plans/{plan['id']}/approve")
+    url = f"/api/recovery-plans/{plan['id']}/approve"
+    response = office.post(url, reviewed(office, plan["id"]))
     assert response.status_code == status, response.json()
     return response.json()
 
@@ -187,13 +198,19 @@ def test_two_approvals_at_once_apply_each_fix_once(scene):
 
     def tap(_):
         try:
-            return approve(office, plan)
+            return office.post(
+                f"/api/recovery-plans/{plan['id']}/approve",
+                {"expected_review_revision": plan["review_revision"]},
+            )
         finally:
             connection.close()
 
     with ThreadPoolExecutor(2) as pool:
-        results = list(pool.map(tap, range(2)))
-    assert sorted(len(result["applied"]) for result in results) == [0, 4]
+        responses = list(pool.map(tap, range(2)))
+    # The second one finds that the first has moved the lessons that it reviewed.
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    (applied,) = [r.json()["applied"] for r in responses if r.status_code == 200]
+    assert len(applied) == 4
     assert LessonChange.objects.count() == 4
 
 
@@ -412,9 +429,9 @@ def test_only_office_may_choose_and_approve(api, client, log_in, priya, suresh):
         assert getattr(api, method)(path).status_code == 401
         for outsider in (log_in(priya), log_in(suresh)):
             assert getattr(outsider, method)(path).status_code == 403
-    assert client.post("/api/recovery-plans/0/approve").status_code == 404
+    assert client.post("/api/recovery-plans/0/approve", reviewed(client, 0)).status_code == 404
     for path in (f"{plan}/items/0", "/api/recovery-plans/0/items/1"):
-        assert client.put(path, {"chosen": 0}, format="json").status_code == 404
+        assert client.put(path, {"chosen": 0, **reviewed(client, 0)}, format="json").status_code == 404
 
 
 def test_the_demo_can_be_loaded_again_after_approving(scene):

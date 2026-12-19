@@ -1,99 +1,59 @@
-import { Card } from '@/shared/ui/card'
-import { ErrorMessage } from '@/shared/ui/feedback'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
-import { ArrowDown } from 'lucide-react'
-import type { useDraft } from '@/features/learner/courseDraft'
-import { LessonCard } from '@/features/learner/LessonCard'
+import { useState } from 'react'
+import { useDraft } from '@/features/learner/courseDraft'
 import { MoveLesson } from '@/features/learner/MoveLesson'
+import type { Lesson } from '@/features/learner/queries'
 import { api, ApiError, unwrap } from '@/shared/api/client'
+import { addDays, count, dayAndTime, isoDay, noon, shortDay, timeRange } from '@/shared/format'
 import { Button } from '@/shared/ui/button'
+import { Loaded, Notice, Outcome, Refusal, useChange } from '@/shared/ui/page'
 
-const expiryFormat = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short',
-})
+/** The Monday of a lesson's week. */
+function weekOf(lesson: Lesson) {
+  const day = isoDay(lesson.starts_at)
+  return addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7))
+}
 
-export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft: ReturnType<typeof useDraft> }) {
-  const client = useQueryClient()
-  const confirmationId = useId()
-  const [editing, setEditing] = useState<string | null>(null)
+/** Lessons held for a learner, every time in view, and one action to accept them all. */
+export function DraftedSchedule({ learnerId, office = false }: { learnerId: string; office?: boolean }) {
+  const draft = useDraft(learnerId)
+  const [selected, select] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+  const [accepted, setAccepted] = useState<number | null>(null)
+  const accept = useChange(({ id }: { id: string; held: number }) => unwrap(api.POST('/api/learners/{learner_id}/draft/accept', {
+    params: { path: { learner_id: learnerId } }, body: { draft_id: id },
+  })), { onSuccess: (_, { held }) => setAccepted(held) })
 
-  async function refresh() {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ['course-draft', learnerId] }),
-      client.invalidateQueries({ queryKey: ['learner-home'] }),
-      client.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
-      client.invalidateQueries({ queryKey: ['course-slots', learnerId] }),
-      client.invalidateQueries({ queryKey: ['move-slots'], refetchType: 'none' }),
-    ])
-  }
-
-  const accept = useMutation({
-    mutationFn: (id: string) => unwrap(api.POST('/api/learners/{learner_id}/draft/accept', {
-      params: { path: { learner_id: learnerId } }, body: { draft_id: id },
-    })),
-    async onSuccess() {
-      setNotice('Your drafted lessons are confirmed.')
-      await refresh()
-    },
-    async onError(error) {
-      if (error instanceof ApiError && error.code === 'DRAFT_LAPSED') await refresh()
-    },
-  })
-
-  if (draft.isPending) return <p role="status">Checking for a drafted schedule…</p>
-  if (draft.isError) return (
-    <div className="grid gap-2">
-      <ErrorMessage>{draft.error.message}</ErrorMessage>
-      <Button variant="outline" className="h-11" onClick={() => void draft.refetch()}>Retry draft</Button>
+  return <Loaded query={draft} what="the draft">{({ id, status, expires_at: expiresAt, lessons, still_to_schedule: remaining }) => {
+    const left = remaining ? `${remaining} still to schedule.` : 'All included lessons are placed.'
+    const lapsed = status === 'lapsed' || (accept.error instanceof ApiError && accept.error.code === 'DRAFT_LAPSED')
+    if (accepted !== null) return <Outcome title={`${count(accepted, 'lesson')} confirmed`}><p>{left}</p></Outcome>
+    if (lapsed) return <Notice tone="warning"><p>{office ? 'The last draft lapsed before it was accepted. Draft the course again.' : 'These held lessons have lapsed, so they can’t be accepted. Contact Office about a new draft.'}</p></Notice>
+    if (status !== 'ready' || !id || !expiresAt) return office ? null : <p>No lessons are being held for you.</p>
+    const weeks = [...new Set(lessons.map(weekOf))]
+    const editing = lessons.some((lesson) => lesson.id === selected)
+    return <div className="grid gap-4">
+      <div className="grid gap-2 rounded-lg border p-3">
+        <p><b>{count(lessons.length, 'lesson')} held until {dayAndTime(expiresAt)} IST.</b> {left}</p>
+        {lessons[0] && <p className="text-muted-foreground">First: {dayAndTime(lessons[0].starts_at)}. Accepting confirms all the times below together.</p>}
+        <Button className="justify-self-start" disabled={accept.isPending || editing} onClick={() => accept.mutate({ id, held: lessons.length })}>
+          {accept.isPending ? 'Confirming…' : `Accept ${count(lessons.length, 'lesson')}`}
+        </Button>
+        {editing && <p className="text-[.8125rem]">Finish changing the time below first.</p>}
+        <Refusal error={accept.error} />
+        <p role="status" className="empty:hidden">{notice}</p>
+      </div>
+      {weeks.map((week) => <section key={week} aria-label={`Week of ${shortDay(noon(week))}`}>
+        <h2 className="pb-1">Week of {shortDay(noon(week))}</h2>
+        <ul className="divide-y border-y">{lessons.filter((lesson) => weekOf(lesson) === week).map((lesson) => <li key={lesson.id} id={`held-${lesson.id}`} className="py-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <span className="tabular-nums">{shortDay(lesson.starts_at)}, {timeRange(lesson.starts_at, lesson.ends_at)} <span className="text-muted-foreground">· {lesson.instructor.name} · {lesson.vehicle.name}</span></span>
+            {lesson.can_move && selected !== lesson.id && <Button variant="ghost" disabled={accept.isPending || editing}
+              onClick={() => { accept.reset(); setNotice(''); select(lesson.id) }}>Change time<span className="sr-only"> of {dayAndTime(lesson.starts_at)}</span></Button>}
+          </div>
+          {selected === lesson.id && <div className="py-2"><MoveLesson lessonId={lesson.id} onClose={() => select(null)}
+            onMoved={() => { select(null); setNotice('Time changed. The hold still ends at the same time.') }} /></div>}
+        </li>)}</ul>
+      </section>)}
     </div>
-  )
-
-  const { id, status, expires_at: expiresAt, lessons, still_to_schedule: remaining } = draft.data
-  const isEditing = lessons.some((lesson) => lesson.id === editing && lesson.can_move)
-  if (status === 'none' || (status === 'accepted' && !remaining && !notice)) return null
-  const canAccept = status === 'ready' && id && lessons.length > 0
-
-  return (
-    <Card asChild className="grid gap-3 p-4 sm:p-5"><section id="draft-schedule" aria-labelledby="draft-title">
-      <h2 id="draft-title" className="font-semibold">Drafted schedule</h2>
-      {notice && <p role="status">{notice}</p>}
-      {accept.isError && <ErrorMessage>{accept.error.message}</ErrorMessage>}
-      {status === 'lapsed' && <p>This draft has lapsed. Ask Office to draft your course again.</p>}
-      {status === 'ready' && expiresAt && (
-        <p>Accept before <time dateTime={expiresAt}>{expiryFormat.format(new Date(expiresAt))} IST</time>.</p>
-      )}
-      {!!remaining && <p>{remaining} {remaining === 1 ? 'lesson is' : 'lessons are'} still unscheduled.</p>}
-      {canAccept && lessons.length > 4 && (
-        <Button asChild variant="outline" className="justify-self-start">
-          <a href={`#${confirmationId}`}><ArrowDown />Go to schedule confirmation</a>
-        </Button>
-      )}
-      {lessons.map((lesson) => (
-        <div key={lesson.id} id={status === 'ready' ? `lesson-${lesson.id}` : undefined} tabIndex={-1} className="grid gap-2">
-          <LessonCard lesson={lesson} />
-          {lesson.can_move && editing === lesson.id ? (
-            <MoveLesson lessonId={lesson.id}
-              onClose={() => setEditing(null)} onMoved={async () => {
-                await refresh()
-                setEditing(null)
-                setNotice('Draft lesson changed.')
-              }} />
-          ) : lesson.can_move && (
-            <Button variant="outline" className="h-11" disabled={accept.isPending || isEditing}
-              onClick={() => { accept.reset(); setNotice(''); setEditing(lesson.id) }}>
-              Change time
-            </Button>
-          )}
-        </div>
-      ))}
-      {canAccept && (
-        <Button id={confirmationId} className="h-11 scroll-mt-(--content-scroll-offset)"
-          disabled={accept.isPending || isEditing} onClick={() => accept.mutate(id)}>
-          {accept.isPending ? 'Confirming…' : `Accept all ${lessons.length}`}
-        </Button>
-      )}
-    </section></Card>
-  )
+  }}</Loaded>
 }

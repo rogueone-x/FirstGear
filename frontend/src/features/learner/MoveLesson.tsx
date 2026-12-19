@@ -1,19 +1,19 @@
-import { Card } from '@/shared/ui/card'
 import { ErrorMessage, Loading } from '@/shared/ui/feedback'
 import { Label } from '@/shared/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { lessonOptionsSchema, optionKey, type LessonOption } from '@/features/learner/lessonOptions'
 import { lessonTime } from '@/features/learner/lessonTime'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
+import { Refusal, useChange } from '@/shared/ui/page'
 
 const BATCH = 8
 
 export function MoveLesson({ lessonId, onMoved, onClose }: {
   lessonId: string
-  onMoved: () => Promise<void>
+  onMoved: () => void
   onClose: () => void
 }) {
   const choicesId = useId()
@@ -28,11 +28,10 @@ export function MoveLesson({ lessonId, onMoved, onClose }: {
     enabled: alternatives === null,
     retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
   })
-  const move = useMutation({
-    mutationFn: (option: LessonOption) => unwrap(api.POST('/api/lessons/{lesson_id}/move', {
+  const move = useChange((option: LessonOption) => unwrap(api.POST('/api/lessons/{lesson_id}/move', {
       params,
       body: { instructor_id: option.instructor.id, vehicle_id: option.vehicle.id, starts_at: option.starts_at },
-    })),
+    })), {
     onSuccess: onMoved,
     onError(error) {
       if (error instanceof ApiError && error.code === 'SLOT_TAKEN') {
@@ -54,14 +53,14 @@ export function MoveLesson({ lessonId, onMoved, onClose }: {
   const canSubmit = current && !closed && !move.isPending && !slots.isFetching && !slots.isError
 
   return (
-    <Card asChild className="grid min-w-0 gap-3 p-4 sm:p-5"><form onSubmit={(event) => {
+    <form className="grid min-w-0 gap-3" onSubmit={(event) => {
       event.preventDefault()
       if (canSubmit) move.mutate(current)
     }}>
-      <h3 className="font-semibold">Move lesson</h3>
+      <h2>Choose a new time</h2>
       {alternatives === null && slots.isPending && <Loading>Finding free times…</Loading>}
       {slots.isError && <ErrorMessage>{slots.error.message}</ErrorMessage>}
-      {move.isError && <ErrorMessage>{move.error.message}</ErrorMessage>}
+      <Refusal error={move.error} />
       {slots.isError && !closed && (
         <Button type="button" variant="outline" className="h-11" onClick={() => void slots.refetch()}>Try again</Button>
       )}
@@ -90,7 +89,7 @@ export function MoveLesson({ lessonId, onMoved, onClose }: {
             {alternatives === null && options.length > 1 && (
               <Button type="button" variant="outline" className="h-11" aria-expanded={showOthers}
                 aria-controls={choicesId} onClick={() => setShowOthers(!showOthers)}>
-                {showOthers ? 'Hide other free times' : 'See other free times'}
+                {showOthers ? 'Hide other times' : 'Other times'}
               </Button>
             )}
             {showOthers && limit < options.length && (
@@ -99,7 +98,7 @@ export function MoveLesson({ lessonId, onMoved, onClose }: {
               </Button>
             )}
             <Button type="submit" className="h-11" disabled={!canSubmit}>
-              {move.isPending ? 'Moving…' : 'Confirm move'}
+              {move.isPending ? 'Moving…' : 'Move lesson'}
             </Button>
           </>
         )
@@ -107,6 +106,6 @@ export function MoveLesson({ lessonId, onMoved, onClose }: {
       <Button type="button" variant="outline" className="h-11" disabled={move.isPending} onClick={onClose}>
         Keep current lesson
       </Button>
-    </form></Card>
+    </form>
   )
 }

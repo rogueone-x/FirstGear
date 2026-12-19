@@ -4,8 +4,7 @@ import type { components } from '@/shared/api/schema'
 
 export type Bill = components['schemas']['Bill']
 export const billKey = (id: string | undefined) => ['learner-bill', id] as const
-const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-export const money = (paise: number) => currency.format(paise / 100)
+export { money } from '@/shared/format'
 
 export function useBill(id: string | undefined) {
   return useQuery({

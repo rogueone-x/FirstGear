@@ -1,126 +1,108 @@
-import { Card } from '@/shared/ui/card'
-import { ErrorMessage, Loading } from '@/shared/ui/feedback'
-import { Label } from '@/shared/ui/label'
-import { NativeSelect } from '@/shared/ui/native-select'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useState } from 'react'
+import { oneOf, UnsavedChanges, useQueryState } from '@/app/navigation'
+import { balanceText } from '@/features/TestState'
+import { useBill, type Bill } from '@/features/learner/bill'
 import { BillCard } from '@/features/learner/BillCard'
-import { billKey, type Bill, useBill } from '@/features/learner/bill'
-import { plainDate } from '@/features/learner/licenceDates'
-import { api, unwrap } from '@/shared/api/client'
+import { LearnerRecord } from '@/features/office/Learner'
+import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
+import { dateText, money, paise } from '@/shared/format'
 import { Button } from '@/shared/ui/button'
+import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { Choices, Loaded, Notice, Outcome, Refusal, useChange } from '@/shared/ui/page'
 
-type Payment = components['schemas']['PaymentInput']
-type Charge = components['schemas']['ChargeInput']
-type Entry = { payment: Payment } | { charge: Charge }
+const methods = { cash: 'Cash', card: 'Card', upi: 'UPI' }
+const fees = { government_fee: 'Government fee', licence_service: 'Licence service' }
+const MOST = 2_147_483_647
 
-function AmountEntry({ kind, save, busy }: { kind: 'payment' | 'charge'; save: (entry: Entry) => void; busy: boolean }) {
-  const id = useId()
-  const [error, setError] = useState('')
-  function submit(event: FormEvent<HTMLFormElement>) {
+type Entry = { kind: 'payment' | 'charge'; amount: number; type: string; description: string }
+const empty = { amount: '', type: '', description: '' }
+type Draft = typeof empty
+
+/** A payment or a charge, which is read back with its learner and amount before it is saved. */
+function Entry({ kind, name, values, change, save, busy, error }: {
+  kind: Entry['kind']
+  name: string
+  values: Draft
+  change: (values: Draft) => void
+  save: (entry: Entry) => void
+  busy: boolean
+  error: Error | null
+}) {
+  const [checking, setChecking] = useState<Entry | null>(null)
+  const [wrong, setWrong] = useState(false)
+  const types = kind === 'payment' ? methods : fees
+  const set = (name: keyof Draft) => (event: { target: { value: string } }) => { setWrong(false); change({ ...values, [name]: event.target.value }) }
+  if (checking) return <Notice aria-label="Check before saving">
+    <p><b>{kind === 'payment' ? `${money(checking.amount)} received from ${name} by ${methods[checking.type as keyof typeof methods]}?`
+      : `Charge ${name} ${money(checking.amount)}?`}</b>{kind === 'charge' && ` ${fees[checking.type as keyof typeof fees]}: ${checking.description}`}</p>
+    <Refusal error={error} />
+    {error instanceof ApiError && error.status === 0 && <p>It may have been saved. Check the statement below before trying again.</p>}
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={busy} onClick={() => save(checking)}>{busy ? 'Saving…' : kind === 'payment' ? 'Save payment' : 'Save charge'}</Button>
+      <Button variant="outline" disabled={busy} onClick={() => setChecking(null)}>Change</Button>
+    </div>
+  </Notice>
+  return <form className="grid max-w-2xl items-start gap-3 sm:grid-cols-2" onSubmit={(event) => {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const raw = String(data.get('amount') ?? '').trim()
-    const [whole, decimals = ''] = raw.split('.')
-    const amount_paise = Number(whole) * 100 + Number(decimals.padEnd(2, '0'))
-    if (!/^\d+(\.\d{1,2})?$/.test(raw) || amount_paise < 1 || amount_paise > 2_147_483_647) {
-      setError('Enter a positive amount in rupees with up to two decimal places.')
-      return
-    }
-    setError('')
-    if (kind === 'payment') {
-      const method = data.get('method')
-      if (method === 'cash' || method === 'card' || method === 'upi') save({ payment: { amount_paise, method } })
-    } else {
-      const fee = data.get('kind')
-      if (fee === 'government_fee' || fee === 'licence_service') {
-        save({ charge: { amount_paise, kind: fee, description: String(data.get('description') ?? '') } })
-      }
-    }
-  }
-
-  return (
-    <Card asChild className="grid gap-3 min-w-0 p-4 sm:p-5"><form onSubmit={submit}>
-      <fieldset disabled={busy} className="grid gap-2">
-        <legend className="mb-2 font-semibold">{kind === 'payment' ? 'Record payment' : 'Add a charge'}</legend>
-        {kind === 'payment' ? (
-          <div className="grid gap-1">
-            <Label htmlFor={`${id}-method`}>Payment method</Label>
-            <NativeSelect id={`${id}-method`} name="method">
-              <option value="cash">Cash</option><option value="card">Card</option><option value="upi">UPI</option>
-            </NativeSelect>
-          </div>
-        ) : (
-          <>
-            <div className="grid gap-1">
-              <Label htmlFor={`${id}-kind`}>Charge type</Label>
-              <NativeSelect id={`${id}-kind`} name="kind">
-                <option value="government_fee">Government fee</option><option value="licence_service">Licence service</option>
-              </NativeSelect>
-            </div>
-            <Label className="grid gap-1">Description<Input name="description" required maxLength={120} className="h-11" /></Label>
-          </>
-        )}
-        <Label className="grid gap-1" htmlFor={id}>Amount (₹)</Label>
-        <Input id={id} name="amount" inputMode="decimal" required className="h-11" />
-        {error && <ErrorMessage>{error}</ErrorMessage>}
-        <Button type="submit" className="h-11">{kind === 'payment' ? 'Save payment' : 'Save charge'}</Button>
-      </fieldset>
-    </form></Card>
-  )
+    const amount = paise(values.amount)
+    if (!amount || amount > MOST) return setWrong(true)
+    setChecking({ kind, amount, type: values.type, description: values.description })
+  }}>
+    <Field label={kind === 'payment' ? 'Paid by' : 'Type of charge'}>{(control) => <NativeSelect {...control} required value={values.type} onChange={set('type')}>
+      <option value="" disabled>Choose</option>{Object.entries(types).map(([key, text]) => <option key={key} value={key}>{text}</option>)}</NativeSelect>}</Field>
+    <Field label="Amount (₹)" error={wrong && 'Enter an amount in rupees, with up to two decimal places.'}>{(control) => <Input {...control} inputMode="decimal" autoComplete="off" required value={values.amount} onChange={set('amount')} />}</Field>
+    {kind === 'charge' && <Field label="Description" help="Shown on the learner’s bill." className="sm:col-span-2">{(control) => <Input {...control} required maxLength={120} value={values.description} onChange={set('description')} />}</Field>}
+    <Button type="submit" className="justify-self-start sm:col-span-2">{kind === 'payment' ? 'Check payment' : 'Check charge'}</Button>
+  </form>
 }
 
-export function LearnerBill() {
-  const { learnerId } = useParams()
-  const bill = useBill(learnerId)
-  const client = useQueryClient()
-  const params = { path: { learner_id: learnerId ?? '' } }
-  const [entryCount, setEntryCount] = useState(0)
-  const record = useMutation({
-    mutationFn: (entry: Entry): Promise<Bill> => 'payment' in entry
-      ? unwrap(api.POST('/api/learners/{learner_id}/payments', { params, body: entry.payment }))
-      : unwrap(api.POST('/api/learners/{learner_id}/charges', { params, body: entry.charge })),
-    onSuccess(updated) {
-      client.setQueryData(billKey(learnerId), updated)
-      void client.invalidateQueries({ queryKey: ['attention'] })
-      setEntryCount((value) => value + 1)
+type Task = 'payment' | 'charge' | 'remind'
+
+function Account({ id, name }: { id: string; name: string }) {
+  const bill = useBill(id)
+  const [params, update] = useQueryState()
+  const [saved, setSaved] = useState('')
+  const [round, setRound] = useState(0)
+  const [drafts, setDrafts] = useState({ payment: empty, charge: empty })
+  const path = { learner_id: id }
+  const record = useChange(({ kind, amount, type, description }: Entry): Promise<Bill> => kind === 'payment'
+    ? unwrap(api.POST('/api/learners/{learner_id}/payments', { params: { path }, body: { amount_paise: amount, method: type as components['schemas']['PaymentInput']['method'] } }))
+    : unwrap(api.POST('/api/learners/{learner_id}/charges', { params: { path }, body: { amount_paise: amount, kind: type as components['schemas']['ChargeInput']['kind'], description } })), {
+    onSuccess(_, { kind, amount }) {
+      setRound((current) => current + 1)
+      setSaved(`${money(amount)} ${kind === 'payment' ? 'payment' : 'charge'} saved for ${name}`)
+      // Only the form that was saved. What is typed in the other one stays.
+      setDrafts((current) => ({ ...current, [kind]: empty }))
     },
   })
-  const remind = useMutation({
-    mutationFn: () => unwrap(api.POST('/api/learners/{learner_id}/payment-reminder', { params })),
-  })
-
-  return (
-    <div className="mx-auto grid max-w-3xl gap-4 print:max-w-none">
-      <Link className="justify-self-start py-2 text-primary underline print:hidden" to={`/office/learners/${learnerId}`}>Back to learner</Link>
-      <h1 className="text-2xl font-semibold print:hidden">Bill and payments</h1>
-      {bill.isPending && <Loading>Loading bill…</Loading>}
-      {bill.isError && <ErrorMessage>{bill.error.message}</ErrorMessage>}
-      {bill.data && <>
-        <BillCard bill={bill.data} />
-        <div className="grid gap-3 print:hidden">
-          {bill.data.reminder_due_on && (
-            <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
-              <h2 className="font-semibold">Payment reminder</h2>
-              <p>Driving test on {plainDate(bill.data.reminder_due_on)}.</p>
-              <Button type="button" className="h-11 justify-self-start" disabled={remind.isPending} onClick={() => remind.mutate()}>
-                {remind.isPending ? 'Sending…' : 'Email payment reminder'}
-              </Button>
-              {remind.isSuccess && <p role="status">Payment reminder sent.</p>}
-              {remind.isError && <ErrorMessage>{remind.error.message}</ErrorMessage>}
-            </section></Card>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <AmountEntry key={`payment-${entryCount}`} kind="payment" save={record.mutate} busy={record.isPending} />
-            <AmountEntry key={`charge-${entryCount}`} kind="charge" save={record.mutate} busy={record.isPending} />
-          </div>
-          {record.isError && <ErrorMessage>{record.error.message}</ErrorMessage>}
-          {record.isSuccess && <p role="status">{record.variables && 'payment' in record.variables ? 'Payment saved.' : 'Charge saved.'}</p>}
+  const remind = useChange(() => unwrap(api.POST('/api/learners/{learner_id}/payment-reminder', { params: { path } })), { onSuccess: () => setSaved('Payment reminder sent') })
+  const typed = Object.values(drafts).some((draft) => Object.values(draft).some(Boolean))
+  return <>
+    <UnsavedChanges keptHere when={typed && !record.isPending} />
+    <Loaded query={bill} what="the bill">{(data) => {
+      const due = data.reminder_due_on
+      const task = oneOf<Task>(params.get('task'), ['payment', 'charge', 'remind'], 'payment')
+      return <>
+        <div className="grid gap-4 print:hidden">
+          <p className="text-[1.0625rem] font-semibold tabular-nums">{balanceText(data).replace(' · pay at Office', '')}</p>
+          {saved && <Outcome key={round} title={saved}><p>Now: {balanceText(data).replace(' · pay at Office', '')}.</p></Outcome>}
+          <Choices label="Task" value={task} onChange={(value) => { setSaved(''); record.reset(); remind.reset(); update({ task: value }) }}
+            options={[['payment', 'Record payment'], ['charge', 'Add charge'], ...(due || task === 'remind' ? [['remind', 'Payment reminder'] as const] : [])]} />
+          {task === 'remind' ? due
+            ? <div className="grid justify-items-start gap-2"><p>Email {name} a reminder that <b>{money(data.balance_paise)}</b> is due by the driving test on <b>{dateText(due)}</b>?</p>
+              <Refusal error={remind.error} />{remind.isError && <p>The reminder wasn’t sent. Call {name} instead, or try again.</p>}
+              <Button disabled={remind.isPending || remind.isSuccess} onClick={() => remind.mutate()}>{remind.isPending ? 'Sending…' : 'Send payment reminder'}</Button></div>
+            : <p>No reminder is needed. {data.balance_paise > 0 ? 'There is no driving test to pay by.' : 'Nothing is owed.'}</p>
+            : <Entry key={`${task}-${round}`} kind={task} name={name} values={drafts[task]} change={(values) => { setSaved(''); record.reset(); setDrafts({ ...drafts, [task]: values }) }}
+              save={record.mutate} busy={record.isPending} error={record.error} />}
         </div>
-      </>}
-    </div>
-  )
+        <BillCard bill={data} />
+      </>
+    }}</Loaded>
+  </>
 }
+
+export const LearnerBill = () => <LearnerRecord part="Bill">{({ id, name }) => <Account key={id} id={id} name={name} />}</LearnerRecord>

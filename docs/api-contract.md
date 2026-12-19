@@ -260,8 +260,11 @@ POST /lessons/812/complete
 | `POST /instructors/{id}/leave` | O | Records leave, and builds a plan if it affects today's lessons |
 | `PUT /instructors/{id}/leave/{leave_id}` | O | Corrects leave, and updates its plan |
 | `GET /recovery-plans/{id}` | O | |
-| `PUT /recovery-plans/{id}/items/{item}` | O | Choose another option: `{ "chosen": 1 }` |
-| `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice (ticket 11 then tells learners) |
+| `PUT /recovery-plans/{id}/items/{item}` | O | Choose another option: `{ "chosen": 1, "expected_review_revision": "…" }` |
+| `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice, then tell its learner: `{ "expected_review_revision": "…" }` |
+| `POST /recovery-plans/{id}/contact-outcomes` | O | Record what came of a call, also once the plan is closed |
+| `POST /instructors/{id}/leave/{leave_id}/prepare-today` | O | Plan today's lessons for leave already recorded |
+| `GET /instructors/me/incidents`, `GET /instructors/me/incidents/{plan id}` | I | The breakdowns they reported |
 
 ```json
 GET /recovery-plans/9
@@ -269,6 +272,7 @@ GET /recovery-plans/9
   "id": "9",
   "cause": { "kind": "breakdown", "title": "Car 7 won't start", "vehicle": { "id": "7", "name": "Car 7" }, "instructor": null },
   "closed_at": null,
+  "review_revision": "5d41402abc4b2a76b9719d911017c592",
   "waiting": { "learner": { "id": "31", "name": "Rohan" }, "phone": "+919800000031" },
   "items": [
     { "id": "1", "lesson": {}, "options": [], "chosen": 0, "decision_reason": null, "told": false, "is_open": true },
@@ -278,6 +282,12 @@ GET /recovery-plans/9
 }
 ```
 
+- Each plan has a `review_revision`, which names the lessons still to fix and what is proposed for them. Send back the one that Office reviewed as `expected_review_revision`. If it no longer matches, choosing and approving return `409 REVIEW_CHANGED` with the current plan as the only entry in `options`, and nothing is applied. Reading a plan or recording a call doesn't change the revision.
+- `waiting` also has the `item_id`, `starts_at` and latest `call`. `contacts` lists the latest message to each learner with its `email_status`, latest `call` and `needs_call`. `call` is `{ outcome, at, by }` or null.
+- `contact-outcomes` takes `{ "outcome": "reached" | "no_answer" }` with either `message_id` or `waiting_item_id`, and returns the plan with 201. `409 CONTACT_CHANGED` means there is a newer message, or the learner is no longer waiting. It stores no call notes. A learner whose email failed needs a call until one is `reached`.
+- Calls still owed on a plan that is no longer listed raise the Attention Item `plan-contact:{plan id}`.
+- `prepare-today` takes no body and returns `{ "recovery_plan_id": "9" }`, or null if no lesson is affected today. It changes neither the leave nor any lesson, and repeating it gives the same plan.
+- An instructor's incident is `{ id, vehicle, reported_at, state, affected, remaining, returned_at }`. `state` is `no_lessons`, `awaiting_office`, `partly_decided` or `decided`. The list holds open reports and today's. Someone else's report is 404, and `reported_by_you` in the breakdown response says whether there is one to open.
 - `breakdown` takes no body and returns `{ "vehicle": Ref, "recovery_plan_id": "9", "affected_lessons": 5 }`, with 201. Reporting the same breakdown again gives the same plan, with 200. A vehicle already out of service without a plan gets one.
 - The plan covers that vehicle's drafted and confirmed lessons that haven't ended, for that day only. Items are in time order. Each `lesson` has the same shape as in `GET /day`.
 - `options` holds the fix and up to 3 alternatives, best first. `chosen` is an index into it, or null with a `decision_reason`.
@@ -325,6 +335,15 @@ licence issued by today or a passed driving test resolves both rules. A pending 
 remain visible until resolved. Both items are due at the end of the licence expiry
 date in Asia/Kolkata, are `now` on or after that date and `soon` before it, and are
 sorted by urgency, deadline and stable key. Actions link to the Office learner list.
+
+Each item also has a `context`, so a screen can open the task that resolves it without
+reading the title: `{ subject, subject_id, task, date, leave_id, paper, learner_id,
+test_id, waiting, contacts_needed }`. `subject` is `recovery_plan`, `unplaced_lesson`,
+`learner`, `enquiry`, `instructor` or `vehicle`. `waiting` means a learner is waiting
+right now; those items come first, then open Recovery Plans, then the rest.
+
+| Method and path | Who | Does |
+|---|---|---|
 | `GET /day?date=` | O | Everything on the day board: vehicles, instructors and lessons |
 | `GET /search?q=` | O | By name or phone |
 | `GET /learners` | O | Enquiries and learners, with all three tracks |
@@ -338,6 +357,7 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
 | `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
 | `POST /tests/{id}/result` | O | Passed or failed |
+| `POST /tests/{id}/reserve-car` | O | Reserve a car again after the reservation was cancelled |
 | `POST /learners/{id}/payments` | O | |
 | `POST /learners/{id}/charges` | O | Government fees and licence services |
 | `POST /learners/{id}/payment-reminder` | O | Email a balance reminder for a pending driving test within seven days |
@@ -375,11 +395,19 @@ that's already taken place. It does not reserve an instructor or vehicle.
 appointment has started (or on/after `test_on` for a date-only record).
 
 The two write endpoints return an RTO test, also listed in `tests` on
-`GET /learners/{id}/licence`: `{ id, kind, test_on, attempt, result, lesson }`.
+`GET /learners/{id}/licence`: `{ id, kind, test_on, attempt, result, lesson, reservation }`.
 Attempts are numbered separately for each kind. `lesson` is
 `{ id, starts_at, ends_at, instructor: Ref, vehicle: Ref, status }` or `null` for an
 online test or an older date-only record. A date-only pending driving test can
 have a reservation added for that date without creating another attempt.
+
+`reservation` is null except for a pending driving test. There it is `none`,
+`reserved`, `replacement_pending` (the car or instructor is out, or an open Recovery
+Plan covers it) or `cancelled`. `POST /tests/{id}/reserve-car` takes no body, works
+only when it is `cancelled`, and reserves the same time again for the same attempt.
+If the car or instructor can't make it, `SLOT_TAKEN` leaves everything as it was.
+The licence response also has `now` and `theory_ready`, which counts practice tests
+and says nothing about the official online test.
 
 A failed driving attempt routes Home to `/learner/lessons#book` and the
 `driving-test-open` action to `/office/learners/{id}#book-test` while the
@@ -739,6 +767,13 @@ or method: 422 INVALID on the relevant field.
 Public `POST /set-password` accepts `{token,password}` from the emailed
 `/set-password#token` page. Single use, expires after 24 school-clock hours.
 Returns 204 or 422 INVALID on `token` or `password`.
+
+`GET /learners/{id}/invitation` (Office) returns `{ email, activated, email_status,
+issued_at, expires_at, expired, can_reissue }`, or 404 if the person has no login. It
+never returns the link. `POST /learners/{id}/invitation/reissue` emails a new link,
+ends every earlier one and returns the same shape; check `email_status` afterwards.
+It returns `409 ALREADY_ACTIVE` once a password is set, and
+`429 TOO_MANY_INVITATIONS` after five in a day.
 
 ## Practice tests, readiness and sharing
 

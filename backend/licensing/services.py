@@ -83,7 +83,11 @@ def licence_summary(person):
 
 
 def licence_detail(person):
+    from learning.practice import theory_ready
+
     return {
+        "now": clock.now(),
+        "theory_ready": theory_ready(person.pk),
         **licence_summary(person),
         "tests": person.rto_tests.select_related("lesson__instructor", "lesson__vehicle").order_by(
             "-test_on", "-pk"

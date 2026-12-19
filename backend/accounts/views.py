@@ -6,10 +6,10 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken
 
 from accounts import invitations
-from accounts.models import Role
+from accounts.models import Invitation, Role
 from accounts.permissions import only
 from accounts.serializers import LoggedInSerializer, LoginSerializer, MeSerializer
-from common.errors import not_logged_in
+from common.errors import ErrorSerializer, not_logged_in
 
 
 class LoginView(APIView):
@@ -33,6 +33,41 @@ class MeView(APIView):
     @extend_schema(responses=MeSerializer)
     def get(self, request):
         return Response(MeSerializer(request.user).data)
+
+
+class InvitationSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    activated = serializers.BooleanField(help_text="They have set a password.")
+    email_status = serializers.ChoiceField(
+        choices=Invitation.EmailStatus.choices, allow_null=True, help_text="Null if not recorded."
+    )
+    issued_at = serializers.DateTimeField()
+    expires_at = serializers.DateTimeField()
+    expired = serializers.BooleanField()
+    can_reissue = serializers.BooleanField()
+
+
+class InvitationView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        responses={200: InvitationSerializer, 404: ErrorSerializer},
+        description="404 if this person has no login yet.",
+    )
+    def get(self, request, learner_id):
+        return Response(InvitationSerializer(invitations.state(learner_id)).data)
+
+
+class ReissueInvitationView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        request=None,
+        responses={200: InvitationSerializer, 409: ErrorSerializer, 429: ErrorSerializer},
+        description="Emails a new link and ends the earlier ones. Check `email_status` afterwards.",
+    )
+    def post(self, request, learner_id):
+        return Response(InvitationSerializer(invitations.reissue(learner_id)).data)
 
 
 class SetPasswordSerializer(serializers.Serializer):

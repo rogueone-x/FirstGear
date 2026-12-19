@@ -325,6 +325,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instructors/{id}/leave/{leave_id}/prepare-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Plans today's lessons for leave already recorded. Approves nothing. */
+        post: operations["instructors_leave_prepare_today_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instructors/hours": {
         parameters: {
             query?: never;
@@ -349,6 +366,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["instructors_me_hours_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instructors/me/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instructors_me_incidents_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instructors/me/incidents/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instructors_me_incidents_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -495,6 +544,40 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["learners_enrol_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 404 if this person has no login yet. */
+        get: operations["learners_invitation_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/invitation/reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Emails a new link and ends the earlier ones. Check `email_status` afterwards. */
+        post: operations["learners_invitation_reissue_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -846,8 +929,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Applies every fix that still holds. Approving again is harmless. */
+        /** @description Applies every reviewed fix that still holds. 409 REVIEW_CHANGED, with the current plan in `options` and nothing applied, if the plan changed since it was read. */
         post: operations["recovery_plans_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recovery-plans/{plan_id}/contact-outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Records what came of a call, also once the plan is closed. Returns the plan. */
+        post: operations["recovery_plans_contact_outcomes_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -862,7 +962,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Choose another option. Returns the whole plan, as other fixes may change too. */
+        /** @description Choose another option. Returns the whole plan, as other fixes may change too. 409 REVIEW_CHANGED, with the current plan in `options`, if it changed since it was read. */
         put: operations["recovery_plans_items_update"];
         post?: never;
         delete?: never;
@@ -929,6 +1029,23 @@ export interface paths {
         get: operations["slots_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tests/{test_id}/reserve-car": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reserves a car again, at the same time, for a test whose reservation was cancelled. */
+        post: operations["tests_reserve_car_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1083,12 +1200,53 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
         };
+        AffectedVehicleLesson: {
+            id: string;
+            learner: components["schemas"]["Ref"];
+            instructor: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @description Why the vehicle can't take it: it is out, or that paper has run out by then. */
+            reasons: components["schemas"]["AffectedVehicleLessonReasonsEnum"][];
+        };
+        /**
+         * @description * `out_of_service` - out_of_service
+         *     * `insurance` - insurance
+         *     * `rc` - rc
+         *     * `puc` - puc
+         *     * `permit` - permit
+         * @enum {string}
+         */
+        AffectedVehicleLessonReasonsEnum: "out_of_service" | "insurance" | "rc" | "puc" | "permit";
         /** @description The ids of the plan's items, by what became of them. */
         Approval: {
             applied: string[];
             /** @description No longer possible, so not applied. They have new options to choose from. */
             stale: string[];
             undecided: string[];
+        };
+        /** @description What the item is about, so that a screen can open on it without reading any text. */
+        AttentionContext: {
+            subject: components["schemas"]["SubjectEnum"];
+            subject_id: string;
+            /** @description The task that resolves it, such as `renewal`. */
+            task: string;
+            /**
+             * Format: date
+             * @description The first date it affects.
+             */
+            date: string | null;
+            leave_id: string | null;
+            /** @description For a vehicle: which paper or service. */
+            paper: string | null;
+            learner_id: string | null;
+            test_id: string | null;
+            /** @description A learner is waiting for a lesson right now. */
+            waiting: boolean;
+            /** @description Learners that Office still has to call. */
+            contacts_needed: number;
         };
         AttentionItem: {
             key: string;
@@ -1099,10 +1257,14 @@ export interface components {
             /** Format: date-time */
             due_at: string | null;
             action: components["schemas"]["Action"];
+            context: components["schemas"]["AttentionContext"] | null;
         };
         Banner: {
             id: string;
             text: string;
+            kind: string;
+            /** Format: date-time */
+            created_at: string;
             lesson_id: string | null;
         };
         Bill: {
@@ -1155,6 +1317,8 @@ export interface components {
             vehicle: components["schemas"]["Ref"];
             recovery_plan_id: string;
             affected_lessons: number;
+            /** @description False if someone else had reported it already. */
+            reported_by_you: boolean;
         };
         BrokenNeed: {
             need: components["schemas"]["NeedEnum"];
@@ -1196,6 +1360,12 @@ export interface components {
             learner: string;
             balance_paise: number;
         };
+        Call: {
+            outcome: components["schemas"]["OutcomeEnum"];
+            /** Format: date-time */
+            at: string;
+            by: string;
+        };
         CancelLesson: {
             /** @description Why the school is changing the lesson. Required from Office. */
             reason?: string;
@@ -1232,6 +1402,8 @@ export interface components {
             total: number;
         };
         ChooseFix: {
+            /** @description The plan's `review_revision` when Office reviewed it. */
+            expected_review_revision: string;
             /** @description Index into the item's options. */
             chosen: number;
         };
@@ -1245,6 +1417,11 @@ export interface components {
         };
         ConfirmDriving: {
             confirmed: boolean;
+        };
+        ContactOutcome: {
+            message_id?: number;
+            waiting_item_id?: number;
+            outcome: components["schemas"]["OutcomeEnum"];
         };
         Course: {
             code: string;
@@ -1330,6 +1507,12 @@ export interface components {
         DraftBatch: {
             learner_ids: string[];
         };
+        /**
+         * @description * `held` - held
+         *     * `accepted` - accepted
+         * @enum {string}
+         */
+        DraftStateEnum: "held" | "accepted";
         /**
          * @description * `none` - none
          *     * `ready` - ready
@@ -1487,6 +1670,18 @@ export interface components {
             ends_at: string;
             minutes: number;
         };
+        Incident: {
+            id: string;
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            reported_at: string;
+            state: components["schemas"]["StateEnum"];
+            affected: number;
+            /** @description Lessons that Office has still to decide. */
+            remaining: number;
+            /** Format: date-time */
+            returned_at: string | null;
+        };
         Instructor: {
             id: string;
             name: string;
@@ -1548,6 +1743,33 @@ export interface components {
             next_working_day: string | null;
             lessons: components["schemas"]["InstructorLesson"][];
         };
+        Invitation: {
+            /** Format: email */
+            email: string;
+            /** @description They have set a password. */
+            activated: boolean;
+            /**
+             * @description Null if not recorded.
+             *
+             *     * `pending` - Pending
+             *     * `sent` - Sent
+             *     * `failed` - Failed
+             */
+            email_status: (components["schemas"]["InvitationEmailStatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            expired: boolean;
+            can_reissue: boolean;
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `sent` - Sent
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        InvitationEmailStatusEnum: "pending" | "sent" | "failed";
         Joining: {
             course: string | null;
             /** Format: date-time */
@@ -1572,6 +1794,8 @@ export interface components {
             next_step: components["schemas"]["NextStep"];
             tracks: components["schemas"]["Tracks"];
             next_lesson: components["schemas"]["LearnerLesson"] | null;
+            /** @description The latest attempt. */
+            driving_test: components["schemas"]["RTOTest"] | null;
             lessons_left: number;
             drafted_lessons: number;
             road_lesson_notice: string | null;
@@ -1604,6 +1828,8 @@ export interface components {
             phone: string;
             next_step: components["schemas"]["NextStep"] | null;
             course: string | null;
+            /** @description The kind of vehicle they asked about. */
+            wants: string;
             tracks: components["schemas"]["Tracks"];
             theory_ready: boolean;
             licence_dates: components["schemas"]["LicenceSummary"];
@@ -1677,8 +1903,15 @@ export interface components {
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
-            reasons: components["schemas"]["ReasonsEnum"][];
+            reasons: components["schemas"]["LessonNeedWarningReasonsEnum"][];
         };
+        /**
+         * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
+         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
+         *     * `PICKUP_CHANGED` - PICKUP_CHANGED
+         * @enum {string}
+         */
+        LessonNeedWarningReasonsEnum: "LEARNER_AVAILABLE" | "WOMAN_INSTRUCTOR" | "PICKUP_CHANGED";
         LessonNote: {
             instructor: string;
             /** Format: date-time */
@@ -1704,6 +1937,10 @@ export interface components {
             days_until_expiry: number | null;
             expiry_warning: (components["schemas"]["ExpiryWarningEnum"] | components["schemas"]["NullEnum"]) | null;
             reminders: components["schemas"]["LicenceReminder"][];
+            /** Format: date-time */
+            now: string;
+            /** @description Has passed enough practice tests. It says nothing about the official online test. */
+            theory_ready: boolean;
             tests: components["schemas"]["RTOTest"][];
         };
         LicenceInput: {
@@ -1870,6 +2107,12 @@ export interface components {
             reason: string;
         };
         /**
+         * @description * `reached` - Reached
+         *     * `no_answer` - No Answer
+         * @enum {string}
+         */
+        OutcomeEnum: "reached" | "no_answer";
+        /**
          * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
          *     * `ONE_A_DAY` - ONE_A_DAY
          *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
@@ -1915,6 +2158,26 @@ export interface components {
             /** @description False if it breaks a Need that Office may not override. It is shown, not offered. */
             can_choose: boolean;
         };
+        /** @description The latest message to one learner. `sent` doesn't mean that they have read it. */
+        PlanContact: {
+            learner: components["schemas"]["Ref"];
+            phone: string;
+            message_id: string;
+            email_status: components["schemas"]["PlanContactEmailStatusEnum"];
+            /** Format: date-time */
+            posted_at: string;
+            /** @description The latest call that Office recorded. */
+            call: components["schemas"]["Call"] | null;
+            needs_call: boolean;
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `sent` - Sent
+         *     * `failed` - Failed
+         *     * `skipped` - Skipped
+         * @enum {string}
+         */
+        PlanContactEmailStatusEnum: "pending" | "sent" | "failed" | "skipped";
         PracticeResult: {
             score: number;
             passed: boolean;
@@ -1962,6 +2225,8 @@ export interface components {
             attempt: number;
             result: components["schemas"]["RTOTestResultEnum"];
             lesson: components["schemas"]["TestReservation"] | null;
+            /** @description For a pending driving test: whether its car and instructor are still reserved. */
+            readonly reservation: (components["schemas"]["ReservationEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         /**
          * @description * `pending` - pending
@@ -1983,13 +2248,6 @@ export interface components {
             /** Format: double */
             percent: number | null;
         };
-        /**
-         * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
-         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
-         *     * `PICKUP_CHANGED` - PICKUP_CHANGED
-         * @enum {string}
-         */
-        ReasonsEnum: "LEARNER_AVAILABLE" | "WOMAN_INSTRUCTOR" | "PICKUP_CHANGED";
         RecoveryCause: {
             kind: components["schemas"]["RecoveryCauseKindEnum"];
             title: string;
@@ -1997,6 +2255,17 @@ export interface components {
             vehicle: components["schemas"]["Ref"] | null;
             /** @description Null for a breakdown. */
             instructor: components["schemas"]["Ref"] | null;
+            leave_id: string | null;
+            /**
+             * Format: date-time
+             * @description When it was reported, or the leave starts.
+             */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description When the vehicle returned to service, or the leave ends.
+             */
+            ends_at: string | null;
         };
         /**
          * @description * `breakdown` - Breakdown
@@ -2020,9 +2289,14 @@ export interface components {
             id: string;
             cause: components["schemas"]["RecoveryCause"];
             /** Format: date-time */
+            now: string;
+            /** @description Send it back when choosing or approving, so that only what was reviewed applies. */
+            review_revision: string;
+            /** Format: date-time */
             closed_at: string | null;
             waiting: components["schemas"]["WaitingLearner"] | null;
-            unreached: components["schemas"]["WaitingLearner"][];
+            unreached: components["schemas"]["UnreachedLearner"][];
+            contacts: components["schemas"]["PlanContact"][];
             items: components["schemas"]["RecoveryItem"][];
         };
         /** @description A person, instructor or vehicle, as other records refer to it. */
@@ -2030,12 +2304,18 @@ export interface components {
             id: string;
             name: string;
         };
+        /** @enum {string} */
+        ReservationEnum: "none" | "reserved" | "replacement_pending" | "cancelled";
         /**
          * @description * `passed` - passed
          *     * `failed` - failed
          * @enum {string}
          */
         Result894Enum: "passed" | "failed";
+        Reviewed: {
+            /** @description The plan's `review_revision` when Office reviewed it. */
+            expected_review_revision: string;
+        };
         /**
          * @description * `learner` - Learner
          *     * `instructor` - Instructor
@@ -2133,6 +2413,14 @@ export interface components {
          */
         SourceEnum: "call" | "walk_in" | "whatsapp";
         /**
+         * @description * `no_lessons` - no_lessons
+         *     * `awaiting_office` - awaiting_office
+         *     * `partly_decided` - partly_decided
+         *     * `decided` - decided
+         * @enum {string}
+         */
+        StateEnum: "no_lessons" | "awaiting_office" | "partly_decided" | "decided";
+        /**
          * @description * `drafted` - Drafted
          *     * `confirmed` - Confirmed
          *     * `completed` - Completed
@@ -2142,6 +2430,16 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
+        /**
+         * @description * `recovery_plan` - recovery_plan
+         *     * `unplaced_lesson` - unplaced_lesson
+         *     * `learner` - learner
+         *     * `enquiry` - enquiry
+         *     * `instructor` - instructor
+         *     * `vehicle` - vehicle
+         * @enum {string}
+         */
+        SubjectEnum: "recovery_plan" | "unplaced_lesson" | "learner" | "enquiry" | "instructor" | "vehicle";
         Submission: {
             token: string;
             answers: number[];
@@ -2159,6 +2457,10 @@ export interface components {
         TestResult: {
             result: components["schemas"]["Result894Enum"];
         };
+        TodayPrepared: {
+            /** @description Null if no lessons are affected today. */
+            recovery_plan_id: string | null;
+        };
         Tracks: {
             training: string;
             licence: string;
@@ -2174,8 +2476,24 @@ export interface components {
              * @description Where even spacing would have put the lesson.
              */
             ideal_day: string;
+            /**
+             * Format: date-time
+             * @description When Office has to place it by.
+             */
+            deadline: string;
+            /**
+             * @description Whether its learner still has the draft to accept, or the rest is confirmed.
+             *
+             *     * `held` - held
+             *     * `accepted` - accepted
+             */
+            draft_state: components["schemas"]["DraftStateEnum"];
             /** @description The closest slots, those Office may agree to first. */
             options: components["schemas"]["PlacingOption"][];
+        };
+        UnreachedLearner: {
+            learner: components["schemas"]["Ref"];
+            phone: string;
         };
         Upload: {
             kind: components["schemas"]["UploadKindEnum"];
@@ -2207,6 +2525,7 @@ export interface components {
             /** Format: date */
             next_due: string | null;
             lessons: components["schemas"]["VehicleLesson"][];
+            affected_lessons: components["schemas"]["AffectedVehicleLesson"][];
             expenses: components["schemas"]["VehicleExpense"][];
             breakdowns: components["schemas"]["VehicleBreakdown"][];
             cost_this_month_paise: number;
@@ -2220,6 +2539,7 @@ export interface components {
             note: string;
             /** Format: date-time */
             returned_at: string | null;
+            recovery_plan_id: string | null;
         };
         VehicleExpense: {
             kind: components["schemas"]["KindAbaEnum"];
@@ -2260,6 +2580,11 @@ export interface components {
         WaitingLearner: {
             learner: components["schemas"]["Ref"];
             phone: string;
+            item_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** @description The latest call that Office recorded. */
+            call: components["schemas"]["Call"] | null;
         };
         WeeklyAvailability: {
             weekday: number;
@@ -2955,6 +3280,36 @@ export interface operations {
             };
         };
     };
+    instructors_leave_prepare_today_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                leave_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayPrepared"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     instructors_hours_retrieve: {
         parameters: {
             query?: {
@@ -3001,6 +3356,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstructorHours"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    instructors_me_incidents_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    instructors_me_incidents_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
                 };
             };
             default: {
@@ -3321,6 +3732,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Enrolled"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_invitation_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_invitation_reissue_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {
@@ -4182,7 +4675,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reviewed"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -4190,6 +4687,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Approval"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recovery_plans_contact_outcomes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactOutcome"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryPlan"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {
@@ -4224,6 +4770,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecoveryPlan"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {
@@ -4365,6 +4919,51 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tests_reserve_car_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RTOTest"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

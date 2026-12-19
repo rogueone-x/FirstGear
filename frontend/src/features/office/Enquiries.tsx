@@ -1,194 +1,156 @@
-import { Card } from '@/shared/ui/card'
-import { ErrorMessage, Loading } from '@/shared/ui/feedback'
-import { Textarea } from '@/shared/ui/textarea'
-import { NativeSelect } from '@/shared/ui/native-select'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { BackLink, oneOf, UnsavedChanges, useQueryState, useTaskState } from '@/app/navigation'
 import { BookLesson } from '@/features/learner/BookLesson'
-import { LessonCard } from '@/features/learner/LessonCard'
+import { kindText, statusText } from '@/features/learner/LessonDetails'
+import { lessonTime } from '@/features/learner/lessonTime'
 import { useLicenceDates } from '@/features/learner/licenceDates'
+import { Enrol } from '@/features/office/Enrol'
+import { lessonPath } from '@/features/office/queries'
 import { RecordLicence } from '@/features/office/RecordLicence'
-import { Enrol } from './Enrol'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
-import { useToken } from '@/shared/session'
+import { count, dateText, dayAndTime, isoDay } from '@/shared/format'
 import { Button } from '@/shared/ui/button'
+import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { CallLink, Facts, Loaded, Notice, Outcome, PageHeader, Refusal, Section, useChange } from '@/shared/ui/page'
+import { Textarea } from '@/shared/ui/textarea'
 
-type LicenceStatus = components['schemas']['EnquiryInput']['self_reported_licence_status']
-const licenceLabels = {
-  none: 'No licence',
-  learners: "Learner's licence",
-  full: 'Full driving licence',
-  unknown: 'Unknown',
-}
+type Person = components['schemas']['Enquiry']
+type Intake = components['schemas']['EnquiryInput']
+const licences = { none: 'No licence', learners: 'Learner’s Licence', full: 'Full licence', unknown: 'Unknown' }
+const sources: Record<string, string> = { call: 'Call', walk_in: 'Walk-in', whatsapp: 'WhatsApp' }
+const vehicles: Record<string, string> = { car: 'Car', scooter: 'Scooter' }
+const back = <BackLink to="/office/people?view=enquiries" label="People" />
 
-export function Enquiries() {
+export function NewEnquiry() {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
-  const [source, setSource] = useState<'call' | 'walk_in' | 'whatsapp'>('call')
-  const [wants, setWants] = useState<'car' | 'scooter'>('car')
-  const [licence, setLicence] = useState<LicenceStatus | ''>('')
-  const [pickup, setPickup] = useState('')
-  const [error, setError] = useState('')
-  const create = useMutation({
-    mutationFn: (status: LicenceStatus) => unwrap(api.POST('/api/enquiries', {
-      body: { name, phone, email, source, wants, self_reported_licence_status: status, pickup_address: pickup },
-    })),
-    onSuccess: (person) => {
-      void queryClient.invalidateQueries({ queryKey: ['learners'] })
-      navigate(`/office/learners/enquiries/${person.id}`)
-    },
-    onError: (err) => {
-      if (err instanceof ApiError && err.code === 'ALREADY_EXISTS') {
-        const id = err.options[0]?.id
-        if (typeof id === 'string') {
-          navigate(`/office/learners/enquiries/${id}`)
-          return
-        }
-      }
-      setError(err.message)
+  const prefill = useTaskState()?.prefill ?? ''
+  const isPhone = /^[+\d][\d\s()-]*$/.test(prefill)
+  const [values, setValues] = useState({
+    name: isPhone ? '' : prefill, phone: isPhone ? prefill : '', email: '', source: '', wants: '', licence: '', pickup: '',
+  })
+  const [touched, setTouched] = useState(false)
+  const set = (name: keyof typeof values) => (event: { target: { value: string } }) => { setTouched(true); setValues({ ...values, [name]: event.target.value }) }
+  const open = (id: string, done: string) => void navigate(`/office/learners/enquiries/${id}`, { replace: true, state: { committed: true, done } })
+  const create = useChange(() => unwrap(api.POST('/api/enquiries', { body: {
+    name: values.name, phone: values.phone, email: values.email, pickup_address: values.pickup,
+    source: values.source as Intake['source'], wants: values.wants as Intake['wants'],
+    self_reported_licence_status: values.licence as Intake['self_reported_licence_status'],
+  } })), {
+    onSuccess: (person) => open(person.id, 'created'),
+    onError(error) {
+      const id = error instanceof ApiError && error.code === 'ALREADY_EXISTS' && error.options[0]?.id
+      if (typeof id === 'string') open(id, 'existing')
     },
   })
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    setError('')
-    if (licence) create.mutate(licence)
-  }
-  return (
-    <Card asChild className="mx-auto max-w-xl grid gap-4 p-4 sm:p-5"><section>
-      <Link className="text-primary underline" to="/office/learners">Back to Learners</Link>
-      <h1>New enquiry</h1>
-      <form onSubmit={submit} className="space-y-4">
-        <div className="space-y-1"><Label htmlFor="enquiry-name">Name</Label>
-          <Input id="enquiry-name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="space-y-1"><Label htmlFor="enquiry-phone">Phone</Label>
-          <Input id="enquiry-phone" type="tel" required maxLength={32} value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-        <div className="space-y-1"><Label htmlFor="enquiry-email">Email (optional)</Label>
-          <Input id="enquiry-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div className="space-y-1"><Label htmlFor="enquiry-source">Source</Label>
-          <NativeSelect id="enquiry-source"
-            value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
-            <option value="call">Call</option><option value="walk_in">Walk-in</option><option value="whatsapp">WhatsApp</option>
-          </NativeSelect></div>
-        <div className="space-y-1"><Label htmlFor="enquiry-wants">Vehicle wanted</Label>
-          <NativeSelect id="enquiry-wants"
-            value={wants} onChange={(e) => setWants(e.target.value as typeof wants)}>
-            <option value="car">Car</option><option value="scooter">Scooter</option>
-          </NativeSelect></div>
-        <div className="space-y-1"><Label htmlFor="enquiry-licence">Licence status (self-reported)</Label>
-          <NativeSelect id="enquiry-licence" required
-            value={licence} onChange={(e) => setLicence(e.target.value as LicenceStatus)}>
-            <option value="" disabled>Select licence status</option>
-            <option value="none">{licenceLabels.none}</option>
-            <option value="learners">{licenceLabels.learners}</option>
-            <option value="full">{licenceLabels.full}</option>
-          </NativeSelect></div>
-        <div className="space-y-1"><Label htmlFor="enquiry-pickup">Pick-up address (optional)</Label>
-          <Input id="enquiry-pickup" value={pickup} onChange={(e) => setPickup(e.target.value)} /></div>
-        {error && <ErrorMessage>{error}</ErrorMessage>}
-        <Button type="submit" className="min-h-11" disabled={create.isPending}>Record enquiry</Button>
-      </form>
-    </section></Card>
-  )
+  const field = create.error instanceof ApiError ? create.error.field : null
+  const wrong = (name: string) => field === name ? create.error?.message : undefined
+  return <div className="mx-auto grid max-w-2xl gap-4">
+    <UnsavedChanges when={touched && !create.isPending && !create.isSuccess} />
+    <PageHeader back={back} title="New enquiry" context="If the phone number is already known, we open that person instead." />
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!create.isPending) create.mutate() }}>
+      <Field label="Name" error={wrong('name')}>{(control) => <Input {...control} required maxLength={100} value={values.name} onChange={set('name')} />}</Field>
+      <Field label="Phone" error={wrong('phone')}>{(control) => <Input {...control} type="tel" required maxLength={32} value={values.phone} onChange={set('phone')} />}</Field>
+      <Field label="How they contacted us">{(control) => <NativeSelect {...control} required value={values.source} onChange={set('source')}>
+        <option value="" disabled>Choose</option>{Object.entries(sources).map(([key, text]) => <option key={key} value={key}>{text}</option>)}</NativeSelect>}</Field>
+      <Field label="Wants to learn">{(control) => <NativeSelect {...control} required value={values.wants} onChange={set('wants')}>
+        <option value="" disabled>Choose</option>{Object.entries(vehicles).map(([key, text]) => <option key={key} value={key}>{text}</option>)}</NativeSelect>}</Field>
+      <Field label="Licence they say they have" help="Not verified. Office records the real licence later." className="sm:col-span-2">{(control) => <NativeSelect {...control} required value={values.licence} onChange={set('licence')}>
+        <option value="" disabled>Choose</option>{(['none', 'learners', 'full'] as const).map((key) => <option key={key} value={key}>{licences[key]}</option>)}</NativeSelect>}</Field>
+      <Field label="Email (optional)" error={wrong('email')}>{(control) => <Input {...control} type="email" value={values.email} onChange={set('email')} />}</Field>
+      <Field label="Pick-up address (optional)">{(control) => <Input {...control} value={values.pickup} onChange={set('pickup')} />}</Field>
+      <div className="grid justify-items-start gap-2 sm:col-span-2"><Refusal error={create.error} />
+        <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving…' : 'Save enquiry'}</Button></div>
+    </form>
+  </div>
 }
+
+function FollowUp({ person, onDone }: { person: Person; onDone: () => void }) {
+  const [note, setNote] = useState('')
+  const save = useChange(() => unwrap(api.POST('/api/enquiries/{person_id}/follow-ups', {
+    params: { path: { person_id: person.id } }, body: { note },
+  })), { onSuccess: () => { setNote(''); onDone() } })
+  return <form className="grid max-w-2xl gap-2" onSubmit={(event) => { event.preventDefault(); if (!save.isPending) save.mutate() }}>
+    <UnsavedChanges when={note !== '' && !save.isPending} />
+    <Field label="Follow-up note" help="What was said, and what happens next. Other Office staff can read it.">{(control) => <Textarea {...control} required rows={3} value={note} onChange={(event) => setNote(event.target.value)} />}</Field>
+    <Refusal error={save.error} />
+    <Button type="submit" className="justify-self-start" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save follow-up'}</Button>
+  </form>
+}
+
+function TrialFacts({ person: { trial_lesson: trial } }: { person: Person }) {
+  if (!trial) return <p>No trial lesson.</p>
+  return <p>{kindText(trial.kind)} · <Link className="text-primary underline" to={lessonPath(trial.id, isoDay(trial.starts_at))}>{lessonTime(trial.starts_at, trial.ends_at)}</Link> · {trial.instructor.name} · {trial.vehicle.name} · {statusText(trial.status)}</p>
+}
+
+/** The one free trial, which needs a licence that Office has seen. */
+function Trial({ person, onDone }: { person: Person; onDone: (text: string) => void }) {
+  const licence = useLicenceDates(person.trial_lesson ? undefined : person.id)
+  if (person.trial_lesson) return <Section id="trial" title="Trial lesson"><TrialFacts person={person} /><p>Each person has one free trial lesson.</p></Section>
+  return <Section id="trial" title="Book the free trial lesson">
+    <Loaded query={licence} what="the recorded licence">{(dates) => dates.road_lessons_bookable
+      ? <BookLesson learnerId={person.id} today={person.today} kind="trial" onBooked={(text) => onDone(`Trial lesson confirmed: ${text}`)} />
+      : <><p>A trial is on the road, so a valid licence has to be recorded first.</p><RecordLicence learnerId={person.id} dates={dates} /></>}</Loaded>
+  </Section>
+}
+
+function History({ person }: { person: Person }) {
+  return <Section id="history" title={`Follow-ups (${person.follow_ups.length})`}>
+    {person.follow_ups.length === 0 ? <p>No follow-ups recorded.</p>
+      : <ul className="divide-y border-y">{person.follow_ups.toReversed().map((row) => <li key={row.id} className="py-2">
+        <p className="whitespace-pre-wrap">{row.note}</p><p className="text-[.8125rem] text-muted-foreground">{row.by.email}, {dayAndTime(row.created_at)}</p></li>)}</ul>}
+  </Section>
+}
+
+const tasks = ['follow-up', 'trial', 'enrol', 'licence'] as const
+const taskNames = { 'follow-up': 'Record follow-up', trial: 'Book trial', enrol: 'Enrol', licence: 'Record licence' }
 
 export function EnquiryDetail() {
   const { id = '' } = useParams()
-  const token = useToken()
-  const queryClient = useQueryClient()
-  const [note, setNote] = useState('')
+  const [params, update] = useQueryState()
+  const arrived = useTaskState()?.done
+  const [done, setDone] = useState('')
+  const asked = oneOf(params.get('task'), [...tasks, 'history'], '')
   const person = useQuery({
-    queryKey: ['enquiry', token, id],
+    queryKey: ['enquiry', id],
     queryFn: () => unwrap(api.GET('/api/enquiries/{person_id}', { params: { path: { person_id: id } } })),
-    enabled: Boolean(token && id),
   })
-  const refreshPerson = () => queryClient.invalidateQueries({ queryKey: ['enquiry', token, id] })
-  async function refreshTrial() {
-    await Promise.all([
-      refreshPerson(),
-      queryClient.invalidateQueries({ queryKey: ['office-day'] }),
-      queryClient.invalidateQueries({ queryKey: ['office-lesson-history', id] }),
-    ])
-  }
-  const followUp = useMutation({
-    mutationFn: () => unwrap(api.POST('/api/enquiries/{person_id}/follow-ups', {
-      params: { path: { person_id: id } }, body: { note },
-    })),
-    onSuccess: async () => {
-      setNote('')
-      await Promise.all([
-        refreshPerson(),
-        queryClient.invalidateQueries({ queryKey: ['attention', token] }),
-      ])
-    },
-  })
-  return (
-    <Card asChild className="mx-auto max-w-xl grid gap-4 p-4 sm:p-5"><section>
-      <Link className="text-primary underline" to="/office/learners">Back to Learners</Link>
-      {person.isPending && <Loading>Loading the record…</Loading>}
-      {person.isError && <ErrorMessage>Could not load this record. {person.error.message}</ErrorMessage>}
-      {person.data && (
-        <>
-          <h1>{person.data.name}</h1>
-          <p>{person.data.is_enquiry ? 'Enquiry' : 'Learner'} · {person.data.phone}</p>
-          <p>Email: {person.data.email || 'Not provided'}</p>
-          <p>Source: {person.data.source || 'Not provided'} · Vehicle: {person.data.wants || 'Not provided'}</p>
-          <p>Licence status (self-reported): {licenceLabels[person.data.self_reported_licence_status]}</p>
-          <p>Pick-up: {person.data.pickup_address || 'Not provided'}</p>
-          {person.data.is_enquiry && <Enrol key={`enrol-${id}`} person={person.data} />}
-          {(person.data.is_enquiry || person.data.trial_lesson) && (
-            <EnquiryTrial key={`trial-${id}`} person={person.data} refreshTrial={refreshTrial} />
-          )}
-          <h2 className="text-lg font-semibold">Follow-ups</h2>
-          {person.data.follow_ups.length === 0 && <p>No follow-ups recorded.</p>}
-          <ul className="space-y-2">
-            {person.data.follow_ups.map((row) => <Card asChild key={row.id} className="grid gap-3 p-4 sm:p-5"><li>
-              <p>{row.note}</p><p className="text-sm text-muted-foreground">{row.by.email}</p>
-            </li></Card>)}
-          </ul>
-          <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); followUp.mutate() }}>
-            <Label htmlFor="follow-up-note">Follow-up note</Label>
-            <Textarea id="follow-up-note" required value={note} onChange={(e) => setNote(e.target.value)}
-              className="min-h-24" />
-            {followUp.isError && <ErrorMessage>{followUp.error.message}</ErrorMessage>}
-            <Button type="submit" className="min-h-11" disabled={followUp.isPending}>Record follow-up</Button>
-          </form>
-        </>
-      )}
-    </section></Card>
-  )
-}
-
-function EnquiryTrial({ person, refreshTrial }: {
-  person: components['schemas']['Enquiry']
-  refreshTrial: () => Promise<void>
-}) {
-  const licence = useLicenceDates(person.is_enquiry && !person.trial_lesson ? person.id : undefined)
-
-  return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold">Trial Lesson</h2>
-      {person.trial_lesson ? <LessonCard lesson={person.trial_lesson} /> : (
-        <>
-          <p>Free · One per person</p>
-          {licence.isPending && <p role="status">Checking the recorded licence…</p>}
-          {licence.isError && <ErrorMessage>Could not check the licence. {licence.error.message}</ErrorMessage>}
-          {licence.data && (licence.data.road_lessons_bookable ? (
-            <BookLesson learnerId={person.id} today={person.today} kind="trial" onBooked={refreshTrial} />
-          ) : (
-            <>
-              <p>A valid Learner's Licence must be recorded before booking a Trial Lesson.</p>
-              <RecordLicence learnerId={person.id} dates={licence.data} />
-            </>
-          ))}
-        </>
-      )}
-    </section>
-  )
+  const licence = useLicenceDates(asked === 'licence' ? id : undefined)
+  return <div className="mx-auto grid max-w-4xl gap-5">
+    {person.data === undefined && <PageHeader back={back} title="Enquiry" />}
+    <Loaded query={person} what="this enquiry">{(data) => {
+      // Once enrolled, the learner's record is where the work is. What came before stays readable.
+      if (!data.is_enquiry && asked !== 'history') return <Navigate replace to={`/office/learners/${id}`} state={arrived === 'existing' ? { done: 'existing' } : null} />
+      const open = (task: string | null) => { setDone(''); update({ task }, { push: true }) }
+      const latest = data.follow_ups.at(-1)
+      return <>
+        <PageHeader back={data.is_enquiry ? back : <BackLink to={`/office/learners/${id}`} label={data.name} />} title={data.name}
+          context={data.is_enquiry ? `Enquiry · ${sources[data.source] ?? 'Source not recorded'}, ${dayAndTime(data.created_at)}` : 'Previous enquiry'}
+          actions={<CallLink name={data.name} phone={data.phone} primary={asked === 'follow-up'} />} />
+        {arrived === 'existing' && !done && <Notice role="status"><p><b>This phone number is already on record</b>, so no second enquiry was made.</p></Notice>}
+        {arrived === 'created' && !done && <Outcome title="Enquiry saved" />}
+        {done && <Outcome title={done} />}
+        {data.is_enquiry && asked && asked !== 'history' ? <>
+          {asked === 'follow-up' && <FollowUp person={data} onDone={() => { setDone('Follow-up saved'); update({ task: null }) }} />}
+          {asked === 'trial' && <Trial person={data} onDone={(text) => { setDone(text); update({ task: null }) }} />}
+          {asked === 'enrol' && <Enrol person={data} />}
+          {asked === 'licence' && <Loaded query={licence} what="the licence">{(dates) => <RecordLicence learnerId={id} dates={dates} />}</Loaded>}
+          <div className="flex flex-wrap gap-2 border-t pt-3">{tasks.filter((task) => task !== asked).map((task) => <Button key={task} variant="ghost" onClick={() => open(task)}>{taskNames[task]}</Button>)}</div>
+        </> : data.is_enquiry && <div className="flex flex-wrap gap-2">{tasks.filter((task) => task !== 'trial' || !data.trial_lesson).map((task, index) =>
+          <Button key={task} variant={index === 0 ? 'default' : 'outline'} onClick={() => open(task)}>{taskNames[task]}</Button>)}</div>}
+        {latest && asked === 'follow-up' && <p><span className="block text-[.8125rem] text-muted-foreground">Last of {count(data.follow_ups.length, 'follow-up')} · {dateText(isoDay(latest.created_at))}</span>{latest.note}</p>}
+        <Facts facts={[
+          ['Wants to learn', vehicles[data.wants] ?? 'Not recorded'],
+          ['Licence, as they told us', `${licences[data.self_reported_licence_status]} · not verified`],
+          ['Email', data.email || 'Not recorded'], ['Pick-up', data.pickup_address || 'Not recorded'],
+          ['Trial', <TrialFacts key="trial" person={data} />],
+        ]} />
+        {asked !== 'follow-up' && asked !== 'enrol' && asked !== 'trial' && <History person={data} />}
+      </>
+    }}</Loaded>
+  </div>
 }

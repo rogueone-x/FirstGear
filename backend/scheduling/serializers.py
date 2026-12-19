@@ -6,6 +6,7 @@ from rest_framework import serializers
 from common.serializers import OffsetDateTimeField, RefSerializer
 from learners.serializers import NextStepSerializer, TracksSerializer
 from learning.models import Level
+from licensing.serializers import RTOTestSerializer
 from notifications.serializers import BannerSerializer
 from scheduling.engine import OVERRIDABLE, Need
 from scheduling.models import LessonKind, LessonStatus
@@ -195,6 +196,7 @@ class LearnerHomeSerializer(serializers.Serializer):
     next_step = NextStepSerializer()
     tracks = TracksSerializer()
     next_lesson = LearnerLessonSerializer(allow_null=True)
+    driving_test = RTOTestSerializer(allow_null=True, help_text="The latest attempt.")
     lessons_left = serializers.IntegerField()
     drafted_lessons = serializers.IntegerField()
     road_lesson_notice = serializers.CharField(allow_null=True)
@@ -236,6 +238,11 @@ class UnplacedLessonSerializer(serializers.Serializer):
     learner = RefSerializer()
     phone = serializers.CharField(help_text="To call the learner and agree a change.")
     ideal_day = serializers.DateField(help_text="Where even spacing would have put the lesson.")
+    deadline = serializers.DateTimeField(help_text="When Office has to place it by.")
+    draft_state = serializers.ChoiceField(
+        choices=["held", "accepted"],
+        help_text="Whether its learner still has the draft to accept, or the rest is confirmed.",
+    )
     options = PlacingOptionSerializer(
         many=True, help_text="The closest slots, those Office may agree to first."
     )

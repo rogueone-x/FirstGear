@@ -1,55 +1,48 @@
-import { Card } from '@/shared/ui/card'
-import { ErrorMessage, Loading } from '@/shared/ui/feedback'
-import { Label } from '@/shared/ui/label'
-import { Input } from '@/shared/ui/input'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useQueryState } from '@/app/navigation'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
-import { useToken } from '@/shared/session'
+import { clockTime, count, hoursText, isMonth, isoDay, money, monthText, noon, shortDay } from '@/shared/format'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { Facts, Loaded, PageHeader } from '@/shared/ui/page'
 
-type HoursData = components['schemas']['InstructorHours']
+/** One instructor's month: the totals, and the lessons that they come from, newest first. */
+export function HoursStatement({ data }: { data: components['schemas']['InstructorHours'] }) {
+  const lessons = [...data.lessons].sort((a, b) => b.starts_at.localeCompare(a.starts_at))
+  const days = [...new Set(lessons.map((lesson) => isoDay(lesson.starts_at)))]
+  return <div className="grid gap-4 tabular-nums">
+    <Facts facts={[
+      ['Taught', `${hoursText(data.minutes)} in ${count(data.completed_lessons, 'lesson')}`],
+      ['Pay recorded', <b key="pay">{money(data.pay_paise)}</b>],
+      ['Hourly rate', data.hourly_rate_paise === 0 ? `${money(0)} (recorded as zero)` : money(data.hourly_rate_paise)],
+    ]} />
+    {lessons.length === 0 ? <p>No completed lessons in {monthText(data.month)}. Only lessons marked complete count here.</p>
+      : <div className="grid gap-3">{days.map((day) => <section key={day} aria-label={shortDay(noon(day))}>
+        <h2 className="text-[.9375rem]">{shortDay(noon(day))}</h2>
+        <ul className="divide-y border-y">{lessons.filter((lesson) => isoDay(lesson.starts_at) === day).map((lesson) => <li key={lesson.id} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+          <span>{clockTime(lesson.starts_at)}–{clockTime(lesson.ends_at)} · {lesson.learner.name}</span><span className="text-muted-foreground">{lesson.minutes} min</span>
+        </li>)}</ul>
+      </section>)}</div>}
+  </div>
+}
 
-const money = (paise: number) => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR',
-}).format(paise / 100)
-
-const time = (value: string) => new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short',
-}).format(new Date(value))
-
-export function HoursSummary({ data }: { data: HoursData }) {
-  return <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
-    <h2 className="text-lg font-semibold">{data.instructor.name}</h2>
-    <p className="rounded-lg bg-muted p-4 text-base font-medium tabular-nums">{data.completed_lessons} completed lessons · {data.minutes / 60} hours · {money(data.pay_paise)}</p>
-    <p className="text-muted-foreground">Hourly rate: {money(data.hourly_rate_paise)}</p>
-    {data.lessons.length === 0
-      ? <p>No completed lessons this month.</p>
-      : <ul className="divide-y">{data.lessons.map((lesson) =>
-          <li key={lesson.id} className="py-3">
-            {lesson.learner.name} · {time(lesson.starts_at)}–{time(lesson.ends_at)} · {lesson.minutes} minutes
-          </li>)}</ul>}
-  </section></Card>
+export function MonthInput({ value, onChange }: { value: string; onChange: (month: string) => void }) {
+  return <div className="grid gap-1"><Label htmlFor="hours-month">Month</Label>
+    <Input id="hours-month" type="month" className="w-48" value={value} onChange={(event) => { if (isMonth(event.target.value)) onChange(event.target.value) }} /></div>
 }
 
 export function Hours() {
-  const token = useToken()
-  const [month, setMonth] = useState('')
+  const [params, update] = useQueryState()
+  const asked = params.get('month')
+  const month = isMonth(asked) ? asked : ''
   const query = useQuery({
-    queryKey: ['instructor-hours', token, month],
-    queryFn: () => unwrap(api.GET('/api/instructors/me/hours', {
-      params: { query: month ? { month } : {} },
-    })),
-    enabled: token !== null,
+    queryKey: ['instructor-hours', month],
+    queryFn: () => unwrap(api.GET('/api/instructors/me/hours', { params: { query: month ? { month } : {} } })),
   })
-  return <div className="space-y-4">
-    <h1>My hours</h1>
-    <Label>Month
-      <Input type="month"
-        value={month || query.data?.month || ''} onChange={(event) => setMonth(event.target.value)} />
-    </Label>
-    {query.isPending && <Loading>Loading hours…</Loading>}
-    {query.isError && <ErrorMessage>Could not load your hours. {query.error.message}</ErrorMessage>}
-    {query.data && <HoursSummary data={query.data} />}
+  return <div className="grid gap-4">
+    <PageHeader title="My hours" context="Lessons you completed, and the pay recorded for them" />
+    <MonthInput value={month || query.data?.month || ''} onChange={(value) => update({ month: value })} />
+    <Loaded query={query} what="your hours">{(data) => <HoursStatement data={data} />}</Loaded>
   </div>
 }

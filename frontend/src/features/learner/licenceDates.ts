@@ -15,8 +15,4 @@ export function useLicenceDates(learnerId: string | undefined) {
   })
 }
 
-export function plainDate(value: string) {
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata',
-  }).format(new Date(`${value}T00:00:00+05:30`))
-}
+export { dateText as plainDate } from '@/shared/format'

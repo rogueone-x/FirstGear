@@ -12,6 +12,7 @@ from licensing import services
 from licensing.models import RTOTest
 from notifications.services import send_message
 from scheduling import lessons
+from scheduling.models import LessonStatus
 from scheduling.services import IST
 
 
@@ -36,6 +37,42 @@ def book_test(person_id, *, kind, test_on=None, starts_at=None, result=None):
         raise _slot_taken() from None
 
 
+NONE, RESERVED, REPLACEMENT_PENDING, CANCELLED = "none", "reserved", "replacement_pending", "cancelled"
+
+
+def reservation(test):
+    """Whether a pending driving test still has its car and instructor. None for any other test.
+
+    It says nothing about why a replacement is pending, or who else a disruption affects.
+    """
+    if test.kind != "driving" or test.result != "pending":
+        return None
+    lesson = test.lesson
+    if lesson is None:
+        return NONE
+    if lesson.status in (LessonStatus.CANCELLED_BY_LEARNER, LessonStatus.CANCELLED_BY_SCHOOL):
+        return CANCELLED
+    if lesson.ends_at <= clock.now():
+        return RESERVED  # It has taken place, so nothing can disrupt it now
+    disrupted = (
+        any(item.is_open for item in lesson.recovery_items.filter(plan__closed_at=None))
+        or lesson.vehicle.breakdowns.filter(returned_at=None).exists()
+        or lesson.instructor.leave.filter(
+            starts_at__lt=lesson.ends_at, ends_at__gt=lesson.starts_at
+        ).exists()
+    )
+    return REPLACEMENT_PENDING if disrupted else RESERVED
+
+
+def _check_licence_window(person, day):
+    licence = services.current_licence(person, refresher=False)
+    if not licence or not licence.issued_on + TEST_OPENS_AFTER <= day <= licence.expires_on:
+        raise ApiError(
+            409, "NEEDS_LICENCE",
+            "Choose a test date from day 30 through the Learner's Licence expiry date.",
+        )
+
+
 def _new_attempt(person, tests, *, test_on, **details):
     previous = tests.aggregate(last=Max("attempt"))["last"] or 0
     return person.rto_tests.create(test_on=test_on, attempt=previous + 1, **details)
@@ -51,12 +88,7 @@ def _book_driving_test(person, tests, starts_at):
     if tests.filter(result="passed").exists():
         raise invalid("This learner has already passed the driving test.", "kind")
 
-    licence = services.current_licence(person, refresher=False)
-    if not licence or not licence.issued_on + TEST_OPENS_AFTER <= day <= licence.expires_on:
-        raise ApiError(
-            409, "NEEDS_LICENCE",
-            "Choose a test date from day 30 through the Learner's Licence expiry date.",
-        )
+    _check_licence_window(person, day)
     if starts_at < clock.now():
         raise invalid("Enter a future driving test time.", "starts_at")
     lesson = lessons.reserve_test_lesson(
@@ -67,6 +99,38 @@ def _book_driving_test(person, tests, starts_at):
         pending.save(update_fields=["lesson"])
         return pending, False
     return _new_attempt(person, tests, kind="driving", test_on=day, lesson=lesson), True
+
+
+def repair_reservation(test_id):
+    """Reserve a car again for a test whose reservation was cancelled, at the RTO's same time.
+
+    The attempt and its appointment stay as they are. Only what is reserved for it changes.
+    """
+    try:
+        with transaction.atomic():
+            lessons.lock_test_resources()
+            test = get_object_or_404(RTOTest, pk=test_id, kind="driving")
+            person = Person.objects.select_for_update(no_key=True).get(pk=test.person_id)
+            test = RTOTest.objects.select_related("lesson").get(pk=test_id)
+            if test.result != "pending":
+                raise invalid("A result has already been recorded for this attempt.")
+            if reservation(test) != CANCELLED:
+                raise invalid("Only a cancelled reservation can be made again.")
+            starts_at = test.lesson.starts_at
+            if starts_at <= clock.now():
+                raise invalid("The appointment time has passed.")
+            _check_licence_window(person, test.test_on)
+            test.lesson = lessons.reserve_test_lesson(
+                person, starts_at, adding_test_reservation=test.pk
+            )
+            test.save(update_fields=["lesson"])
+            return test
+    except IntegrityError as exc:
+        if not lessons.is_overlap(exc):
+            raise
+        raise _slot_taken() from exc
+    except lessons.SlotTaken:
+        raise _slot_taken() from None
 
 
 def _book_online_test(person, tests, test_on, result):

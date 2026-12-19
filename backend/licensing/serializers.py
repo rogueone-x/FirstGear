@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.serializers import RefSerializer
@@ -64,6 +65,19 @@ class RTOTestSerializer(serializers.Serializer):
     attempt = serializers.IntegerField()
     result = serializers.ChoiceField(choices=["pending", "passed", "failed"])
     lesson = TestReservationSerializer(allow_null=True)
+    reservation = serializers.SerializerMethodField(
+        help_text="For a pending driving test: whether its car and instructor are still reserved."
+    )
+
+    @extend_schema_field(
+        serializers.ChoiceField(
+            choices=["none", "reserved", "replacement_pending", "cancelled"], allow_null=True
+        )
+    )
+    def get_reservation(self, test):
+        from licensing.rto import reservation
+
+        return reservation(test)
 
 
 class LicenceSummarySerializer(serializers.Serializer):
@@ -78,4 +92,8 @@ class LicenceSummarySerializer(serializers.Serializer):
 
 
 class LicenceDetailSerializer(LicenceSummarySerializer):
+    now = serializers.DateTimeField()
+    theory_ready = serializers.BooleanField(
+        help_text="Has passed enough practice tests. It says nothing about the official online test."
+    )
     tests = RTOTestSerializer(many=True)

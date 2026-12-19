@@ -29,8 +29,8 @@ The baseline has Office, four courses, ten instructors with 70 weekday shifts,
 For scene 1 record Priya as a car Enquiry using a team-controlled email and
 fictional phone `0000000102`. Record the learner's licence issued 18 December
 2026 before enrolling her in Car + Licence with half paid (₹5,250). Open the
-invitation, set a password and sign in. In Licence & Bill upload the three
-demo images and sign, then review the draft and tap Accept all 20 once.
+invitation, set a password and sign in. In Course → Joining upload the three
+demo images and sign, then review the draft and tap Accept 20 lessons once.
 Reload `start` with the latest Office token for another take.
 
 ## Storyline (working version)

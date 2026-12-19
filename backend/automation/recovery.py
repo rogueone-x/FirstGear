@@ -3,17 +3,20 @@
 Building one moves nothing and tells nobody. Only Office's approval does.
 """
 
+import hashlib
+import json
 from collections import defaultdict
 from dataclasses import replace
 from datetime import datetime, time, timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from automation.models import RecoveryItem, RecoveryPlan
+from automation.models import ContactOutcome, RecoveryItem, RecoveryPlan
 from common import clock
-from common.errors import invalid, not_found
+from common.errors import ApiError, invalid, not_found
 from config.school import RECOVERY_DAYS
 from fleet import services as fleet
 from instructors import services as instructors
@@ -72,17 +75,75 @@ def _leave_recorded(leave):
     }
 
 
-def approve(plan_id, user):
+def prepare_today(instructor_id, leave_id):
+    """Plan today's lessons for leave that is already recorded. Returns the plan, or None.
+
+    It changes neither the leave nor any lesson, and asking again gives the same plan.
+    """
+    with transaction.atomic():
+        fleet.hold_all_in_service()  # Before the instructor, as `approve` does
+        return _plan_for_absence(instructors.hold_leave(instructor_id, leave_id))
+
+
+def review_revision(items):
+    """A name for what Office is looking at: every lesson still to fix, and what is proposed for it.
+
+    Reading the plan or calling somebody doesn't change it.
+    """
+    review = [
+        [
+            item.pk,
+            [
+                item.lesson.instructor_id,
+                item.lesson.vehicle_id,
+                item.lesson.starts_at.isoformat(),
+                item.lesson.ends_at.isoformat(),
+            ],
+            item.options,
+            item.chosen,
+        ]
+        for item in sorted(items, key=lambda item: item.pk)
+        if item.is_open
+    ]
+    return hashlib.sha256(json.dumps(review, sort_keys=True).encode()).hexdigest()[:32]
+
+
+class ReviewChanged(Exception):
+    pass
+
+
+def _check_reviewed(items, expected):
+    if review_revision(items) != expected:
+        raise ReviewChanged()
+
+
+def review_changed(plan_id):
+    """The refusal of a choice or an approval made on an older review, with the current one."""
+    from automation.serializers import RecoveryPlanSerializer
+
+    return ApiError(
+        409,
+        "REVIEW_CHANGED",
+        "This plan changed after you opened it. Nothing was applied. Review the updated plan.",
+        options=[RecoveryPlanSerializer(plan_details(plan_id)).data],
+    )
+
+
+def approve(plan_id, user, expected):
     lessons.release_expired_drafts(clock.now())
-    return _approve(plan_id, user)
+    try:
+        return _approve(plan_id, user, expected)
+    except ReviewChanged:
+        raise review_changed(plan_id) from None
 
 
 @transaction.atomic
-def _approve(plan_id, user):
+def _approve(plan_id, user, expected):
     """Move every lesson whose fix still holds, all at once. The others stay open for Office."""
     fleet.hold_all_in_service()  # Before the plan, as `return_vehicle` does
     instructors.hold_all_availability()
     plan, items = _lock_plan(plan_id)
+    _check_reviewed(items, expected)
     items = [item for item in items if item.is_open]
     decided = [item for item in items if item.chosen is not None]
     result = {
@@ -127,8 +188,15 @@ def _approve(plan_id, user):
     return result
 
 
+def choose(plan_id, item_id, chosen, expected):
+    try:
+        _choose(plan_id, item_id, chosen, expected)
+    except ReviewChanged:
+        raise review_changed(plan_id) from None
+
+
 @transaction.atomic
-def choose(plan_id, item_id, chosen):
+def _choose(plan_id, item_id, chosen, expected):
     """Give one lesson another of its options, then check the rest again around it.
 
     Fixes it leaves possible stay as they are. A lesson whose fix it takes gets a new one, for
@@ -141,6 +209,7 @@ def choose(plan_id, item_id, chosen):
         raise not_found()
     if not picked.is_open:
         raise invalid("This lesson has already moved, taken place or been cancelled.")
+    _check_reviewed(items, expected)
     if chosen >= len(picked.options):
         raise invalid("Choose one of the options.", field="chosen")
     picked.chosen, picked.decision_reason = chosen, ""
@@ -358,6 +427,7 @@ def plan_details(plan_id):
         plan.items.select_related("lesson__person", "lesson__instructor", "lesson__vehicle")
         .order_by("lesson__starts_at", "pk")
     )
+    contacts = plan_contacts(plan)
     return {
         "id": plan.pk,
         "cause": {
@@ -365,10 +435,19 @@ def plan_details(plan_id):
             "title": title(plan),
             "vehicle": ref(plan.breakdown.vehicle) if plan.breakdown else None,
             "instructor": ref(plan.leave.instructor) if plan.leave else None,
+            "leave_id": plan.leave_id,
+            "starts_at": plan.leave.starts_at if plan.leave else plan.breakdown.reported_at,
+            "ends_at": plan.leave.ends_at if plan.leave else plan.breakdown.returned_at,
         },
+        "now": clock.now(),
+        "review_revision": review_revision(items),
         "closed_at": plan.closed_at,
         "waiting": _waiting(plan, items),
-        "unreached": _unreached(plan),
+        "unreached": [
+            {"learner": row["learner"], "phone": row["phone"]}
+            for row in contacts if row["needs_call"]
+        ],
+        "contacts": contacts,
         "items": [
             {
                 "id": item.pk,
@@ -384,23 +463,135 @@ def plan_details(plan_id):
     }
 
 
-def _unreached(plan):
+def _latest_messages(plan):
+    """The newest message to each learner about this plan. Any older one no longer counts."""
     latest = {}
     for message in plan.messages.select_related("person").order_by("-pk"):
         latest.setdefault(message.person_id, message)
-    return [
-        {"learner": ref(message.person), "phone": message.person.phone}
-        for message in latest.values()
-        if message.email_status in (Message.EmailStatus.FAILED, Message.EmailStatus.SKIPPED)
-    ]
+    return list(latest.values())
+
+
+def _latest_call(calls):
+    return calls.order_by("-pk").first()
+
+
+def _call_details(call):
+    return call and {"outcome": call.outcome, "at": call.created_at, "by": call.contacted_by.email}
+
+
+def plan_contacts(plan):
+    """What became of telling each learner, those Office still has to call first.
+
+    A message that was sent may not have been read, and a call that nobody answered is still owed.
+    """
+    rows = []
+    for message in _latest_messages(plan):
+        call = _latest_call(message.contacts.select_related("contacted_by"))
+        failed = message.email_status in (Message.EmailStatus.FAILED, Message.EmailStatus.SKIPPED)
+        reached = call is not None and call.outcome == ContactOutcome.Outcome.REACHED
+        rows.append({
+            "message_id": message.pk,
+            "learner": ref(message.person),
+            "phone": message.person.phone,
+            "email_status": message.email_status,
+            "posted_at": message.created_at,
+            "call": _call_details(call),
+            "needs_call": failed and not reached,
+        })
+    return sorted(rows, key=lambda row: (not row["needs_call"], row["message_id"]))
+
+
+def _waiting_item(plan, items):
+    """The first lesson that should be under way, for Office to call its learner."""
+    if plan.closed_at:
+        return None
+    now = clock.now()
+    return next(
+        (item for item in items if item.is_open and item.lesson.starts_at <= now < item.lesson.ends_at),
+        None,
+    )
 
 
 def _waiting(plan, items):
-    """The first learner whose lesson should be under way, for Office to call."""
-    if plan.closed_at:
+    item = _waiting_item(plan, items)
+    if item is None:
         return None
-    for item in items:
-        if item.is_open and item.lesson.starts_at <= clock.now() < item.lesson.ends_at:
-            person = item.lesson.person
-            return {"learner": ref(person), "phone": person.phone}
-    return None
+    person = item.lesson.person
+    return {
+        "item_id": item.pk,
+        "learner": ref(person),
+        "phone": person.phone,
+        "starts_at": item.lesson.starts_at,
+        "call": _call_details(_latest_call(item.contacts.select_related("contacted_by"))),
+    }
+
+
+def is_anyone_waiting(plan):
+    return _waiting_item(plan, plan.items.all()) is not None
+
+
+@transaction.atomic
+def record_contact(plan_id, user, outcome, message_id=None, waiting_item_id=None):
+    """Record what came of a call that Office made. It never records one by itself."""
+    plan = get_object_or_404(RecoveryPlan.objects.select_for_update(), pk=plan_id)
+    if message_id is not None:
+        if not plan.messages.filter(pk=message_id).exists():
+            raise not_found()
+        if message_id not in [message.pk for message in _latest_messages(plan)]:
+            raise ApiError(
+                409, "CONTACT_CHANGED",
+                "There is a newer message for this learner. Check it, then call again.",
+            )
+    else:
+        item = _waiting_item(plan, plan.items.select_related("lesson__draft").order_by("lesson__starts_at", "pk"))
+        if not plan.items.filter(pk=waiting_item_id).exists():
+            raise not_found()
+        if item is None or item.pk != waiting_item_id:
+            raise ApiError(409, "CONTACT_CHANGED", "This learner is no longer waiting for the lesson.")
+    ContactOutcome.objects.create(
+        plan=plan, message_id=message_id, waiting_item_id=waiting_item_id, outcome=outcome,
+        contacted_by=user,
+    )
+
+
+def _own_reports(user):
+    return RecoveryPlan.objects.filter(
+        cause=RecoveryPlan.Cause.BREAKDOWN, breakdown__reported_by=user
+    ).select_related("breakdown__vehicle").prefetch_related("items__lesson__draft")
+
+
+def reported_incidents(user):
+    """The breakdowns this instructor reported that are open, or that they reported today."""
+    now = timezone.localtime(clock.now())
+    midnight = datetime.combine(now.date(), time.min, now.tzinfo)
+    reports = _own_reports(user).filter(
+        Q(closed_at=None) | Q(breakdown__reported_at__gte=midnight)
+    )
+    return [_incident(plan) for plan in reports.order_by("-breakdown__reported_at", "-pk")]
+
+
+def reported_incident(user, plan_id):
+    return _incident(get_object_or_404(_own_reports(user), pk=plan_id))
+
+
+def _incident(plan):
+    """What the instructor who reported a breakdown may know: no learner, and no choice of Office's."""
+    items = plan.items.all()
+    remaining = 0 if plan.closed_at else sum(item.is_open for item in items)
+    if not items:
+        state = "no_lessons"
+    elif not remaining:
+        state = "decided"
+    elif any(item.applied_at for item in items):
+        state = "partly_decided"
+    else:
+        state = "awaiting_office"
+    return {
+        "id": plan.pk,
+        "vehicle": ref(plan.breakdown.vehicle),
+        "reported_at": plan.breakdown.reported_at,
+        "state": state,
+        "affected": len(items),
+        "remaining": remaining,
+        "returned_at": plan.breakdown.returned_at,
+    }

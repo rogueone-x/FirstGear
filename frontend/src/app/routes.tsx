@@ -1,46 +1,39 @@
-import {
-  CalendarDays,
-  Car,
-  ChartColumn,
-  CircleGauge,
-  Clock,
-  House,
-  IdCard,
-  TrendingUp,
-  UserRound,
-  Users,
-} from 'lucide-react'
-import { createBrowserRouter, Link } from 'react-router'
-import { GoHome, RoleSection } from '@/app/guards'
+import { CalendarCheck, CalendarDays, Car, ChartColumn, CircleGauge, Clock, GraduationCap, TrendingUp, Users } from 'lucide-react'
+import { createBrowserRouter, Navigate } from 'react-router'
+import { GoHome, NotFound, RoleSection } from '@/app/guards'
 import { LoginPage } from '@/app/LoginPage'
 import { SetPassword } from '@/app/SetPassword'
-import { SharedProgress } from '@/features/share/Sharing'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
+import { Hours } from '@/features/instructor/Hours'
+import { IncidentPage } from '@/features/instructor/IncidentPage'
+import { LessonPage as InstructorLesson } from '@/features/instructor/LessonPage'
 import { Today as InstructorToday } from '@/features/instructor/Today'
-import { Hours as InstructorHours } from '@/features/instructor/Hours'
-import { Home as LearnerHome } from '@/features/learner/Home'
-import { Lessons as LearnerLessons } from '@/features/learner/Lessons'
-import { Licence as LearnerLicence } from '@/features/learner/Licence'
-import { Preferences as LearnerPreferences } from '@/features/learner/Preferences'
-import { Progress as LearnerProgress } from '@/features/learner/Progress'
-import { Enquiries, EnquiryDetail } from '@/features/office/Enquiries'
-import { Business as OfficeBusiness } from '@/features/office/Business'
-import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
-import { Learner as OfficeLearner } from '@/features/office/Learner'
+import { BillPage, Course, Joining, LicenceAlias, Test } from '@/features/learner/Course'
+import { Home as LearnerToday } from '@/features/learner/Home'
+import { LessonPage as LearnerLesson } from '@/features/learner/LessonPage'
+import { Book, DraftReview, Lessons } from '@/features/learner/Lessons'
+import { Practice } from '@/features/learner/Practice'
+import { Preferences } from '@/features/learner/Preferences'
+import { Progress, Share } from '@/features/learner/Progress'
+import { Business } from '@/features/office/Business'
+import { EnquiryDetail, NewEnquiry } from '@/features/office/Enquiries'
+import { InstructorPage, NewInstructor } from '@/features/office/Instructors'
+import { Learner, LearnerJoining, LearnerProgress, LearnerSchedule } from '@/features/office/Learner'
 import { LearnerBill } from '@/features/office/LearnerBill'
-import { Learners as OfficeLearners } from '@/features/office/Learners'
-import { PlaceLesson as OfficePlaceLesson } from '@/features/office/PlaceLesson'
-import { RecoveryPlan as OfficeRecoveryPlan } from '@/features/office/RecoveryPlan'
+import { LearnerTests } from '@/features/office/LearnerTests'
+import { People } from '@/features/office/People'
+import { PlaceLesson } from '@/features/office/PlaceLesson'
+import { RecoveryPlan } from '@/features/office/RecoveryPlan'
+import { ScheduledLesson } from '@/features/office/ScheduledLesson'
 import { Today as OfficeToday } from '@/features/office/Today'
-import { VehiclePage, Vehicles as OfficeVehicles } from '@/features/office/Vehicles'
-import { Button } from '@/shared/ui/button'
-import { EmptyScreen } from '@/shared/ui/feedback'
+import { VehiclePage, Vehicles } from '@/features/office/Vehicles'
+import { SharedProgress } from '@/features/share/Sharing'
 
 const learnerNav: NavItem[] = [
-  { to: '/learner', label: 'Home', icon: House },
-  { to: '/learner/lessons', label: 'Lessons', icon: CalendarDays },
+  { to: '/learner', label: 'Today', icon: CalendarCheck },
+  { to: '/learner/lessons', label: 'Schedule', icon: CalendarDays, also: ['/learner/preferences'] },
   { to: '/learner/progress', label: 'Progress', icon: TrendingUp },
-  { to: '/learner/licence', label: 'Licence & Bill', icon: IdCard },
+  { to: '/learner/course', label: 'Course', icon: GraduationCap },
 ]
 
 const instructorNav: NavItem[] = [
@@ -50,9 +43,8 @@ const instructorNav: NavItem[] = [
 
 const officeNav: NavItem[] = [
   { to: '/office', label: 'Today', icon: CircleGauge },
-  { to: '/office/learners', label: 'Learners', icon: Users },
-  { to: '/office/instructors', label: 'Instructors', icon: UserRound },
-  { to: '/office/vehicles', label: 'Vehicles', icon: Car },
+  { to: '/office/people', label: 'People', icon: Users, also: ['/office/learners', '/office/instructors'] },
+  { to: '/office/vehicles', label: 'Fleet', icon: Car },
   { to: '/office/business', label: 'Business', icon: ChartColumn },
 ]
 
@@ -65,14 +57,21 @@ export const router = createBrowserRouter([
     path: '/learner',
     element: <RoleSection role="learner" shell={PhoneShell} nav={learnerNav} />,
     children: [
-      { index: true, element: <LearnerHome /> },
-      { path: 'lessons', element: <LearnerLessons /> },
-      { path: 'progress', element: <LearnerProgress /> },
-      { path: 'preferences', element: <LearnerPreferences /> },
-      {
-        path: 'licence',
-        element: <LearnerLicence />,
-      },
+      { index: true, element: <LearnerToday /> },
+      { path: 'lessons', element: <Lessons /> },
+      { path: 'lessons/book', element: <Book /> },
+      { path: 'lessons/draft', element: <DraftReview /> },
+      { path: 'lessons/:lessonId', element: <LearnerLesson /> },
+      { path: 'progress', element: <Progress /> },
+      { path: 'progress/practice', element: <Practice /> },
+      { path: 'progress/share', element: <Share /> },
+      { path: 'course', element: <Course /> },
+      { path: 'course/joining', element: <Joining /> },
+      { path: 'course/test', element: <Test /> },
+      { path: 'course/bill', element: <BillPage /> },
+      { path: 'preferences', element: <Preferences /> },
+      // Addresses in messages already sent, which the server still sends.
+      { path: 'licence', element: <LicenceAlias /> },
     ],
   },
   {
@@ -80,7 +79,9 @@ export const router = createBrowserRouter([
     element: <RoleSection role="instructor" shell={PhoneShell} nav={instructorNav} />,
     children: [
       { index: true, element: <InstructorToday /> },
-      { path: 'hours', element: <InstructorHours /> },
+      { path: 'lessons/:lessonId', element: <InstructorLesson /> },
+      { path: 'incidents/:planId', element: <IncidentPage /> },
+      { path: 'hours', element: <Hours /> },
     ],
   },
   {
@@ -88,36 +89,26 @@ export const router = createBrowserRouter([
     element: <RoleSection role="office" shell={DesktopShell} nav={officeNav} />,
     children: [
       { index: true, element: <OfficeToday /> },
-      {
-        path: 'learners',
-        element: <OfficeLearners />,
-      },
-      { path: 'learners/:learnerId', element: <OfficeLearner /> },
-      { path: 'learners/:learnerId/bill', element: <LearnerBill /> },
-      { path: 'learners/enquiries/new', element: <Enquiries /> },
+      { path: 'recovery-plans/:planId', element: <RecoveryPlan /> },
+      { path: 'unplaced-lessons/:unplacedId', element: <PlaceLesson /> },
+      { path: 'schedule/lessons/:lessonId', element: <ScheduledLesson /> },
+      { path: 'people', element: <People /> },
+      { path: 'learners', element: <Navigate replace to="/office/people?view=learners" /> },
+      { path: 'instructors', element: <Navigate replace to="/office/people?view=instructors" /> },
+      { path: 'learners/enquiries/new', element: <NewEnquiry /> },
       { path: 'learners/enquiries/:id', element: <EnquiryDetail /> },
-      { path: 'instructors', element: <OfficeInstructors /> },
-      { path: 'recovery-plans/:planId', element: <OfficeRecoveryPlan /> },
-      { path: 'unplaced-lessons/:unplacedId', element: <OfficePlaceLesson /> },
-      { path: 'vehicles', element: <OfficeVehicles /> },
+      { path: 'learners/:learnerId', element: <Learner /> },
+      { path: 'learners/:learnerId/schedule', element: <LearnerSchedule /> },
+      { path: 'learners/:learnerId/progress', element: <LearnerProgress /> },
+      { path: 'learners/:learnerId/joining', element: <LearnerJoining /> },
+      { path: 'learners/:learnerId/tests', element: <LearnerTests /> },
+      { path: 'learners/:learnerId/bill', element: <LearnerBill /> },
+      { path: 'instructors/new', element: <NewInstructor /> },
+      { path: 'instructors/:instructorId', element: <InstructorPage /> },
+      { path: 'vehicles', element: <Vehicles /> },
       { path: 'vehicles/:vehicleId', element: <VehiclePage /> },
-      {
-        path: 'business',
-        element: <OfficeBusiness />,
-      },
+      { path: 'business', element: <Business /> },
     ],
   },
-  {
-    path: '*',
-    element: (
-      <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-5 [&>[data-slot=empty]]:flex-none">
-        <EmptyScreen title="Page not found">
-          There is nothing at this address.
-        </EmptyScreen>
-        <Button asChild className="mt-4 h-11">
-          <Link to="/">Go to your home</Link>
-        </Button>
-      </main>
-    ),
-  },
+  { path: '*', element: <NotFound /> },
 ])

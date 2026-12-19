@@ -1,6 +1,6 @@
 # Screens
 
-What each screen shows, what it does, and how it behaves when things aren't normal. Principles and reasoning are in the [UX mental model](ux-mental-model.md).
+What each screen shows, what it does, and how it behaves when things aren't normal. Principles and reasoning are in the [UX mental model](ux-mental-model.md). The full specification of these screens, with the reasons for each change, is [UX_REDESIGN.md](../UX_REDESIGN.md).
 
 ## Rules for every screen
 
@@ -9,137 +9,102 @@ What each screen shows, what it does, and how it behaves when things aren't norm
 - **Colour is never the only signal.** Pair it with words or a pattern.
 - **Loading** keeps the layout still. **Errors** say what to do next and keep what was typed.
 - **Empty** screens say what will appear and how to get started.
-- Phone screens work at 360 px wide, with touch targets of at least 44 px.
+- **Alerts open the task**, not just the record. The task is in the address, so Reload and Back keep it.
+- **Back** returns to the same filters and the same row. Leaving a form with changes asks first.
+- **A saved change and its message are separate facts.** "Moved" never means "told", and "sent" never means "read".
+- Screens work at 320 px wide without sideways scrolling, with touch targets of at least 44 px on phones.
 - Use [glossary](../GLOSSARY.md) words, but plain ones for learners: "Late cancellation", not "Cutoff".
 
 ## Learner (phone)
 
-Bottom tabs: **Home · Lessons · Progress · Licence & Bill**
+Bottom tabs: **Today · Schedule · Progress · Course**
 
-### Home
-- **Shows:** banners, next step, next lesson, lessons left, and the three tracks in one line each.
-- **Main button:** whatever the next step needs.
+| Screen | Address | Shows |
+|---|---|---|
+| Today | `/learner` | What the school changed, the next step, and the next lesson |
+| Schedule | `/learner/lessons` | Upcoming, then past |
+| Lesson | `/learner/lessons/:id` | One lesson: what changed, move, cancel |
+| Book | `/learner/lessons/book` | Free times for an included or Extra Lesson |
+| Draft | `/learner/lessons/draft` | Every held lesson, with one button to accept them |
+| Progress | `/learner/progress` | Skills weakest first, instructor notes, checklist |
+| Practice test | `/learner/progress/practice` | One question at a time, then a review before submitting |
+| Share | `/learner/progress/share` | Exactly what the viewer sees, then Create, Copy and Turn off |
+| Course | `/learner/course` | Joining, licence and tests, and bill |
+| Joining | `/learner/course/joining` | Papers and signature, each missing, submitted or checked |
+| Licence and tests | `/learner/course/test` | Test state and attempts |
+| Bill | `/learner/course/bill` | School fee with GST, government fees apart, payments, balance. Prints alone |
+| Preferences | `/learner/preferences` | Pick-up and times |
 
-| Situation | Next step shown |
-|---|---|
-| Documents or signature missing | "Finish joining" |
-| No learner's licence yet | "Prepare for your learner's licence test" → practice tests |
-| Drafted schedule waiting | "Your 20 lessons are ready" → review |
-| Lessons under way | Next lesson |
-| Balance due, driving test within 7 days | "Pay the rest before your test" |
-| Test-Ready, no test booked | "We're booking your driving test" |
-| Driving test booked | Date, time and car |
-| Failed | "Book extra lessons" |
-| Passed | Review request and next course |
-
-If several apply, show the highest in this order: pay before test, test booked, latest driving result, finish joining, schedule waiting, then the rest.
-After a fail the booking form uses unscheduled included lessons before offering paid extras. After a pass the review and Refresher enquiry go to Office by email.
-
-### Lessons
-
-When no included lessons remain to schedule, show Extra Lesson with the
-GST-inclusive price before confirmation. Cancellation states whether the charge stays.
-- **Shows:** upcoming, then past. Each has the date, time, instructor, vehicle and pick-up.
-- **Drafted schedule:** a full list with **Accept all 20**. A drafted lesson can be changed first. It shows when the draft lapses and how many lessons are still unscheduled. After lapse, ask Office for a fresh draft.
-- **Move:** the best slot is selected, with its reason. **See other free times** opens the list.
-- **Full time:** "7:00 AM is full. Closest: 7:45 AM today, 7:00 AM Wednesday."
-- **Under 3 hours to go:** Move is replaced by "It's less than 3 hours away, so this can't be moved." Cancel still works and warns first.
-- **Changed by the school:** old and new details side by side, with "You can move or cancel this free of charge."
-- **Slot just taken:** "That time has just gone", with fresh options.
-
-### Progress
-
-Office uses + and − on the Learner page to update counts such as “Simulator
-2 of 4”. Learners see the same counts here. Refresher has no checklist.
-- **Shows:** skills weakest first with level in words, instructor notes, checklist, practice tests.
-- **Practice test:** one question per screen, 10 in all, then the score and what was wrong.
-  Office sees Theory-Ready beside the learner on the Learners list after three consecutive passes.
-- **Share my progress:** creates a link. Says exactly what the viewer will see, and can be turned off.
-
-### Licence & Bill
-- Joining shows missing, waiting and checked files. Choose each image once and draw the enrolment signature with a finger. Office can open and check each document on the learner page.
-- **Shows:** documents, learner's licence dates, earliest driving test date, and tests.
-- **Bill:** school fee, GST, government fees as their own section, payments and balance. Prints cleanly.
+- **Changed by the school:** old and new details on top, and "You can move or cancel this free of charge." A change of lesson stays on Today until the learner has opened it.
+- **Under 3 hours to go:** Move is replaced by the reason. Cancel still works and says first what it uses.
+- **Time just taken:** says so and offers fresh times, without losing the choice of lesson.
+- **After a fail** the booking form uses unscheduled included lessons before offering paid extras. An Extra Lesson shows its GST-inclusive price before it is confirmed.
+- **Signing** needs drawing for now. The screen offers help from Office to anyone who can't draw.
 
 ## Instructor (phone)
 
 Bottom tabs: **Today · My hours**
 
-### Today
-- **Shows:** lessons in order, the next one expanded: learner, time, vehicle, pick-up address, phone, and three weakest skills.
-- **Main button:** **Complete lesson**. Others: **No-show**, **Report breakdown**.
-- **Complete:** tap skills practised, choose a level for each, add a note if needed, save. Pre-selects the weakest skills. Target: under 20 seconds.
-- **Report breakdown:** confirm the vehicle, then "Office has been told. 5 lessons are affected." It updates once Office approves.
-- **First lesson with a learner:** "New to you", with the last instructor's note.
-- **Test-Ready:** on the Today card after teaching, suggest confirmation when
-  all driving skills are rated above Needs work. Only eligible instructors can
-  confirm or withdraw. Office Learner and Progress show the confirmer for the
-  RTO driving test separately from Theory-Ready for the online test.
-- **Empty:** "No lessons today", with the next working day.
+| Screen | Address | Shows |
+|---|---|---|
+| Today | `/instructor` | The lesson to act on now, then the rest of the day |
+| Lesson | `/instructor/lessons/:id` | Learner, car, pick-up, weakest skills. Complete and No-show |
+| Incident | `/instructor/incidents/:id` | A breakdown they reported, and how far Office has got |
+| My hours | `/instructor/hours` | Completed lessons, hours and pay for the month |
 
-### My hours
-- **Shows:** completed lessons, hours and pay for the month.
+- **Complete:** weakest skills are listed but not rated. Only the skills tapped are saved.
+- **Report breakdown:** confirms the car first. The report stays on Today until Office decides.
+- **Ready for the driving test** is the instructor's own confirmation, apart from practice tests.
 
 ## Office (desktop)
 
-Top navigation: **Today · Learners · Instructors · Vehicles · Business**, with search always visible.
-Search by part of a name or phone. Results open the Enquiry or Learner; no matches offer a new Enquiry.
+Top navigation: **Today · People · Fleet · Business**, with search always visible. Search finds people by part of a name or phone. No match offers a new Enquiry with what was typed.
 
-### Today
-Based on prototype variant C, with parts of B.
+| Screen | Address | Shows |
+|---|---|---|
+| Today | `/office` | What needs action now, then what is coming, with the Schedule one tap away |
+| Attention | `/office?view=attention` | Every Attention Item, by urgency |
+| Schedule | `/office?view=schedule` | The day board, or the same day as an agenda list |
+| Recovery Plan | `/office/recovery-plans/:id` | One incident: who to call, what is ready, what needs a decision |
+| Unplaced lesson | `/office/unplaced-lessons/:id` | Closest slots, each with the Need it breaks |
+| Scheduled lesson | `/office/schedule/lessons/:id` | Change or cancel one lesson |
+| People | `/office/people` | Learners, Enquiries and Instructors, and drafting several courses |
+| Enquiry | `/office/learners/enquiries/:id` | Follow-ups, Trial Lesson and Enrol |
+| Learner | `/office/learners/:id` | Next for Office, with Schedule, Progress, Joining, Licence and tests, and Bill one step below |
+| Instructor | `/office/instructors/:id` | Shifts, leave, affected lessons, details |
+| Fleet | `/office/vehicles` | Status and next thing due |
+| Vehicle | `/office/vehicles/:id` | Papers, affected lessons, expenses, fines, usage, service status |
+| Business | `/office/business` | Overview, who owes, results and costs for a day, week or month |
 
-- **Top:** Attention Items as a row, most urgent first. Selecting one opens it below.
-- **Middle:** the day board, vehicles against 6 AM to 8 PM. A switch shows instructors instead.
-- **Bottom:** the selected Recovery Plan. Each lesson shows what changes, why this fix, and a way to choose another.
-- **Waiting learner:** a banner with **Call**, above the plan.
-- **Main button (ticket 10):** **Approve 4 fixes**. The number is how many are ready.
-  Ticket 11 adds notification and changes the label to **Approve 4 and notify**.
+### Recovery Plan
+- **Waiting learner** comes first, with **Call** and then **Reached** or **No answer**.
+- **Approve 4 moves and notify** applies only what Office reviewed. If someone else changed the plan, nothing is applied until the differences are reviewed.
+- Other options stay closed until asked for. **Compare schedule** keeps the incident and the date.
+- **Learners told** separates the in-app notice, the email and any call. Anyone whose email failed stays listed until reached.
+- Approving moves lessons only. The car returns to service by its own button on its page.
 
 | Lesson on the board | Look |
 |---|---|
 | Normal | Plain block |
-| Affected, at its old place | Striped |
-| Proposed | Outlined, joined by a line to its old place |
-| Needs a decision | Solid, labelled "Decide" |
-| Moved and told | Tick |
+| Affected, at its old place | Striped, labelled "Affected" |
+| Proposed | Separate block, labelled "Proposed" |
+| Needs a decision | Labelled "Needs a decision" |
+| Moved | Labelled "Moved", with a green border |
 
-- **After approving (ticket 10):** "4 lessons moved. 1 lesson still needs you."
-  Ticket 11 adds learner notifications and names any email failures, with a Call button.
-- **Nothing wrong:** "Nothing needs fixing", with the day board.
-- **Failed driving test:** Book a new date opens that learner’s booking form. The item clears when booked.
-- **Unplaced lesson:** an Attention Item that opens the closest slots, each with the Need it breaks in plain words. Slots that break a Need Office can't override are shown, but can't be chosen. To place one that breaks a Need, Office confirms the learner has agreed, gives a reason, and is reminded to call them.
-- **Changing by hand:** select a lesson, then choose a slot or cancel. A successful change sends a Home message and email. If email fails or is unavailable, the confirmation offers **Call**. The reason stays private.
+### People
+- **Enrolment and invitation are separate.** If the email fails, the learner is still enrolled and Office sends a new invitation, which ends the earlier link.
+- **Draft courses:** select learners with a course and a valid licence. Results say how many lessons were held and how many remain.
+- **Record leave:** leave that affects today opens its Recovery Plan. Later days raise an Attention Item, and **Prepare replacements for today** plans them when the day comes.
+- **Test reservation:** a cancelled car reservation is flagged and can be made again without a new attempt. The RTO appointment stays.
 
-### Learners
-- **List:** name, phone, course, and where they are on each track. Filters: enquiries, waiting for licence, ready for test, owes money.
-- **Draft selected courses:** select learners with a recorded valid licence. The results show how many lessons were drafted and how many remain unscheduled for each learner.
-- **New enquiry:** one short form. A known phone number opens the existing record.
-- **Learner page:** tracks and next step on top, then lessons, progress, documents, licence, bill and history.
-- **Enrol:** Office selects a course on the Enquiry, filling in missing email,
-  Refresher count and full licence if needed. Optionally record the first half.
-  The email opens a password form, then the learner logs in.
+### Fleet and Business
+- **Fines:** FirstGear suggests who was driving. Nobody is responsible until Office confirms.
+- **Payments** are read back before saving.
+- Every Business figure has its period. "Not enough data yet" replaces 0% when nothing has happened. Print includes the whole report, whichever view is open. Export gives CSV.
 
-### Instructors
-- **List:** who is on shift now, today's lessons and hours this month.
-- **Instructor page:** vehicle types, shifts, breaks, leave, pay rate.
-- **Add leave for today:** opens its Recovery Plan if it affects a lesson. Lessons on later days raise an Attention Item.
+## Older addresses
 
-### Vehicles
-- **List:** status, next thing due, cost this month, breakdowns.
-- **Vehicle page:** papers and service dates, expenses, breakdowns, fines, and who used it when.
-- **Add a fine:** enter vehicle and time, see the lesson, then confirm or correct it.
-
-### Business
-
-Office can download the selected figures as CSV or print to PDF. The print
-layout hides navigation and controls, keeps table rows together and retains dates.
-
-The period applies to vehicle costs and breakdowns and both outcome ratios.
-Each ratio shows the count, denominator and percentage, or “Not enough data yet”.
-- **Switch:** today, this week, this month.
-- **Shows:** income by course and by payment method, who owes money, cost and breakdowns per vehicle, first-try pass rate, enquiries that became learners, and hours and pay.
-- **Export:** CSV, or print to PDF.
-- Label every figure with its period. Show "Not enough data yet" instead of 0% when nothing has happened.
+Emails and notices already sent keep working: `/learner/licence` with `#joining`, `#tests` or `#bill`, `/learner/lessons#book` and `#lesson-…`, `/learner/progress#practice`, `/office/learners`, `/office/instructors` and `#book-test` all open the matching new screen.
 
 ## Shared progress link
 

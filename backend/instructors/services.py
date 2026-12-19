@@ -227,6 +227,10 @@ def detail(instructor, *, affected_lessons=()):
     }
 
 
+def with_affected(instructor):
+    return detail(instructor, affected_lessons=affected(instructor))
+
+
 def list_instructors():
     return [detail(row) for row in Instructor.objects.order_by("name", "pk")]
 
@@ -262,6 +266,14 @@ def add_leave(instructor_id, data):
         Instructor.objects.select_for_update(), pk=instructor_id
     )
     return Leave.objects.create(instructor=instructor, **data)
+
+
+def hold_leave(instructor_id, leave_id):
+    """One instructor's recorded leave, held until the transaction ends."""
+    get_object_or_404(Instructor.objects.select_for_update(), pk=instructor_id)
+    return get_object_or_404(
+        Leave.objects.select_related("instructor"), pk=leave_id, instructor_id=instructor_id
+    )
 
 
 @transaction.atomic

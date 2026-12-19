@@ -1,38 +1,80 @@
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/shared/ui/table'
-import { Download, Printer } from 'lucide-react'
-import { Card } from '@/shared/ui/card'
-import { ErrorMessage, Loading } from '@/shared/ui/feedback'
-import { Button } from '@/shared/ui/button'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Download, Printer } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { oneOf, TaskLink, useQueryState } from '@/app/navigation'
 import { api, unwrap } from '@/shared/api/client'
-import { useToken } from '@/shared/session'
+import type { components } from '@/shared/api/schema'
+import { count, dateText, hoursText, money } from '@/shared/format'
+import { Button } from '@/shared/ui/button'
+import { DataTable } from '@/shared/ui/data-table'
+import { Choices, Loaded, PageHeader, Refusal } from '@/shared/ui/page'
 
-type Period = 'today' | 'week' | 'month'
-const periods: { value: Period; label: string }[] = [
-  { value: 'today', label: 'Today' },
-  { value: 'week', label: 'This week' },
-  { value: 'month', label: 'This month' },
+type Report = components['schemas']['Business']
+type Period = Report['period']
+type View = '' | 'income' | 'dues' | 'outcomes' | 'fleet' | 'pay'
+
+const views: readonly (readonly [View, string])[] = [
+  ['', 'Summary'], ['income', 'Income'], ['dues', 'Who owes'], ['outcomes', 'Outcomes'], ['fleet', 'Fleet costs'], ['pay', 'Instructor pay'],
 ]
-const money = (paise: number) => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR',
-}).format(paise / 100)
+const none = 'Not enough data yet'
+
+function Lines({ rows }: { rows: [string, ReactNode][] }) {
+  return <dl className="divide-y border-y tabular-nums">{rows.map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-1.5">
+    <dt>{label}</dt><dd className="text-right">{value}</dd></div>)}</dl>
+}
+
+/** One part of the report. The printed report always has every part, whichever is on screen. */
+function Part({ on, title, note, children }: { on: boolean; title: string; note?: string; children: ReactNode }) {
+  return <section className={`${on ? 'grid' : 'hidden print:grid'} max-w-3xl gap-2 print:gap-1`}><h2>{title}</h2>{note && <p className="text-muted-foreground">{note}</p>}{children}</section>
+}
+
+function ratio({ count: passed, total, percent }: components['schemas']['Ratio'], unit: string) {
+  return percent === null ? none : `${passed} of ${count(total, unit)} (${percent}%)`
+}
+
+function Detail({ data, view }: { data: Report; view: View }) {
+  const owed = data.dues.reduce((sum, row) => sum + row.balance_paise, 0)
+  const amount = (paise: number) => data.has_data ? money(paise) : none
+  const outcomes: [string, ReactNode][] = [['Driving tests passed first time', ratio(data.first_try, 'learner')], ['Enquiries that enrolled', ratio(data.conversion, 'enquiry').replace(/enquirys/, 'enquiries')]]
+  return <>
+    <Part on={view === ''} title="Money">
+      <Lines rows={[['School charges', amount(data.school_charges_paise)], ['Government fees', amount(data.government_fees_paise)],
+        ['Payments received', amount(data.receipts_paise)], [`Balances on ${dateText(data.to_date)}`, `${money(owed)} from ${count(data.dues.length, 'learner')}`]]} />
+    </Part>
+    <Part on={view === 'income'} title="School charges" note="Charged in this period, including GST. This isn’t what was collected.">
+      {!data.has_data ? <p>{none}</p> : <Lines rows={[...data.courses.map((row): [string, ReactNode] => [row.name, money(row.amount_paise)]), ['Extra lessons', money(data.extra_lessons_paise)],
+        ['Licence services', money(data.licence_services_paise)], ['Refresher lessons', money(data.refresher_lessons_paise)], ['Total school charges', <b key="total">{money(data.school_charges_paise)}</b>]]} />}
+    </Part>
+    <Part on={view === 'income'} title="Government fees" note="Passed on to the RTO. Not school income, and no GST.">
+      {!data.has_data ? <p>{none}</p> : <Lines rows={[['Government fees charged', money(data.government_fees_paise)]]} />}
+    </Part>
+    <Part on={view === 'income'} title="Payments received" note="Payments aren’t matched to charges, so this can differ from what was charged.">
+      {!data.has_data ? <p>{none}</p> : <Lines rows={[['Cash', money(data.receipts_by_method_paise.cash)], ['Card', money(data.receipts_by_method_paise.card)], ['UPI', money(data.receipts_by_method_paise.upi)], ['Total received', <b key="total">{money(data.receipts_paise)}</b>]]} />}
+    </Part>
+    <Part on={view === 'dues'} title={`Who owes on ${dateText(data.to_date)}`}>
+      {data.dues.length === 0 ? <p>Nobody owes anything.</p> : <DataTable label="Who owes" columns={[{ name: 'Learner', plain: true }, { name: 'Balance', numeric: true }]} rows={data.dues.map((row) => ({ key: String(row.learner_id), cells: [
+        <TaskLink key="name" back="Business" id={`due-${row.learner_id}`} className="inline-flex min-h-9 items-center text-primary underline max-md:min-h-11 print:min-h-0" to={`/office/learners/${row.learner_id}/bill`}>{row.learner}</TaskLink>, money(row.balance_paise)] }))} />}
+    </Part>
+    <Part on={view === '' || view === 'outcomes'} title="Outcomes"><Lines rows={outcomes} /></Part>
+    <Part on={view === 'fleet'} title="Fleet costs">
+      {data.vehicles.length === 0 ? <p>{none}</p> : <DataTable label="Fleet costs" columns={[{ name: 'Vehicle', plain: true }, { name: 'Running cost', numeric: true }, { name: 'Breakdowns', numeric: true }]}
+        rows={data.vehicles.map((row) => ({ key: row.name, cells: [row.name, money(row.cost_paise), row.breakdowns] }))} />}
+    </Part>
+    <Part on={view === 'pay'} title="Instructor pay" note="From lessons completed in this period.">
+      {data.instructors.length === 0 ? <p>{none}</p> : <DataTable label="Instructor pay" columns={[{ name: 'Instructor', plain: true }, { name: 'Taught', numeric: true }, { name: 'Pay', numeric: true }]}
+        rows={data.instructors.map((row) => ({ key: row.name, cells: [row.name, hoursText(row.minutes), money(row.pay_paise)] }))} />}
+    </Part>
+  </>
+}
 
 export function Business() {
-  const [period, setPeriod] = useState<Period>('today')
-  const token = useToken()
-  const query = useQuery({
-    queryKey: ['business', token, period],
-    queryFn: () => unwrap(api.GET('/api/business', { params: { query: { period } } })),
-    enabled: token !== null,
-  })
-  const data = query.data
+  const [params, update] = useQueryState()
+  const period = oneOf<Period>(params.get('period'), ['today', 'week', 'month'], 'today')
+  const view = oneOf<View>(params.get('view'), views.map(([key]) => key), '')
+  const query = useQuery({ queryKey: ['business', period], queryFn: () => unwrap(api.GET('/api/business', { params: { query: { period } } })) })
   const download = useMutation({
     mutationFn: async (selected: Period) => {
-      const blob = await unwrap(api.GET('/api/business/export', {
-        params: { query: { period: selected } }, parseAs: 'blob',
-      }))
+      const blob = await unwrap(api.GET('/api/business/export', { params: { query: { period: selected } }, parseAs: 'blob' }))
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
       link.download = `business-${selected}.csv`
@@ -40,91 +82,17 @@ export function Business() {
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)
     },
   })
-  const range = data && `${data.from_date} – ${data.to_date} (Asia/Kolkata)`
-
-  function figure(label: string, paise: number) {
-    return <li key={label} className="flex justify-between gap-4 border-b py-2">
-      <span>{label} · {range}</span><strong>{money(paise)}</strong>
-    </li>
-  }
-
-  return <div className="mx-auto max-w-5xl space-y-6 print:space-y-2 print:p-0 print:text-xs print:[&_tr]:break-inside-avoid print:[&_li]:break-inside-avoid print:[&_h2]:break-after-avoid print:[&_td]:py-1 print:[&_table]:text-xs print:[&_li]:py-1 print:[&_h2]:text-sm">
-    <h1>Business</h1>
-    <div role="group" aria-label="Business period" className="flex flex-wrap gap-2 print:hidden">
-      {periods.map((option) => <Button key={option.value} type="button"
-        aria-pressed={period === option.value} onClick={() => setPeriod(option.value)}
-        variant={period === option.value ? 'default' : 'outline'}>
-        {option.label}
-      </Button>)}
-      <Button variant="outline" disabled={!data || download.isPending}
-        onClick={() => download.mutate(period)}><Download />Download CSV</Button>
-      <Button variant="outline" disabled={!data} onClick={() => window.print()}><Printer />Print / Save PDF</Button>
-      {download.isError && <ErrorMessage>{download.error.message}</ErrorMessage>}
+  const { data } = query
+  return <div className="mx-auto grid max-w-5xl gap-4 print:gap-2 print:text-xs print:[&_h2]:text-sm">
+    <PageHeader title="Business" context={data && `${data.from_date === data.to_date ? dateText(data.from_date) : `${dateText(data.from_date)} to ${dateText(data.to_date)}`} (IST)`} actions={<>
+      <Button variant="outline" disabled={!data || download.isPending} onClick={() => download.mutate(period)}><Download aria-hidden />Export CSV</Button>
+      <Button variant="outline" disabled={!data} onClick={() => window.print()}><Printer aria-hidden />Print report</Button></>} />
+    <div className="flex flex-wrap items-center gap-3 print:hidden">
+      <Choices label="Period" value={period} onChange={(value) => update({ period: value === 'today' ? null : value })} options={[['today', 'Today'], ['week', 'This week'], ['month', 'This month']]} />
+      <Choices label="Report" value={view} onChange={(value) => update({ view: value })} options={views} />
     </div>
-    {query.isPending && <Loading>Loading Business…</Loading>}
-    {query.isError && <ErrorMessage>{query.error.message}</ErrorMessage>}
-    {data && <>
-      {!data.has_data ? <p role="status">Not enough data yet</p> : <>
-        <Card asChild className="gap-2 p-5 tabular-nums print:gap-1 print:p-2 print:text-xs"><section>
-          <h2 className="text-lg font-semibold">School charges · {range}</h2>
-          <p>GST-inclusive charges recorded in this period, not payments collected.</p>
-          <ul>
-            {data.courses.map((course) => figure(course.name, course.amount_paise))}
-            {figure('Extra lessons', data.extra_lessons_paise)}
-            {figure('Licence services', data.licence_services_paise)}
-            {figure('Refresher lessons', data.refresher_lessons_paise)}
-            {figure('Total school charges', data.school_charges_paise)}
-          </ul>
-        </section></Card>
-        <Card asChild className="gap-2 p-5 tabular-nums print:gap-1 print:p-2 print:text-xs"><section>
-          <h2 className="text-lg font-semibold">Government fees · {range}</h2>
-          <p>Not school income; no GST.</p>
-          <ul>{figure('Government fees charged', data.government_fees_paise)}</ul>
-        </section></Card>
-        <Card asChild className="gap-2 p-5 tabular-nums print:gap-1 print:p-2 print:text-xs"><section>
-          <h2 className="text-lg font-semibold">Payments received · {range}</h2>
-          <p>Receipts are not allocated to charges, so this total can differ from school charges.</p>
-          <ul>
-            {figure('Cash received', data.receipts_by_method_paise.cash)}
-            {figure('Card received', data.receipts_by_method_paise.card)}
-            {figure('UPI received', data.receipts_by_method_paise.upi)}
-            {figure('Total received', data.receipts_paise)}
-          </ul>
-        </section></Card>
-      </>}
-      <Card asChild className="gap-2 p-5 tabular-nums print:gap-1 print:p-2 print:text-xs"><section>
-        <h2 className="text-lg font-semibold">Outcomes · {range}</h2>
-        {([['First-try driving test passes', data.first_try], ['Enquiries that enrolled', data.conversion]] as const)
-          .map(([label, ratio]) => <p key={label}>{label}: {ratio.percent === null ? 'Not enough data yet'
-            : `${ratio.count} of ${ratio.total} (${ratio.percent}%)`}</p>)}
-      </section></Card>
-      <Card asChild className="gap-2 p-5 tabular-nums print:gap-1 print:p-2 print:text-xs"><section>
-        <h2 className="text-lg font-semibold">Vehicles · {range}</h2>
-        {data.vehicles.length ? <Table className="w-full text-right">
-          <TableHeader><TableRow><TableHead className="text-left">Vehicle</TableHead><TableHead className="text-right">Running cost</TableHead><TableHead className="text-right">Breakdowns</TableHead></TableRow></TableHeader>
-          <TableBody>{data.vehicles.map((row, index) => <TableRow key={index} className="border-t">
-            <TableCell className="py-2 text-left">{row.name}</TableCell><TableCell>{money(row.cost_paise)}</TableCell><TableCell>{row.breakdowns}</TableCell>
-          </TableRow>)}</TableBody>
-        </Table> : <p>Not enough data yet</p>}
-      </section></Card>
-      <Card asChild className="gap-2 p-5 tabular-nums print:gap-1 print:p-2 print:text-xs"><section>
-        <h2 className="text-lg font-semibold">Instructor hours and pay · {range}</h2>
-        {data.instructors.length ? <Table className="w-full text-right">
-          <TableHeader><TableRow><TableHead className="text-left">Instructor</TableHead><TableHead className="text-right">Teaching time</TableHead><TableHead className="text-right">Pay</TableHead></TableRow></TableHeader>
-          <TableBody>{data.instructors.map((row, index) => <TableRow key={index} className="border-t">
-            <TableCell className="py-2 text-left">{row.name}</TableCell>
-            <TableCell>{Math.floor(row.minutes / 60)} h {row.minutes % 60} min</TableCell><TableCell>{money(row.pay_paise)}</TableCell>
-          </TableRow>)}</TableBody>
-        </Table> : <p>Not enough data yet</p>}
-      </section></Card>
-      <Card asChild className="gap-2 p-5 tabular-nums print:gap-1 print:p-2 print:text-xs"><section>
-        <h2 className="text-lg font-semibold">Who owes money · as of {data.to_date} (Asia/Kolkata)</h2>
-        {data.dues.length ? <ul>{data.dues.map((due) => <li key={due.learner_id}
-          className="flex justify-between gap-4 border-b py-2">
-          <Link className="underline" to={`/office/learners/${due.learner_id}/bill`}>{due.learner}</Link>
-          <strong>{money(due.balance_paise)} due as of {data.to_date}</strong>
-        </li>)}</ul> : <p>No outstanding balances.</p>}
-      </section></Card>
-    </>}
+    <p className="text-[.8125rem] text-muted-foreground print:hidden">Export and print have the full report for the period, not only what is on screen.</p>
+    <Refusal error={download.error} />
+    <Loaded query={query} what="the report">{(report) => <Detail data={report} view={view} />}</Loaded>
   </div>
 }

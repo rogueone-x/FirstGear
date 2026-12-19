@@ -43,25 +43,24 @@ There are three roles. The owner is part of **Office**. A parent is not a role: 
 
 | Role | Home answers | Screens |
 |---|---|---|
-| **Learner** (phone) | "What's my next step?" | Home · Lessons · Progress · Licence & Bill |
+| **Learner** (phone) | "What's my next step?" | Today · Schedule · Progress · Course |
 | **Instructor** (phone) | "Who's next, and what do they need?" | Today · My hours |
-| **Office** (desktop) | "What needs fixing now?" | Today · Learners · Instructors · Vehicles · Business |
+| **Office** (desktop) | "What needs fixing now?" | Today · People · Fleet · Business |
 
 **Learner**
-- **Home**: next step, next lesson, lessons left, and a banner for urgent changes.
-- **Lessons**: upcoming and past. Book, move or cancel.
+- **Today**: what the school changed, the next step and the next lesson.
+- **Schedule**: upcoming and past. Book, move or cancel.
 - **Progress**: Skill Ratings, practice tests and the share link.
-- **Licence & Bill**: licence dates, documents, amounts paid and owed.
+- **Course**: joining papers, licence and tests, amounts paid and owed.
 
 **Instructor**
 - **Today**: lessons in order, with pick-up address. Each opens the learner's weakest skills first. Buttons: Complete, No-show, Report breakdown.
 - **My hours**: hours taught and pay, calculated from completed lessons.
 
 **Office**
-- **Today**: Attention Items beside the day board (instructors and vehicles against time).
-- **Learners**: enquiries and learners, showing each person's place on all three tracks.
-- **Instructors**: shifts, breaks, leave, today's lessons, hours and pay.
-- **Vehicles**: papers, services, fuel, breakdowns and fines, per vehicle.
+- **Today**: Attention Items first, with the day board (instructors and vehicles against time) one step away.
+- **People**: enquiries and learners with their place on all three tracks, and instructors with their shifts, leave, lessons and pay.
+- **Fleet**: papers, services, fuel, breakdowns and fines, per vehicle.
 - **Business**: see section 8.
 - **Search** is on every Office screen.
 
