@@ -404,6 +404,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recovery-plans/{plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Applies every fix that still holds. Approving again is harmless. */
+        post: operations["recovery_plans_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recovery-plans/{plan_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Choose another option. Returns the whole plan, as other fixes may change too. */
+        put: operations["recovery_plans_items_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/slots": {
         parameters: {
             query?: never;
@@ -501,6 +535,13 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
         };
+        /** @description The ids of the plan's items, by what became of them. */
+        Approval: {
+            applied: string[];
+            /** @description No longer possible, so not applied. They have new options to choose from. */
+            stale: string[];
+            undecided: string[];
+        };
         AttentionItem: {
             key: string;
             kind: string;
@@ -543,6 +584,10 @@ export interface components {
          * @enum {string}
          */
         BreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
+        ChooseFix: {
+            /** @description Index into the item's options. */
+            chosen: number;
+        };
         Clock: {
             /** Format: date-time */
             now: string;
@@ -910,6 +955,8 @@ export interface components {
             chosen: number | null;
             decision_reason: string | null;
             told: boolean;
+            /** @description Still to fix: it hasn't moved, been cancelled or taken place. */
+            is_open: boolean;
         };
         RecoveryPlan: {
             id: string;
@@ -1845,6 +1892,69 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryPlan"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recovery_plans_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recovery_plans_items_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseFix"];
+            };
+        };
         responses: {
             200: {
                 headers: {

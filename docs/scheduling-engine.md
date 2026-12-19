@@ -147,7 +147,7 @@ A driving test keeps its time, because the RTO sets it, so only rounds 1 and 2 a
 
 This is `repair_breakdown` in `backend/scheduling/engine.py`. It only proposes: every affected lesson also keeps its old slot until Office approves.
 
-When Office changes one choice, the other undecided choices are checked again. On approval, see [Recovery Plans in the API](api-contract.md#recovery-plans).
+When Office changes one choice, the fixes not yet applied are checked again (`fixes_that_hold`): all of them must be possible at once, with every moving lesson's old slot free, so two lessons can swap. On approval, see [Recovery Plans in the API](api-contract.md#recovery-plans).
 
 ## Examples to test
 

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
@@ -6,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 
 type Item = components['schemas']['RecoveryItem']
 type Option = components['schemas']['Option']
+type Approval = components['schemas']['Approval']
 
 const zone = 'Asia/Kolkata'
 const timeFormat = new Intl.DateTimeFormat('en-IN', {
@@ -30,10 +32,48 @@ function Fix({ option, lesson }: { option: Option; lesson: Item['lesson'] }) {
   )
 }
 
-function AffectedLesson({ item }: { item: Item }) {
+const lessons = (count: number) => (count === 1 ? '1 lesson' : `${count} lessons`)
+
+/** Whose chosen fix became another one, besides the lesson Office was choosing for. */
+function alsoChanged(before: Item[], after: Item[], chosenFor: string) {
+  const fix = (item?: Item) => JSON.stringify(item && item.chosen !== null ? item.options[item.chosen] : null)
+  return after
+    .filter((item) => item.id !== chosenFor && fix(item) !== fix(before.find(({ id }) => id === item.id)))
+    .map((item) => item.lesson.learner.name)
+}
+
+function outcome({ applied, stale, undecided }: Approval) {
+  const left = stale.length + undecided.length
+  return [
+    `${lessons(applied.length)} moved.`,
+    stale.length > 0 && `${lessons(stale.length)} could no longer have the chosen fix, so there are new options.`,
+    left > 0 && `${lessons(left)} still ${left === 1 ? 'needs' : 'need'} you.`,
+  ].filter(Boolean).join(' ')
+}
+
+function AffectedLesson({ item, onChoose, disabled }: {
+  item: Item
+  onChoose?: (option: number) => void // Left out when the plan is closed
+  disabled: boolean
+}) {
   const { lesson, options, chosen } = item
+  if (!item.is_open) {
+    return (
+      <li className="space-y-2 rounded-lg border bg-card p-4">
+        <h2 className="font-semibold">{lesson.learner.name}</h2>
+        {item.told
+          ? (
+              <p>
+                <b>✓ Moved:</b> {lesson.vehicle.name} with {lesson.instructor.name},{' '}
+                {dayFormat.format(new Date(lesson.starts_at))}, {timeFormat.format(new Date(lesson.starts_at))}
+              </p>
+            )
+          : <p>Nothing to fix: this lesson is {lesson.status.replaceAll('_', ' ')}.</p>}
+      </li>
+    )
+  }
   const fix = chosen === null ? null : options[chosen]
-  const others = options.filter((_, index) => index !== chosen)
+  const others = options.map((option, index) => ({ option, index })).filter(({ index }) => index !== chosen)
   return (
     <li className="space-y-2 rounded-lg border bg-card p-4">
       <h2 className="font-semibold">
@@ -49,10 +89,18 @@ function AffectedLesson({ item }: { item: Item }) {
       {others.length > 0 && (
         <div className="text-sm">
           <p>{fix ? 'Alternatives' : 'Options'}</p>
-          <ul className="list-disc pl-5">
-            {others.map((option) => (
-              <li key={`${option.starts_at} ${option.instructor.id} ${option.vehicle.id}`}>
-                <Fix option={option} lesson={lesson} />
+          <ul className="space-y-2 pt-1">
+            {others.map(({ option, index }) => (
+              <li key={`${option.starts_at} ${option.instructor.id} ${option.vehicle.id}`}
+                className="flex items-center gap-3">
+                {onChoose && (
+                  <Button variant="outline" className="h-11" disabled={disabled}
+                    aria-label={`Choose ${option.vehicle.name} with ${option.instructor.name}, ${when(option.starts_at, lesson.starts_at)} for ${lesson.learner.name}`}
+                    onClick={() => onChoose(index)}>
+                    Choose
+                  </Button>
+                )}
+                <span><Fix option={option} lesson={lesson} /></span>
               </li>
             ))}
           </ul>
@@ -62,7 +110,7 @@ function AffectedLesson({ item }: { item: Item }) {
   )
 }
 
-/** A plain list for now. Ticket 07 adds choosing and approving, and ticket 10 the finished screen. */
+/** A plain list for now. Ticket 10 builds the finished screen. */
 export function RecoveryPlan() {
   const { planId = '' } = useParams()
   const queryClient = useQueryClient()
@@ -71,6 +119,31 @@ export function RecoveryPlan() {
     queryFn: () => unwrap(api.GET('/api/recovery-plans/{plan_id}', {
       params: { path: { plan_id: planId } },
     })),
+  })
+  const [affected, setAffected] = useState<string[]>([])
+  const choose = useMutation({
+    mutationFn: ({ itemId, chosen }: { itemId: string; chosen: number }) =>
+      unwrap(api.PUT('/api/recovery-plans/{plan_id}/items/{item_id}', {
+        params: { path: { plan_id: planId, item_id: itemId } }, body: { chosen },
+      })),
+    onMutate: () => ({ before: plan.data?.items ?? [] }),
+    onSuccess: async (changed, { itemId }, { before }) => {
+      setAffected(alsoChanged(before, changed.items, itemId))
+      queryClient.setQueryData(['recovery-plan', planId], changed)
+      await queryClient.invalidateQueries({ queryKey: ['attention'] })
+    },
+    // The plan may have changed since it was loaded.
+    onError: () => queryClient.invalidateQueries({ queryKey: ['recovery-plan', planId] }),
+  })
+  const approve = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/recovery-plans/{plan_id}/approve', {
+      params: { path: { plan_id: planId } },
+    })),
+    onMutate: () => choose.reset(),
+    onSettled: () => Promise.all(
+      [['recovery-plan', planId], ['attention'], ['office-day'], ['vehicles'], ['vehicle']]
+        .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    ),
   })
   const returnVehicle = useMutation({
     mutationFn: (vehicleId: string) => unwrap(api.POST('/api/vehicles/{vehicle_id}/return', {
@@ -96,13 +169,15 @@ export function RecoveryPlan() {
   }
 
   const { cause, closed_at, items, waiting } = plan.data
+  const ready = items.filter((item) => item.is_open && item.chosen !== null).length
+  const busy = choose.isPending || approve.isPending || returnVehicle.isPending
   return (
     <section className="max-w-3xl space-y-4" aria-labelledby="plan-title">
       <Link className="text-primary underline" to="/office">Back to Today</Link>
       <h1 id="plan-title" className="text-2xl font-semibold">Recovery Plan: {cause.title}</h1>
       {closed_at
         ? <p role="status">This plan is closed.</p>
-        : <p>Nothing has moved and nobody has been told yet.</p>}
+        : <p>Lessons move only when you approve. Learners aren’t messaged yet, so call anyone whose lesson moves.</p>}
       {waiting && (
         <p className="rounded-lg border p-4">
           <b>{waiting.learner.name} is waiting now.</b>{' '}
@@ -111,11 +186,28 @@ export function RecoveryPlan() {
       )}
       {items.length === 0 && <p>No lessons are affected.</p>}
       <ol className="space-y-3">
-        {items.map((item) => <AffectedLesson key={item.id} item={item} />)}
+        {items.map((item) => (
+          <AffectedLesson key={item.id} item={item} disabled={busy}
+            onChoose={closed_at ? undefined : (chosen) => {
+              approve.reset()
+              choose.mutate({ itemId: item.id, chosen })
+            }} />
+        ))}
       </ol>
+      {choose.isSuccess && affected.length > 0 && (
+        <p role="status">That choice also changed the fix for {affected.join(', ')}. Check before approving.</p>
+      )}
+      {choose.isError && <p role="alert">{choose.error.message}</p>}
+      {approve.isError && <p role="alert">{approve.error.message}</p>}
+      {approve.isSuccess && <p role="status">{outcome(approve.data)}</p>}
+      {!closed_at && ready > 0 && (
+        <Button className="h-11" disabled={busy} onClick={() => approve.mutate()}>
+          Approve {ready}
+        </Button>
+      )}
       {!closed_at && (
         <div className="space-y-2">
-          <Button variant="outline" className="h-11" disabled={returnVehicle.isPending}
+          <Button variant="outline" className="h-11" disabled={busy}
             onClick={() => returnVehicle.mutate(cause.vehicle.id)}>
             Return {cause.vehicle.name} to service
           </Button>

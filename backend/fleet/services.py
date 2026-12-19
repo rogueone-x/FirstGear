@@ -86,6 +86,11 @@ def _lock(vehicle_id):
     return get_object_or_404(Vehicle.objects.select_for_update(), pk=vehicle_id)
 
 
+def hold_all_in_service():
+    """Until the transaction ends, no vehicle can break down or return."""
+    list(Vehicle.objects.order_by("pk").select_for_update(no_key=True).values_list("pk"))
+
+
 @transaction.atomic
 def take_out_of_service(vehicle_id, user):
     """The vehicle's current breakdown, recorded now unless it already has one."""

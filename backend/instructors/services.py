@@ -160,6 +160,11 @@ def list_instructors():
     return [detail(row) for row in Instructor.objects.order_by("name", "pk")]
 
 
+def hold_all_availability():
+    """Until the transaction ends, nobody's shifts or leave can change."""
+    list(Instructor.objects.order_by("pk").select_for_update(no_key=True).values_list("pk"))
+
+
 @transaction.atomic
 def save_instructor(data, instructor_id=None):
     if instructor_id is None:
