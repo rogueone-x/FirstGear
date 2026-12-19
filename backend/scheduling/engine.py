@@ -193,6 +193,20 @@ class Slots(NamedTuple):
     closest: list[NearMiss]  # Only when there are no options, and never applied automatically
 
 
+class Slot(NamedTuple):
+    """One exact instructor, vehicle and start, to check for a request."""
+
+    request: Request
+    instructor_id: int
+    vehicle_id: int
+    starts_at: datetime
+
+
+class Holding(NamedTuple):
+    fixes: dict[int, Option]  # By the lesson each replaces
+    school: School  # With those slots taken too, and every old one kept
+
+
 class Placement(NamedTuple):
     request: Request
     chosen: Option | None  # The best option, if there was one
@@ -207,6 +221,7 @@ class Disrupted:
     instructor_id: int
     starts_at: datetime
     is_test: bool
+    undecided: bool = False  # Only find its options: Office is to choose, so it takes no slot
 
 
 class Repair(NamedTuple):
@@ -257,6 +272,40 @@ def find_slots(request: Request, school: School) -> Slots:
         )
     )
     return Slots(options, [])
+
+
+def check_slot(slot: Slot, school: School) -> Option | None:
+    """The slot, if it still breaks no Need."""
+    day = slot.starts_at.astimezone(school.tz).date()
+    slots = find_slots(
+        replace(slot.request, first_day=day, last_day=day),
+        replace(
+            school,
+            instructors=[row for row in school.instructors if row.id == slot.instructor_id],
+            vehicles=[row for row in school.vehicles if row.id == slot.vehicle_id],
+        ),
+    )
+    return next((o for o in slots.options if o.starts_at == slot.starts_at), None)
+
+
+def fixes_that_hold(fixes: list[Slot], school: School) -> Holding:
+    """Which lessons can all move at once, so that two may swap. Earlier fixes win a clash.
+
+    A lesson that can't move stays where it is, perhaps in the way of another that could. So each
+    time one drops out, the rest are checked again.
+    """
+    while True:
+        moving = {fix.request.replacing for fix in fixes}
+        after = replace(school, bookings=[b for b in school.bookings if b.lesson_id not in moving])
+        taken, holding = school, {}
+        for fix in fixes:
+            if option := check_slot(fix, after):
+                holding[fix.request.replacing] = option
+                after = _with_taken(after, fix.request, option)
+                taken = _with_taken(taken, fix.request, option)
+        if len(holding) == len(fixes):
+            return Holding(holding, taken)
+        fixes = [fix for fix in fixes if fix.request.replacing in holding]
 
 
 def _distance(request: Request, starts_at: datetime) -> timedelta:
@@ -416,12 +465,13 @@ def repair_breakdown(lessons: list[Disrupted], school: School) -> list[Repair]:
     """Find each lesson another slot, most urgent learner first, as if those before had moved.
 
     The broken-down vehicle must already be out of service in `school`. As in `place_together`,
-    every lesson keeps its old slot too, since Office may yet refuse the move.
+    every lesson keeps its old slot too, since Office may yet refuse the move. Undecided lessons
+    come last, so that they are offered only what the others leave.
     """
     repairs = []
-    for lesson in sorted(lessons, key=lambda lesson: _turn(lesson.request, school)):
+    for lesson in sorted(lessons, key=lambda l: (l.undecided, _turn(l.request, school))):
         options = _varied(_breakdown_rounds(lesson, school))
-        if options and not lesson.is_test:
+        if options and not lesson.is_test and not lesson.undecided:
             repairs.append(Repair(lesson, options[: 1 + MOST_ALTERNATIVES], 0))
             school = _with_taken(school, lesson.request, options[0])
         else:

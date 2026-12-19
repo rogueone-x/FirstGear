@@ -46,6 +46,9 @@ class RecoveryItemSerializer(serializers.Serializer):
     )
     decision_reason = serializers.CharField(allow_null=True)
     told = serializers.BooleanField()
+    is_open = serializers.BooleanField(
+        help_text="Still to fix: it hasn't moved, been cancelled or taken place."
+    )
 
 
 class RecoveryPlanSerializer(serializers.Serializer):
@@ -54,3 +57,18 @@ class RecoveryPlanSerializer(serializers.Serializer):
     closed_at = serializers.DateTimeField(allow_null=True)
     waiting = WaitingLearnerSerializer(allow_null=True)
     items = RecoveryItemSerializer(many=True)
+
+
+class ChooseFixSerializer(serializers.Serializer):
+    chosen = serializers.IntegerField(min_value=0, help_text="Index into the item's options.")
+
+
+class ApprovalSerializer(serializers.Serializer):
+    """The ids of the plan's items, by what became of them."""
+
+    applied = serializers.ListField(child=serializers.CharField())
+    stale = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="No longer possible, so not applied. They have new options to choose from.",
+    )
+    undecided = serializers.ListField(child=serializers.CharField())

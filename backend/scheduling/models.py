@@ -97,3 +97,24 @@ class Lesson(Record):
                 for resource in ("instructor", "vehicle", "person")
             ],
         ]
+
+
+class LessonChange(Record):
+    """One move of a lesson: what it was, what it became, who moved it and why."""
+
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name="changes")
+    old_instructor = models.ForeignKey(
+        "instructors.Instructor", on_delete=models.PROTECT, related_name="+"
+    )
+    new_instructor = models.ForeignKey(
+        "instructors.Instructor", on_delete=models.PROTECT, related_name="+"
+    )
+    old_vehicle = models.ForeignKey("fleet.Vehicle", on_delete=models.PROTECT, related_name="+")
+    new_vehicle = models.ForeignKey("fleet.Vehicle", on_delete=models.PROTECT, related_name="+")
+    old_starts_at = models.DateTimeField()
+    new_starts_at = models.DateTimeField()
+    changed_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
+    reason = models.TextField()
+
+    class Meta:
+        db_table = "lesson_changes"

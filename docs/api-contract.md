@@ -50,6 +50,7 @@ type Lesson = {
   pickup_address: string | null
   number: number | null          // 12, as in "lesson 12 of 20"
   can_move: boolean
+  can_cancel: boolean
   cancel_uses_lesson: boolean    // drives the warning before cancelling
   changed_by_school: boolean
 }
@@ -64,7 +65,7 @@ type AttentionItem = {
 }
 ```
 
-The server decides `can_move` and `cancel_uses_lesson`. Screens never work out the Cutoff themselves.
+The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens never work out the Cutoff themselves.
 
 ## Login
 
@@ -116,7 +117,7 @@ GET /learners/me/home
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `POST /lessons/{id}/move` | L O | Move to a chosen option |
-| `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
+| `POST /lessons/{id}/cancel` | L O | Cancel an upcoming confirmed lesson; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson with optional ratings and a lesson note |
 | `POST /lessons/{id}/no-show` | I | |
 | `GET /instructors/me/today` | I | Today's lessons with skill ratings and handover, and next working day |
@@ -150,6 +151,7 @@ Report breakdown calls
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
+- Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
 
 ```json
@@ -167,7 +169,7 @@ POST /lessons/812/complete
 | `PUT /instructors/{id}/leave/{leave_id}` | O | Correct an existing leave interval; returns confirmed lessons affected |
 | `GET /recovery-plans/{id}` | O | |
 | `PUT /recovery-plans/{id}/items/{item}` | O | Choose another option: `{ "chosen": 1 }` |
-| `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice, then tell learners |
+| `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice (ticket 11 then tells learners) |
 
 ```json
 GET /recovery-plans/9
@@ -177,9 +179,9 @@ GET /recovery-plans/9
   "closed_at": null,
   "waiting": { "learner": { "id": "31", "name": "Rohan" }, "phone": "+919800000031" },
   "items": [
-    { "id": "1", "lesson": {}, "options": [], "chosen": 0, "decision_reason": null, "told": false },
+    { "id": "1", "lesson": {}, "options": [], "chosen": 0, "decision_reason": null, "told": false, "is_open": true },
     { "id": "4", "lesson": {}, "options": [], "chosen": null,
-      "decision_reason": "Car 7 is reserved for Arjun's driving test. Changing a test-day car needs your decision.", "told": false }
+      "decision_reason": "Car 7 is reserved for Arjun's driving test. Changing a test-day car needs your decision.", "told": false, "is_open": true }
   ]
 }
 ```
@@ -194,10 +196,17 @@ GET /recovery-plans/9
 `approve` returns:
 
 ```json
-{ "applied": ["1", "2", "3", "5"], "stale": [], "undecided": ["4"], "email_failed": [] }
+{ "applied": ["1", "2", "3", "5"], "stale": [], "undecided": ["4"] }
 ```
 
-A stale item comes back with new options, and the rest still go through. Approving twice is harmless, because applied items are skipped.
+- Ticket 11 adds `email_failed`.
+- A stale item gets new `options` and `chosen` becomes null, so nothing Office hasn't seen can be approved. The rest still go through.
+- Approving twice is harmless, because applied items are skipped.
+- An item's `is_open` is false once its lesson has moved, been cancelled or taken place. Only open items can be chosen for or approved.
+- An item's `told` is true once its fix is applied, and its `lesson` then shows the new place.
+- The plan stays open when every item is applied, until the vehicle returns. Choosing or approving in a closed plan is `INVALID`.
+
+Choosing another option returns the whole plan. Fixes that still hold stay as they are. One that clashes with the new choice gets a new fix. Undecided items get fresh options and stay undecided, and so does the chosen item if its option has just gone. A lesson that was cancelled or has taken place is skipped.
 
 ## Office
 

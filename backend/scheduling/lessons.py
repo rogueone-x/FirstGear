@@ -1,16 +1,16 @@
-"""Course booking and the lesson projections learners see."""
+"""Lesson booking, cancellation, and the projections learners see."""
 
-from dataclasses import replace
 from datetime import timedelta
 
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 
-from common.errors import ApiError, not_found
+from common import clock
+from common.errors import ApiError, invalid, not_allowed, not_found
 from learners.models import Person
 from scheduling import engine, services
-from scheduling.models import Lesson, LessonKind, LessonStatus
+from scheduling.models import Lesson, LessonChange, LessonKind, LessonStatus
 
 CUTOFF = timedelta(hours=3)
 OVERLAP_CONSTRAINTS = ("no_instructor_overlap", "no_vehicle_overlap", "no_person_overlap")
@@ -21,10 +21,33 @@ class SlotTaken(Exception):
     pass
 
 
-def _lock_day(day):
-    # Namespace the key so other advisory locks can't accidentally share it.
+def lock_days(days):
+    """Let nobody else book on these dates until the transaction ends."""
     with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [BOOKING_LOCK, day.toordinal()])
+        for day in sorted(set(days)):  # Always in the same order, so that nobody deadlocks
+            # Namespace the key so other advisory locks can't accidentally share it.
+            cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [BOOKING_LOCK, day.toordinal()])
+
+
+def move_by_school(lesson, option, user, reason):
+    """Move a lesson for the school, and record it. The caller locks and checks the new slot."""
+    LessonChange.objects.create(
+        lesson=lesson,
+        old_instructor_id=lesson.instructor_id,
+        new_instructor_id=option.instructor.id,
+        old_vehicle_id=lesson.vehicle_id,
+        new_vehicle_id=option.vehicle.id,
+        old_starts_at=lesson.starts_at,
+        new_starts_at=option.starts_at,
+        changed_by=user,
+        reason=reason,
+    )
+    lesson.instructor_id, lesson.vehicle_id = option.instructor.id, option.vehicle.id
+    lesson.starts_at, lesson.ends_at = option.starts_at, option.ends_at
+    lesson.changed_by_school = True
+    lesson.save(
+        update_fields=["instructor", "vehicle", "starts_at", "ends_at", "changed_by_school"]
+    )
 
 
 def _counts(enrolment, now):
@@ -52,7 +75,7 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
             # Serialize this learner's allowance across dates, then the day's timetable.
             person = get_object_or_404(Person.objects.select_for_update(), pk=learner_id)
             # A valid slot, including any pick-up, always fits on its local date.
-            _lock_day(day)
+            lock_days([day])
             enrolment = services.active_enrolment(person)
             if enrolment is None:
                 raise not_found()
@@ -67,13 +90,9 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
                 raise ApiError(
                     409, "NEEDS_LICENCE", "You need a valid licence to book for this date."
                 )
-            school = replace(
-                school,
-                instructors=[row for row in school.instructors if row.id == instructor_id],
-                vehicles=[row for row in school.vehicles if row.id == vehicle_id],
+            option = engine.check_slot(
+                engine.Slot(request, instructor_id, vehicle_id, starts_at), school
             )
-            slots, _ = engine.find_slots(request, school)
-            option = next((slot for slot in slots if slot.starts_at == starts_at), None)
             if option is None:
                 raise SlotTaken()
             lesson = Lesson.objects.create(
@@ -95,9 +114,46 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
         raise SlotTaken() from exc
 
 
+def _can_cancel(lesson, now):
+    return lesson.status == LessonStatus.CONFIRMED and lesson.starts_at > now
+
+
+def _cancel_uses_lesson(lesson, now):
+    return (
+        _can_cancel(lesson, now)
+        and now > lesson.starts_at - CUTOFF
+        and not lesson.changed_by_school
+        and lesson.kind == LessonKind.COURSE
+    )
+
+
+@transaction.atomic
+def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None):
+    lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
+    if learner_id is not None and lesson.person_id != learner_id:
+        raise not_allowed()
+    now = clock.now()
+    if not _can_cancel(lesson, now):
+        raise invalid("Only an upcoming confirmed lesson can be cancelled.")
+    uses_lesson = learner_id is not None and _cancel_uses_lesson(lesson, now)
+    if expected_uses_lesson is not None and expected_uses_lesson != uses_lesson:
+        raise ApiError(
+            409,
+            "CANCELLATION_CHANGED",
+            "The cancellation consequence changed. Review it before confirming again.",
+        )
+    lesson.status = (
+        LessonStatus.CANCELLED_BY_SCHOOL
+        if learner_id is None
+        else LessonStatus.CANCELLED_BY_LEARNER
+    )
+    lesson.uses_lesson = uses_lesson
+    lesson.save(update_fields=["status", "uses_lesson"])
+    return lesson
+
+
 def lesson_data(lesson, now, number):
-    upcoming = lesson.status == LessonStatus.CONFIRMED and lesson.starts_at >= now
-    before_start = upcoming and lesson.starts_at > now
+    before_start = _can_cancel(lesson, now)
     after_cutoff = now > lesson.starts_at - CUTOFF
     return {
         "id": str(lesson.pk),
@@ -111,12 +167,8 @@ def lesson_data(lesson, now, number):
         "pickup_address": (lesson.person.pickup_address or None) if lesson.has_pickup else None,
         "number": number,
         "can_move": before_start and (lesson.changed_by_school or not after_cutoff),
-        "cancel_uses_lesson": (
-            before_start
-            and after_cutoff
-            and not lesson.changed_by_school
-            and lesson.kind == LessonKind.COURSE
-        ),
+        "can_cancel": before_start,
+        "cancel_uses_lesson": _cancel_uses_lesson(lesson, now),
         "changed_by_school": lesson.changed_by_school,
     }
 

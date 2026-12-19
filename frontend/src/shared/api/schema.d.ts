@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons/{lesson_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lessons_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lessons/{lesson_id}/complete": {
         parameters: {
             query?: never;
@@ -413,6 +429,40 @@ export interface paths {
         };
         get: operations["recovery_plans_retrieve"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recovery-plans/{plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Applies every fix that still holds. Approving again is harmless. */
+        post: operations["recovery_plans_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recovery-plans/{plan_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Choose another option. Returns the whole plan, as other fixes may change too. */
+        put: operations["recovery_plans_items_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -533,6 +583,13 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
         };
+        /** @description The ids of the plan's items, by what became of them. */
+        Approval: {
+            applied: string[];
+            /** @description No longer possible, so not applied. They have new options to choose from. */
+            stale: string[];
+            undecided: string[];
+        };
         AttentionItem: {
             key: string;
             kind: string;
@@ -575,6 +632,13 @@ export interface components {
          * @enum {string}
          */
         BreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
+        CancelLesson: {
+            expected_uses_lesson?: boolean;
+        };
+        ChooseFix: {
+            /** @description Index into the item's options. */
+            chosen: number;
+        };
         Clock: {
             /** Format: date-time */
             now: string;
@@ -791,6 +855,7 @@ export interface components {
             pickup_address: string | null;
             number: number | null;
             can_move: boolean;
+            can_cancel: boolean;
             cancel_uses_lesson: boolean;
             changed_by_school: boolean;
         };
@@ -822,6 +887,17 @@ export interface components {
             ends_at: string;
             reason?: string;
         };
+        LessonCancelled: {
+            id: string;
+            status: components["schemas"]["LessonCancelledStatusEnum"];
+            uses_lesson: boolean;
+        };
+        /**
+         * @description * `cancelled_by_learner` - cancelled_by_learner
+         *     * `cancelled_by_school` - cancelled_by_school
+         * @enum {string}
+         */
+        LessonCancelledStatusEnum: "cancelled_by_learner" | "cancelled_by_school";
         /**
          * @description * `trial` - Trial
          *     * `course` - Course
@@ -971,6 +1047,8 @@ export interface components {
             chosen: number | null;
             decision_reason: string | null;
             told: boolean;
+            /** @description Still to fix: it hasn't moved, been cancelled or taken place. */
+            is_open: boolean;
         };
         RecoveryPlan: {
             id: string;
@@ -1840,6 +1918,55 @@ export interface operations {
             };
         };
     };
+    lessons_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelLesson"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCancelled"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     lessons_complete_create: {
         parameters: {
             query?: never;
@@ -1970,6 +2097,69 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryPlan"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recovery_plans_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recovery_plans_items_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseFix"];
+            };
+        };
         responses: {
             200: {
                 headers: {
