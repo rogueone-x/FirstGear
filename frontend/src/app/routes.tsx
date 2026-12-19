@@ -1,0 +1,145 @@
+import {
+  CalendarDays,
+  Car,
+  ChartColumn,
+  CircleGauge,
+  Clock,
+  House,
+  IdCard,
+  TrendingUp,
+  UserRound,
+  Users,
+} from 'lucide-react'
+import { createBrowserRouter, Link } from 'react-router'
+import { GoHome, RoleSection } from '@/app/guards'
+import { LoginPage } from '@/app/LoginPage'
+import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
+import { Today as InstructorToday } from '@/features/instructor/Today'
+import { Home as LearnerHome } from '@/features/learner/Home'
+import { Today as OfficeToday } from '@/features/office/Today'
+import { Button } from '@/shared/ui/button'
+import { EmptyScreen } from '@/shared/ui/empty-screen'
+
+const learnerNav: NavItem[] = [
+  { to: '/learner', label: 'Home', icon: House },
+  { to: '/learner/lessons', label: 'Lessons', icon: CalendarDays },
+  { to: '/learner/progress', label: 'Progress', icon: TrendingUp },
+  { to: '/learner/licence', label: 'Licence & Bill', icon: IdCard },
+]
+
+const instructorNav: NavItem[] = [
+  { to: '/instructor', label: 'Today', icon: CalendarDays },
+  { to: '/instructor/hours', label: 'My hours', icon: Clock },
+]
+
+const officeNav: NavItem[] = [
+  { to: '/office', label: 'Today', icon: CircleGauge },
+  { to: '/office/learners', label: 'Learners', icon: Users },
+  { to: '/office/instructors', label: 'Instructors', icon: UserRound },
+  { to: '/office/vehicles', label: 'Vehicles', icon: Car },
+  { to: '/office/business', label: 'Business', icon: ChartColumn },
+]
+
+// Replace an EmptyScreen below with the real one from features/ when its ticket is built.
+export const router = createBrowserRouter([
+  { path: '/', element: <GoHome /> },
+  { path: '/login', element: <LoginPage /> },
+  {
+    path: '/learner',
+    element: <RoleSection role="learner" shell={PhoneShell} nav={learnerNav} />,
+    children: [
+      { index: true, element: <LearnerHome /> },
+      {
+        path: 'lessons',
+        element: (
+          <EmptyScreen title="Lessons">
+            Your lessons will appear here once Office has scheduled them.
+          </EmptyScreen>
+        ),
+      },
+      {
+        path: 'progress',
+        element: (
+          <EmptyScreen title="Progress">
+            Your skills will appear here after your first lesson.
+          </EmptyScreen>
+        ),
+      },
+      {
+        path: 'licence',
+        element: (
+          <EmptyScreen title="Licence & Bill">
+            Your licence dates and your bill will appear here once you have joined a course.
+          </EmptyScreen>
+        ),
+      },
+    ],
+  },
+  {
+    path: '/instructor',
+    element: <RoleSection role="instructor" shell={PhoneShell} nav={instructorNav} />,
+    children: [
+      { index: true, element: <InstructorToday /> },
+      {
+        path: 'hours',
+        element: (
+          <EmptyScreen title="My hours">
+            Your hours and pay will appear here after your first completed lesson.
+          </EmptyScreen>
+        ),
+      },
+    ],
+  },
+  {
+    path: '/office',
+    element: <RoleSection role="office" shell={DesktopShell} nav={officeNav} />,
+    children: [
+      { index: true, element: <OfficeToday /> },
+      {
+        path: 'learners',
+        element: (
+          <EmptyScreen title="Learners">
+            Enquiries and learners will appear here once the first enquiry is recorded.
+          </EmptyScreen>
+        ),
+      },
+      {
+        path: 'instructors',
+        element: (
+          <EmptyScreen title="Instructors">
+            Instructors, their shifts and their leave will appear here once they are added.
+          </EmptyScreen>
+        ),
+      },
+      {
+        path: 'vehicles',
+        element: (
+          <EmptyScreen title="Vehicles">
+            Cars and scooters, with their papers and costs, will appear here once they are added.
+          </EmptyScreen>
+        ),
+      },
+      {
+        path: 'business',
+        element: (
+          <EmptyScreen title="Business">
+            Income, costs and results will appear here once there are payments and lessons.
+          </EmptyScreen>
+        ),
+      },
+    ],
+  },
+  {
+    path: '*',
+    element: (
+      <main className="mx-auto max-w-sm p-4">
+        <EmptyScreen title="Page not found">
+          There is nothing at this address.
+        </EmptyScreen>
+        <Button asChild className="mt-4 h-11">
+          <Link to="/">Go to your home</Link>
+        </Button>
+      </main>
+    ),
+  },
+])

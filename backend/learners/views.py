@@ -1,3 +1,17 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from accounts.models import Role
+from accounts.permissions import only
+from learners.models import Person
+from learners.serializers import ProfileSerializer
+
+
+class ProfileView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(responses=ProfileSerializer)
+    def get(self, request, learner_id):
+        return Response(ProfileSerializer(get_object_or_404(Person, pk=learner_id)).data)

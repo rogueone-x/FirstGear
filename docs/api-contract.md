@@ -20,7 +20,8 @@ Errors always look like this:
 |---|---|
 | 401, 403, 404 | `NOT_LOGGED_IN`, `NOT_ALLOWED`, `NOT_FOUND` |
 | 409 | `SLOT_TAKEN`, `PAST_CUTOFF`, `NEEDS_LICENCE`, `NO_LESSONS_LEFT`, `ALREADY_EXISTS`, `DRAFT_LAPSED` |
-| 422 | `INVALID`, with the field at fault |
+| 422 | `INVALID`, with the field at fault in `field` |
+| 500 | `SERVER_ERROR` |
 
 `SLOT_TAKEN` includes fresh `options`. `message` is safe to show to the user.
 
@@ -63,8 +64,8 @@ The server decides `can_move` and `cancel_uses_lesson`. Screens never work out t
 
 | Method and path | Who | Does |
 |---|---|---|
-| `POST /login` | all | Email and password → token and role |
-| `GET /me` | L I O | Current user |
+| `POST /login` | all | Email and password → `token` and `role`. Wrong ones give 401 `NOT_LOGGED_IN`. A token lasts 12 hours |
+| `GET /me` | L I O | Current user: `id`, `email`, `role`, and `learner` or `instructor` as a reference (both `null` for Office) |
 | `POST /set-password` | all | From the link emailed on enrolment |
 
 ## Learner
@@ -72,7 +73,7 @@ The server decides `can_move` and `cancel_uses_lesson`. Screens never work out t
 | Method and path | Who | Does |
 |---|---|---|
 | `GET /learners/me/home` | L | Next step, next lesson, lessons left, banners |
-| `GET`, `PUT /learners/{id}/profile` | L O | Pick-up, woman instructor, "prefer" and "can't" times |
+| `GET`, `PUT /learners/{id}/profile` | L O | `id`, `name`, `phone`, pick-up, woman instructor, "prefer" and "can't" times |
 | `GET /learners/{id}/lessons` | L O | Upcoming and past |
 | `GET /learners/{id}/draft` | L O | Drafted schedule and any unplaced lessons |
 | `POST /learners/{id}/draft/accept` | L O | Confirm every drafted lesson |

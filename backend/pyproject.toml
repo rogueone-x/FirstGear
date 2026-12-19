@@ -1,0 +1,27 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I", "TID251"]
+ignore = ["RUF012"]  # Django and REST Framework configure classes with plain lists
+
+# Only common/clock.py may read the system time.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "Use common.clock.now()"
+"datetime.datetime.today".msg = "Use common.clock.now()"
+"datetime.datetime.utcnow".msg = "Use common.clock.now()"
+"datetime.date.today".msg = "Use common.clock.now()"
+"time.time".msg = "Use common.clock.now()"
+"time.time_ns".msg = "Use common.clock.now()"
+"django.utils.timezone.localdate".msg = "Use timezone.localtime(common.clock.now()).date()"
+"django.db.models.functions.Now".msg = "Use common.clock.now()"
+"django.utils.timezone.now".msg = "Use common.clock.now()"
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*" = ["I"]
+"common/clock.py" = ["TID251"]

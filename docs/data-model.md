@@ -16,7 +16,7 @@ PostgreSQL. Every table also has `id` and `created_at`. Money is whole paise. Ti
 
 | Table | Main columns |
 |---|---|
-| `users` | email (unique), password_hash, role (`learner`, `instructor`, `office`), person_id or instructor_id |
+| `users` | email (unique), password_hash, role (`learner`, `instructor`, `office`), person_id or instructor_id, is_active (false refuses the login) |
 | `people` | name, phone (unique), email, source (`call`, `walk_in`, `whatsapp`), wants (`scooter`, `car`), pickup_address, pickup_area, woman_instructor_must |
 | `follow_ups` | person_id, note, by_user_id |
 | `availability` | person_id, weekday, from_time, to_time, kind (`prefer`, `cant`) |

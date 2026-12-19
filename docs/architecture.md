@@ -49,7 +49,7 @@ Rules:
 
 1. A module changes only its own tables. It asks another module to change theirs.
 2. Scheduling never reads the database, sends messages or knows about HTTP. It takes plain Python objects, not Django models. That keeps it easy to reason about.
-3. Nothing calls the system time directly. Everything uses the Clock.
+3. Nothing calls the system time directly. Everything uses the Clock, `common.clock.now()`, and Ruff rejects the usual ways around it. Models extend `common.models.Record` instead of using `auto_now`. Login tokens are the exception: they expire in real time, so setting the demo clock logs nobody out.
 4. Figures that can be calculated aren't stored: lessons left, balance, Priority, next step and Attention Items.
 
 ## Layout
@@ -57,8 +57,10 @@ Rules:
 ```
 backend/
   config/        settings, urls
+  common/        clock, error shape, base model
   <app>/         models.py  serializers.py  views.py  services.py  urls.py  migrations/
   scheduling/    also engine.py, the scheduling engine, with no Django imports
+  tests/         tests through the HTTP API, with the fake clock
   manage.py  requirements.txt
 frontend/
   src/

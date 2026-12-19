@@ -37,6 +37,31 @@ A web app that runs a driving school: from a person's first enquiry to the day t
 
 The problem statement wins, then the spec, then the rest. Fix the one that is wrong instead of working around it.
 
+## Running it
+
+You need Docker. Once, copy the settings: `cp .env.example .env`. Then one command starts the database, API and web app:
+
+```
+docker compose up --build
+```
+
+Open http://localhost:5173. With `DEMO_MODE=true` there is a login for each role, all with the password `firstgear-demo`: `learner@example.com`, `instructor@example.com` and `office@example.com`.
+
+| To | Run |
+|---|---|
+| Run the tests | `docker compose exec api pytest -p no:cacheprovider` |
+| Lint the API code you changed | `docker compose exec api ruff check --no-cache <app>` |
+| Check types and lint the web app | `docker compose exec web npm run typecheck`, then `npm run lint` |
+| Add a migration | `docker compose exec api python manage.py makemigrations` |
+| Pick up a new npm package | `docker compose up --build -V` |
+
+After changing the API, regenerate the front-end types and keep both generated files:
+
+```
+docker compose exec -T api python manage.py spectacular --format openapi-json > frontend/openapi.json
+cd frontend && npm run types
+```
+
 ## Prototype
 
 `prototype/office-today/index.html` is a throwaway mock-up of the Car 7 breakdown. Open it in a browser. Use it as a reference for layout and behaviour, and don't copy its code.
