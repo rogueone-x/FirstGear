@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -8,9 +9,33 @@ from accounts.permissions import only
 from common.errors import ApiError, invalid
 from finance import services
 from finance.models import Charge, Payment
-from finance.serializers import BillSerializer, ChargeInputSerializer, PaymentInputSerializer
+from finance.serializers import (
+    BillSerializer,
+    BusinessSerializer,
+    ChargeInputSerializer,
+    PaymentInputSerializer,
+)
 from learners.models import Person
 from notifications.services import send_email
+
+
+class BusinessView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        parameters=[OpenApiParameter(
+            name="period", type=str, enum=["today", "week", "month"],
+            description="Defaults to today.",
+        )],
+        responses=BusinessSerializer,
+    )
+    def get(self, request):
+        period = serializers.ChoiceField(choices=["today", "week", "month"])
+        try:
+            value = period.run_validation(request.query_params.get("period", "today"))
+        except serializers.ValidationError:
+            raise invalid("Choose today, week or month.", field="period") from None
+        return Response(BusinessSerializer(services.business(value)).data)
 
 
 class BillView(APIView):

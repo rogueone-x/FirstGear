@@ -313,10 +313,14 @@ def load_monday():
     Skill.objects.bulk_create(initial_skills(Skill))
     instructors = seed_instructors()
     vehicles = seed_vehicles(office)
-    enrolments = seed_people(seed_courses())
+    courses = seed_courses()
+    enrolments = seed_people(courses)
     for name in ("Harsh", "Priya", "Arjun"):
         enrolment = enrolments[name]
         create(Payment, person=enrolment.person, method=Payment.Method.UPI, received_at=MONDAY,
                received_by=office, amount_paise=enrolment.price_paise // (1 if name == "Arjun" else 2))
     seed_lessons(instructors, vehicles, enrolments)
+    from common.demo.business_history import seed_business_history
+
+    seed_business_history(office, courses, vehicles)
     return office

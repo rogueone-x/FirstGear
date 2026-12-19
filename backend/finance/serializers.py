@@ -34,3 +34,31 @@ class BillSerializer(serializers.Serializer):
     paid_paise = serializers.IntegerField()
     balance_paise = serializers.IntegerField()
     reminder_due_on = serializers.DateField(allow_null=True)
+
+
+class BusinessCourseSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    amount_paise = serializers.IntegerField()
+
+
+class BusinessDueSerializer(serializers.Serializer):
+    learner_id = serializers.IntegerField()
+    learner = serializers.CharField()
+    balance_paise = serializers.IntegerField()
+
+
+class BusinessSerializer(serializers.Serializer):
+    period = serializers.ChoiceField(choices=["today", "week", "month"])
+    from_date = serializers.DateField()
+    to_date = serializers.DateField()
+    has_data = serializers.BooleanField()
+    courses = BusinessCourseSerializer(many=True)
+    extra_lessons_paise = serializers.IntegerField()
+    licence_services_paise = serializers.IntegerField()
+    refresher_lessons_paise = serializers.IntegerField()
+    school_charges_paise = serializers.IntegerField()
+    government_fees_paise = serializers.IntegerField()
+    receipts_by_method_paise = serializers.DictField(child=serializers.IntegerField())
+    receipts_paise = serializers.IntegerField()
+    dues = BusinessDueSerializer(many=True)

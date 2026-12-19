@@ -9,6 +9,7 @@ class Charge(Record):
     class Kind(models.TextChoices):
         LICENCE_SERVICE = "licence_service", "Licence service"
         GOVERNMENT_FEE = "government_fee", "Government fee"
+        EXTRA_LESSON = "extra_lesson", "Extra lesson"
 
     person = models.ForeignKey("learners.Person", on_delete=models.CASCADE, related_name="charges")
     kind = models.CharField(max_length=16, choices=Kind.choices)

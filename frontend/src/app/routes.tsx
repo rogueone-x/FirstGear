@@ -22,6 +22,7 @@ import { Licence as LearnerLicence } from '@/features/learner/Licence'
 import { Preferences as LearnerPreferences } from '@/features/learner/Preferences'
 import { Progress as LearnerProgress } from '@/features/learner/Progress'
 import { Enquiries, EnquiryDetail } from '@/features/office/Enquiries'
+import { Business as OfficeBusiness } from '@/features/office/Business'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
 import { LearnerBill } from '@/features/office/LearnerBill'
@@ -99,11 +100,7 @@ export const router = createBrowserRouter([
       { path: 'vehicles/:vehicleId', element: <VehiclePage /> },
       {
         path: 'business',
-        element: (
-          <EmptyScreen title="Business">
-            Income, costs and results will appear here once there are payments and lessons.
-          </EmptyScreen>
-        ),
+        element: <OfficeBusiness />,
       },
     ],
   },

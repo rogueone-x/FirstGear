@@ -452,7 +452,67 @@ command in the same process as the replaced Clock.
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
 | `GET /business?period=` | O | `today`, `week` or `month` |
-| `GET /business/export?period=` | O | CSV |
+| `GET /business/export?period=` | O | CSV (ticket 44; not implemented yet) |
+
+### Business income and dues (ticket 34)
+
+`GET /business?period=today|week|month` is Office-only; absent `period` means
+`today`. Invalid periods return `INVALID` (422) with `field: "period"`.
+The application Clock, in Asia/Kolkata, determines the dates. Today starts at
+local midnight; a week starts Monday and ends Sunday; a month starts on the
+first. Events are counted from the local start **through the clock's current
+instant**, never from the future. `from_date` and `to_date` are inclusive local
+dates; `to_date` is the clock's date, even for an incomplete week or month.
+
+Response (money always whole paise):
+
+```json
+{
+  "period": "month", "from_date": "2026-10-01", "to_date": "2026-10-31",
+  "has_data": true,
+  "courses": [
+    { "code": "car-learner", "name": "Car Learner", "amount_paise": 750000 },
+    { "code": "car-licence", "name": "Car + Licence", "amount_paise": 2100000 },
+    { "code": "two-wheeler", "name": "Two-Wheeler", "amount_paise": 700000 }
+  ],
+  "extra_lessons_paise": 110000,
+  "licence_services_paise": 50000,
+  "refresher_lessons_paise": 140000,
+  "school_charges_paise": 3850000,
+  "government_fees_paise": 30000,
+  "receipts_by_method_paise": { "cash": 420000, "card": 1075000, "upi": 1120000 },
+  "receipts_paise": 2615000,
+  "dues": [
+    { "learner_id": 42, "learner": "Demo History 10-1", "balance_paise": 635000 }
+  ]
+}
+```
+
+`courses` groups non-refresher enrolments by **saved** course code/name and sums
+their copied, GST-inclusive `enrolments.price_paise` at enrolment `created_at`.
+Refresher enrolment prices are instead summed into `refresher_lessons_paise`.
+The `extra_lesson` and `licence_service` charge amounts are summed separately by
+their `created_at`. `school_charges_paise` is the sum of those four school
+categories. `government_fees_paise` is the sum of `government_fee` charges by
+`created_at`, separate from school income and with no GST. No amounts are
+derived from lesson counts, catalogue prices, vehicle expenses, fines, or tax
+exclusive prices. Charges are **not** reduced by part payments.
+
+`receipts_by_method_paise` sums all `payments.amount_paise` by `received_at`,
+including cash, card and UPI, and `receipts_paise` sums those three. Payments
+have no charge allocation, so receipts **may include government fees** and
+must not be described as school-only income or split among the charge sources.
+These independent totals need not match `school_charges_paise`.
+
+`dues` is independent of `period`: at the Clock's instant, each enrolled
+person's balance is all saved enrolment prices plus all charges through that
+instant minus all payments received through it. Only positive balances are
+listed, greatest first, then learner name and ID; credit and paid-in-full
+learners are omitted. Enquiries without enrolments are omitted. An empty
+period has `has_data: false`, empty `courses`, zero API totals and may still
+have prior dues; the screen displays **Not enough data yet** instead of zero
+period figures. The export path above is reserved for ticket 44 and is **not**
+registered by ticket 34 (requests currently return `NOT_FOUND`).
 
 ### Vehicle papers and services (ticket 31)
 
