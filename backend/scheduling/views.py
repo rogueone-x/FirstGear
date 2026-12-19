@@ -14,12 +14,14 @@ from scheduling import lessons, services
 from scheduling.models import LessonStatus
 from scheduling.serializers import (
     BookLessonSerializer,
+    CancelLessonSerializer,
     CompleteLessonSerializer,
     DayQuerySerializer,
     DaySerializer,
     LearnerHomeSerializer,
     LearnerLessonSerializer,
     LearnerScheduleSerializer,
+    LessonCancelledSerializer,
     LessonMarkedSerializer,
     OptionSerializer,
     SlotsQuerySerializer,
@@ -112,6 +114,24 @@ class BookLessonView(APIView):
                 options=OptionSerializer(fresh.options, many=True).data,
             ) from None
         return Response(LearnerLessonSerializer(lesson).data, status=201)
+
+
+class CancelLessonView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(
+        request=CancelLessonSerializer,
+        responses={200: LessonCancelledSerializer, 409: ErrorSerializer, 422: ErrorSerializer},
+    )
+    def post(self, request, lesson_id):
+        data = CancelLessonSerializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        lesson = lessons.cancel_lesson(
+            lesson_id,
+            learner_id=request.user.person_id if request.user.role == Role.LEARNER else None,
+            **data.validated_data,
+        )
+        return Response(LessonCancelledSerializer(lesson).data)
 
 
 class LearnerScheduleView(APIView):

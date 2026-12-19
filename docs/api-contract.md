@@ -50,6 +50,7 @@ type Lesson = {
   pickup_address: string | null
   number: number | null          // 12, as in "lesson 12 of 20"
   can_move: boolean
+  can_cancel: boolean
   cancel_uses_lesson: boolean    // drives the warning before cancelling
   changed_by_school: boolean
 }
@@ -64,7 +65,7 @@ type AttentionItem = {
 }
 ```
 
-The server decides `can_move` and `cancel_uses_lesson`. Screens never work out the Cutoff themselves.
+The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens never work out the Cutoff themselves.
 
 ## Login
 
@@ -109,7 +110,7 @@ GET /learners/me/home
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `POST /lessons/{id}/move` | L O | Move to a chosen option |
-| `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
+| `POST /lessons/{id}/cancel` | L O | Cancel an upcoming confirmed lesson; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson; optional note. Ratings are added in ticket 22 |
 | `POST /lessons/{id}/no-show` | I | |
 | `GET /instructors/me/today` | I | Today's lessons in order and next working day. Weakest skills are added in ticket 22 |
@@ -136,6 +137,7 @@ Ticket 22 adds ratings and weakest skills. Report breakdown calls
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
+- Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
 
 ```json
