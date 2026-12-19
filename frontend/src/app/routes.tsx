@@ -21,6 +21,7 @@ import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
 import { Learners as OfficeLearners } from '@/features/office/Learners'
 import { Today as OfficeToday } from '@/features/office/Today'
+import { VehiclePage, Vehicles as OfficeVehicles } from '@/features/office/Vehicles'
 import { Button } from '@/shared/ui/button'
 import { EmptyScreen } from '@/shared/ui/empty-screen'
 
@@ -101,14 +102,8 @@ export const router = createBrowserRouter([
       },
       { path: 'learners/:learnerId', element: <OfficeLearner /> },
       { path: 'instructors', element: <OfficeInstructors /> },
-      {
-        path: 'vehicles',
-        element: (
-          <EmptyScreen title="Vehicles">
-            Cars and scooters, with their papers and costs, will appear here once they are added.
-          </EmptyScreen>
-        ),
-      },
+      { path: 'vehicles', element: <OfficeVehicles /> },
+      { path: 'vehicles/:vehicleId', element: <VehiclePage /> },
       {
         path: 'business',
         element: (

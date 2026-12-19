@@ -242,12 +242,37 @@ command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
-| `GET`, `PUT /vehicles/{id}` | O | Papers, services, costs, breakdowns and fines |
+| `GET /vehicles` | O | Vehicle list with papers, next due date and lesson history |
+| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services and lesson history; renew due dates |
 | `POST /vehicles/{id}/expenses` | O | |
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
 | `GET /business?period=` | O | `today`, `week` or `month` |
 | `GET /business/export?period=` | O | CSV |
+
+### Vehicle papers and services (ticket 31)
+
+`GET /vehicles` returns every vehicle in the same shape as `GET /vehicles/{id}`:
+`{ id, name, type, model, registration, due_dates, out_of_service, next_due, lessons }`.
+`due_dates` has `insurance`, `rc`, `puc`, `permit` and `service`, each a date or
+`null` when not recorded. `next_due` is the earliest recorded date. `lessons`
+lists non-cancelled lessons, latest first, each with `id`, learner and instructor
+references, `starts_at` and `ends_at`. `out_of_service` means an open breakdown.
+Expenses and fines remain for later tickets.
+
+`PUT /vehicles/{id}` accepts `{ "due_dates": { "insurance": "2028-01-17" } }`
+with one or more dates; omitted kinds stay unchanged. Renewal adds a due-date
+record, and the latest date of each kind governs availability and Attention
+Items. Empty or null dates return 422 `INVALID`. Office alone may read or edit
+vehicles.
+
+Each recorded kind raises an Attention Item from 14 days before its due date,
+including RC and service. Missing papers also raise an immediate item. An item
+disappears when the due date is renewed beyond the notice window. Insurance,
+RC, PUC and permit items name upcoming drafted or confirmed lessons after
+expiry. Those papers are valid through their due date; a late service raises
+an item but does not block free times. Vehicle actions target
+`/office/vehicles/{id}`.
 
 `GET /day` defaults to the date of the replaceable clock in Asia/Kolkata; `date` is an
 optional `YYYY-MM-DD`. The board always covers 6 AM–8 PM local time. The response
