@@ -68,7 +68,7 @@ export function LessonPage() {
         <Button variant="outline" className="justify-self-start" disabled={seen.isPending} onClick={() => seen.mutate(banner.id)}>Mark as seen</Button>
       </Notice>}
       <div className="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <Facts className="sm:grid-cols-1" facts={[['Status', lessonStatus(lesson)], ['Instructor', lesson.instructor.name], ['Vehicle', lesson.vehicle.name], ['Pick-up', pickup(lesson)]]} />
+        <Facts facts={[['Status', lessonStatus(lesson)], ['Instructor', lesson.instructor.name], ['Vehicle', lesson.vehicle.name], ['Pick-up', pickup(lesson)]]} />
         <div className="grid gap-3">
           {task === 'move' && lesson.can_move && <MoveLesson lessonId={lesson.id} onClose={() => update({ task: null })}
             onMoved={() => { setDone('Lesson moved. No lesson was used.'); update({ task: null }) }} />}
