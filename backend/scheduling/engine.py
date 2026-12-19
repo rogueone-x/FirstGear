@@ -599,6 +599,11 @@ def _clashes(span: Span, bookings: list[Booking]) -> bool:
 # Each of these gives the Needs that one part of a slot would break.
 
 
+def overlaps_weekly_hours(span: Span, hours: list[WeeklyHours], tz: tzinfo) -> bool:
+    day = span.start.astimezone(tz).date()
+    return any((window := row.on(day, tz)) and window.overlaps(span) for row in hours)
+
+
 def _learner_breaks(
     request: Request, start: _Start, booked: list[Booking], tz: tzinfo
 ) -> Iterator[Need]:
@@ -607,9 +612,7 @@ def _learner_breaks(
         yield Need.LEARNER_FREE
     if booked or start.day in learner.test_days:
         yield Need.ONE_A_DAY
-    if any(
-        (cant := hours.on(start.day, tz)) and cant.overlaps(start.lesson) for hours in learner.cant
-    ):
+    if overlaps_weekly_hours(start.lesson, learner.cant, tz):
         yield Need.LEARNER_AVAILABLE
     if not has_valid_licence(request, start.day):
         yield Need.LICENCE_VALID

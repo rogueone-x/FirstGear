@@ -333,7 +333,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["learners_profile_retrieve"];
-        put?: never;
+        put: operations["learners_profile_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1020,6 +1020,14 @@ export interface components {
             status: string;
             uses_lesson: boolean;
         };
+        LessonNeedWarning: {
+            lesson_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            reasons: components["schemas"]["ReasonsEnum"][];
+        };
         LessonNote: {
             instructor: string;
             /** Format: date-time */
@@ -1131,6 +1139,15 @@ export interface components {
             id: string;
             name: string;
             phone: string;
+            pickup_address: string;
+            woman_instructor_must: boolean;
+            availability: components["schemas"]["WeeklyAvailability"][];
+            lesson_warnings: components["schemas"]["LessonNeedWarning"][];
+        };
+        ProfileInput: {
+            pickup_address: string;
+            woman_instructor_must: boolean;
+            availability: components["schemas"]["WeeklyAvailability"][];
         };
         Progress: {
             skills: components["schemas"]["SkillLevel"][];
@@ -1143,6 +1160,13 @@ export interface components {
          * @enum {string}
          */
         RatingEnum: "needs_work" | "getting_there" | "confident";
+        /**
+         * @description * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
+         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
+         *     * `PICKUP_CHANGED` - PICKUP_CHANGED
+         * @enum {string}
+         */
+        ReasonsEnum: "LEARNER_AVAILABLE" | "WOMAN_INSTRUCTOR" | "PICKUP_CHANGED";
         RecoveryCause: {
             kind: components["schemas"]["RecoveryCauseKindEnum"];
             title: string;
@@ -1322,6 +1346,20 @@ export interface components {
             learner: components["schemas"]["Ref"];
             phone: string;
         };
+        WeeklyAvailability: {
+            weekday: number;
+            /** Format: time */
+            from_time: string;
+            /** Format: time */
+            to_time: string;
+            kind: components["schemas"]["WeeklyAvailabilityKindEnum"];
+        };
+        /**
+         * @description * `prefer` - prefer
+         *     * `cant` - cant
+         * @enum {string}
+         */
+        WeeklyAvailabilityKindEnum: "prefer" | "cant";
     };
     responses: never;
     parameters: never;
@@ -2024,6 +2062,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_profile_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileInput"];
+            };
+        };
         responses: {
             200: {
                 headers: {

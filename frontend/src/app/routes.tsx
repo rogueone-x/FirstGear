@@ -18,6 +18,7 @@ import { Today as InstructorToday } from '@/features/instructor/Today'
 import { Home as LearnerHome } from '@/features/learner/Home'
 import { Lessons as LearnerLessons } from '@/features/learner/Lessons'
 import { Licence as LearnerLicence } from '@/features/learner/Licence'
+import { Preferences as LearnerPreferences } from '@/features/learner/Preferences'
 import { Progress as LearnerProgress } from '@/features/learner/Progress'
 import { Enquiries, EnquiryDetail } from '@/features/office/Enquiries'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
       { index: true, element: <LearnerHome /> },
       { path: 'lessons', element: <LearnerLessons /> },
       { path: 'progress', element: <LearnerProgress /> },
+      { path: 'preferences', element: <LearnerPreferences /> },
       {
         path: 'licence',
         element: <LearnerLicence />,

@@ -29,7 +29,11 @@ def test_wrong_role_gets_not_allowed(suresh, priya, log_in):
 
 
 def test_learner_and_office_can_read_the_learners_profile(priya, office, log_in):
-    expected = {"id": str(priya.person_id), "name": "Priya", "phone": "+919800000012"}
+    expected = {
+        "id": str(priya.person_id), "name": "Priya", "phone": "+919800000012",
+        "pickup_address": "", "woman_instructor_must": False,
+        "availability": [], "lesson_warnings": [],
+    }
 
     for user in (priya, office):
         response = log_in(user).get(f"/api/learners/{priya.person_id}/profile")

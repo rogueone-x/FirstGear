@@ -5,8 +5,9 @@ from rest_framework.views import APIView
 
 from accounts.models import Role
 from accounts.permissions import only
+from learners import preferences
 from learners.models import Person
-from learners.serializers import LearnerListSerializer, ProfileSerializer
+from learners.serializers import LearnerListSerializer, ProfileInputSerializer, ProfileSerializer
 from licensing.services import licence_summary
 
 
@@ -15,7 +16,15 @@ class ProfileView(APIView):
 
     @extend_schema(responses=ProfileSerializer)
     def get(self, request, learner_id):
-        return Response(ProfileSerializer(get_object_or_404(Person, pk=learner_id)).data)
+        person = get_object_or_404(Person, pk=learner_id)
+        return Response(ProfileSerializer(preferences.profile(person)).data)
+
+    @extend_schema(request=ProfileInputSerializer, responses=ProfileSerializer)
+    def put(self, request, learner_id):
+        person = get_object_or_404(Person, pk=learner_id)
+        data = ProfileInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(ProfileSerializer(preferences.save_profile(person, **data.validated_data)).data)
 
 
 class LearnerListView(APIView):

@@ -90,6 +90,14 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
 
+Profile `PUT` replaces `pickup_address` (empty for no pick-up), `woman_instructor_must`,
+and `availability` (an empty list clears the weekly times). Each weekly time has
+`weekday` (Monday is `0`), `from_time`, `to_time`, and `kind` (`cant` or `prefer`).
+Times use the school's local clock and must end after they start on the same day.
+Both `GET` and `PUT` return the saved settings, learner identity, and `lesson_warnings`
+with the dates and unmet needs of upcoming confirmed or drafted lessons. Saving does
+not reschedule lessons.
+
 Progress returns `{ skills, notes }`. Learners see their own progress, Office can
 see any learner, and instructors need a confirmed or completed lesson with that
 learner. Each skill is `{ id, name, vehicle_type, rating }`, with its latest

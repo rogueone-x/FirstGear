@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Link, useParams } from 'react-router'
 import { z } from 'zod'
+import { useLearnerProfile } from '@/features/learner/learnerProfile'
 import { useDraft } from '@/features/learner/courseDraft'
 import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
 import { useLicenceDates, type LicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
+import { PreferencesEditor } from '@/features/learner/Preferences'
 import { api, unwrap } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -83,13 +85,7 @@ function RecordLicence({ learnerId, dates }: { learnerId: string; dates: Licence
 
 export function Learner() {
   const { learnerId } = useParams<{ learnerId: string }>()
-  const profile = useQuery({
-    queryKey: ['learner-profile', learnerId],
-    queryFn: () => unwrap(api.GET('/api/learners/{learner_id}/profile', {
-      params: { path: { learner_id: learnerId! } },
-    })),
-    enabled: Boolean(learnerId),
-  })
+  const profile = useLearnerProfile(learnerId)
   const licence = useLicenceDates(learnerId)
   const draft = useDraft(learnerId)
 
@@ -100,6 +96,7 @@ export function Learner() {
       {profile.data && <p className="text-muted-foreground">{profile.data.phone}</p>}
       {(profile.isPending || licence.isPending) && <p role="status">Loading learner…</p>}
       {profile.isError && <LicenceLoadError message={profile.error.message} retry={() => void profile.refetch()} />}
+      {profile.data && <PreferencesEditor key={profile.data.id} profile={profile.data} />}
       {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
       {profile.data && licence.data && learnerId && (
         <>
