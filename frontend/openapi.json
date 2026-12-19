@@ -1193,6 +1193,59 @@
                         "description": ""
                     }
                 }
+            },
+            "put": {
+                "operationId": "learners_profile_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProfileInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Profile"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
             }
         },
         "/api/learners/{learner_id}/progress": {
@@ -3865,6 +3918,34 @@
                     "uses_lesson"
                 ]
             },
+            "LessonNeedWarning": {
+                "type": "object",
+                "properties": {
+                    "lesson_id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reasons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReasonsEnum"
+                        }
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "lesson_id",
+                    "reasons",
+                    "starts_at"
+                ]
+            },
             "LessonNote": {
                 "type": "object",
                 "properties": {
@@ -4389,12 +4470,66 @@
                     },
                     "phone": {
                         "type": "string"
+                    },
+                    "pickup_address": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "pickup_area": {
+                        "type": "string"
+                    },
+                    "woman_instructor_must": {
+                        "type": "boolean"
+                    },
+                    "availability": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WeeklyAvailability"
+                        }
+                    },
+                    "lesson_warnings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LessonNeedWarning"
+                        }
                     }
                 },
                 "required": [
+                    "availability",
                     "id",
+                    "lesson_warnings",
                     "name",
-                    "phone"
+                    "phone",
+                    "pickup_address",
+                    "pickup_area",
+                    "woman_instructor_must"
+                ]
+            },
+            "ProfileInput": {
+                "type": "object",
+                "properties": {
+                    "pickup_address": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "pickup_area": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "woman_instructor_must": {
+                        "type": "boolean"
+                    },
+                    "availability": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WeeklyAvailability"
+                        }
+                    }
+                },
+                "required": [
+                    "availability",
+                    "pickup_address",
+                    "woman_instructor_must"
                 ]
             },
             "Progress": {
@@ -4472,6 +4607,15 @@
                 ],
                 "type": "string",
                 "description": "* `needs_work` - Needs work\n* `getting_there` - Getting there\n* `confident` - Confident"
+            },
+            "ReasonsEnum": {
+                "enum": [
+                    "LEARNER_AVAILABLE",
+                    "WOMAN_INSTRUCTOR",
+                    "PICKUP_CHANGED"
+                ],
+                "type": "string",
+                "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `PICKUP_CHANGED` - PICKUP_CHANGED"
             },
             "RecoveryCause": {
                 "type": "object",
@@ -5083,6 +5227,41 @@
                     "learner",
                     "phone"
                 ]
+            },
+            "WeeklyAvailability": {
+                "type": "object",
+                "properties": {
+                    "weekday": {
+                        "type": "integer",
+                        "maximum": 6,
+                        "minimum": 0
+                    },
+                    "from_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "to_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/WeeklyAvailabilityKindEnum"
+                    }
+                },
+                "required": [
+                    "from_time",
+                    "kind",
+                    "to_time",
+                    "weekday"
+                ]
+            },
+            "WeeklyAvailabilityKindEnum": {
+                "enum": [
+                    "prefer",
+                    "cant"
+                ],
+                "type": "string",
+                "description": "* `prefer` - prefer\n* `cant` - cant"
             }
         },
         "securitySchemes": {

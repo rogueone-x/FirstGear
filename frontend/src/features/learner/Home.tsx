@@ -14,6 +14,7 @@ export function Home() {
   return (
     <div className="grid gap-4">
       <h1 className="text-2xl font-semibold">Home</h1>
+      <Link to="/learner/preferences" className="justify-self-start py-2 text-primary underline">Lesson needs and preferences</Link>
       {home.isPending && <p role="status">Loading your next lesson…</p>}
       {home.isError && (
         <div className="grid gap-2">
