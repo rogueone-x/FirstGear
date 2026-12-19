@@ -48,6 +48,10 @@ def person_details(person):
         "self_reported_licence_status": person.self_reported_licence_status,
         "pickup_address": person.pickup_address,
         "is_enquiry": not person.enrolments.exists(),
+        "has_full_licence": person.licences.filter(
+            kind="full", issued_on__lte=now.astimezone(IST).date(),
+            expires_on__gte=now.astimezone(IST).date(),
+        ).exists(),
         "created_at": person.created_at,
         "today": now.astimezone(IST).date(),
         "trial_lesson": lesson_data(trial, now, None) if trial else None,

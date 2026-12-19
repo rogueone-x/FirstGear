@@ -328,7 +328,8 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /enquiries` | O | `ALREADY_EXISTS` returns the matching person |
 | `GET /enquiries/{id}` | O | Open an existing person's enquiry details, follow-ups and Trial Lesson |
 | `POST /enquiries/{id}/follow-ups` | O | |
-| `POST /learners/{id}/enrol` | O L | Course and signature |
+| `GET /courses` | O | Catalogue: array of `{code,name,price_paise,included_lessons}`; null count means per lesson |
+| `POST /learners/{id}/enrol` | O | Enrol an Enquiry; signature is separate |
 | `POST /learners/{id}/documents` | L O | Upload |
 | `POST /documents/{id}/check` | O | |
 | `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
@@ -674,6 +675,22 @@ rows with teaching time in the month. Monthly `pay_paise` is
 total once. The current rate on the instructor profile is used for every
 month, including past months; changing it through Office's existing
 `PUT /instructors/{id}` recalculates past reports (there is no rate history).
+
+### Joining
+
+Enquiry details include `has_full_licence` (valid today). Office posts
+`{course: code, email?, lessons?, payment_method?}` to `/learners/{id}/enrol`.
+Email is required if absent; a stored email is retained. Refresher alone requires
+a positive integer `lessons` and a recorded valid full licence. Optional cash,
+card or upi records half the price (rounded down to paise). A valid recorded
+licence triggers drafting. Returns 201 `{id, price_paise, included_lessons, email_sent}`
+for the enrolment. Failed email is logged and leaves enrolment intact. Repeat:
+409 ALREADY_EXISTS. Invalid course, count, missing or conflicting login email
+or method: 422 INVALID on the relevant field.
+
+Public `POST /set-password` accepts `{token,password}` from the emailed
+`/set-password#token` page. Single use, expires after 24 school-clock hours.
+Returns 204 or 422 INVALID on `token` or `password`.
 
 ## Practice tests, readiness and sharing
 

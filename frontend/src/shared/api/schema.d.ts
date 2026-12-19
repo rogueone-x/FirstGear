@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["courses_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/day": {
         parameters: {
             query?: never;
@@ -389,6 +405,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_enrol_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/lessons": {
         parameters: {
             query?: never;
@@ -689,6 +721,22 @@ export interface paths {
         /** @description Choose another option. Returns the whole plan, as other fixes may change too. */
         put: operations["recovery_plans_items_update"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/set-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["set_password_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -999,6 +1047,12 @@ export interface components {
             note?: string;
             ratings?: components["schemas"]["SkillRatingInput"][];
         };
+        Course: {
+            code: string;
+            name: string;
+            price_paise: number;
+            included_lessons?: number | null;
+        };
         Day: {
             /** Format: date */
             date: string;
@@ -1099,6 +1153,7 @@ export interface components {
             self_reported_licence_status: components["schemas"]["EnquirySelfReportedLicenceStatusEnum"];
             pickup_address: string;
             is_enquiry: boolean;
+            has_full_licence: boolean;
             /** Format: date-time */
             created_at: string;
             follow_ups: components["schemas"]["FollowUp"][];
@@ -1130,6 +1185,19 @@ export interface components {
          * @enum {string}
          */
         EnquirySelfReportedLicenceStatusEnum: "unknown" | "none" | "learners" | "full";
+        EnrolInput: {
+            course: string;
+            /** Format: email */
+            email?: string;
+            lessons?: number;
+            payment_method?: components["schemas"]["PaymentMethodEnum"];
+        };
+        Enrolled: {
+            id: string;
+            price_paise: number;
+            included_lessons: number;
+            email_sent: boolean;
+        };
         Error: {
             code: string;
             /** @description Safe to show to the user. */
@@ -1551,6 +1619,13 @@ export interface components {
             method: components["schemas"]["MethodEnum"];
         };
         /**
+         * @description * `cash` - Cash
+         *     * `card` - Card
+         *     * `upi` - UPI
+         * @enum {string}
+         */
+        PaymentMethodEnum: "cash" | "card" | "upi";
+        /**
          * @description * `today` - today
          *     * `week` - week
          *     * `month` - month
@@ -1683,6 +1758,10 @@ export interface components {
         SeededLogin: {
             /** Format: email */
             email: string;
+        };
+        SetPassword: {
+            token: string;
+            password: string;
         };
         Shift: {
             weekday: number;
@@ -1908,6 +1987,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Business"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    courses_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Course"][];
                 };
             };
             default: {
@@ -2661,6 +2767,39 @@ export interface operations {
             };
         };
     };
+    learners_enrol_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Enrolled"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_lessons_retrieve: {
         parameters: {
             query?: never;
@@ -3382,6 +3521,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RecoveryPlan"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    set_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPassword"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {

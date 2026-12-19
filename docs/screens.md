@@ -101,7 +101,9 @@ Based on prototype variant C, with parts of B.
 - **Draft selected courses:** select learners with a recorded valid licence. The results show how many lessons were drafted and how many remain unscheduled for each learner.
 - **New enquiry:** one short form. A known phone number opens the existing record.
 - **Learner page:** tracks and next step on top, then lessons, progress, documents, licence, bill and history.
-- **Enrol:** asks only for what is missing.
+- **Enrol:** Office selects a course on the Enquiry, filling in missing email,
+  Refresher count and full licence if needed. Optionally record the first half.
+  The email opens a password form, then the learner logs in.
 
 ### Instructors
 - **List:** who is on shift now, today's lessons and hours this month.

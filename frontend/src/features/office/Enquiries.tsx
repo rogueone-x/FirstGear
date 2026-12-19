@@ -5,6 +5,7 @@ import { BookLesson } from '@/features/learner/BookLesson'
 import { LessonCard } from '@/features/learner/LessonCard'
 import { useLicenceDates } from '@/features/learner/licenceDates'
 import { RecordLicence } from '@/features/office/RecordLicence'
+import { Enrol } from './Enrol'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { useToken } from '@/shared/session'
@@ -136,6 +137,7 @@ export function EnquiryDetail() {
           <p>Source: {person.data.source || 'Not provided'} · Vehicle: {person.data.wants || 'Not provided'}</p>
           <p>Licence status (self-reported): {licenceLabels[person.data.self_reported_licence_status]}</p>
           <p>Pick-up: {person.data.pickup_address || 'Not provided'}</p>
+          {person.data.is_enquiry && <Enrol key={id} person={person.data} />}
           {(person.data.is_enquiry || person.data.trial_lesson) && (
             <EnquiryTrial key={id} person={person.data} refreshTrial={refreshTrial} />
           )}

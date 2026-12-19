@@ -41,6 +41,9 @@ Phone numbers are stored in one format (+91 and 10 digits), so duplicates are ca
 | Car + Licence | ₹10,500 | 20 | 45 | 3 theory, 4 simulator |
 | Refresher | ₹700 a lesson | chosen on enrolment | 60 | none |
 
+Enrolments copy the catalogue count and total price. For Refresher the saved
+total is the unit price times the chosen count. The bill reads this row directly.
+
 The statement doesn't say how many theory classes there are. Three is our default.
 
 ## Instructors and vehicles

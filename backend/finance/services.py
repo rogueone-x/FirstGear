@@ -13,6 +13,11 @@ from licensing.models import RTOTest
 PAYMENT_NOTICE_DAYS = 7
 
 
+def joining_payment(enrolment, method, office):
+    Payment.objects.create(person=enrolment.person, amount_paise=enrolment.price_paise // 2,
+                           method=method, received_by=office)
+
+
 def gst(amount_paise):
     # This fraction cannot be exactly half a paise. Keep the calculation in integers.
     return (amount_paise * 18 + 59) // 118

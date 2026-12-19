@@ -93,6 +93,44 @@
                 }
             }
         },
+        "/api/courses": {
+            "get": {
+                "operationId": "courses_list",
+                "tags": [
+                    "courses"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Course"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/day": {
             "get": {
                 "operationId": "day_retrieve",
@@ -1237,6 +1275,61 @@
                 }
             }
         },
+        "/api/learners/{learner_id}/enrol": {
+            "post": {
+                "operationId": "learners_enrol_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EnrolInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Enrolled"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/lessons": {
             "get": {
                 "operationId": "learners_lessons_retrieve",
@@ -2339,6 +2432,39 @@
                             }
                         },
                         "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/set-password": {
+            "post": {
+                "operationId": "set_password_create",
+                "tags": [
+                    "set-password"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetPassword"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No response body"
                     },
                     "default": {
                         "content": {
@@ -3463,6 +3589,36 @@
                     }
                 }
             },
+            "Course": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "maxLength": 50,
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "price_paise": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "included_lessons": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "price_paise"
+                ]
+            },
             "Day": {
                 "type": "object",
                 "properties": {
@@ -3799,6 +3955,9 @@
                     "is_enquiry": {
                         "type": "boolean"
                     },
+                    "has_full_licence": {
+                        "type": "boolean"
+                    },
                     "created_at": {
                         "type": "string",
                         "format": "date-time"
@@ -3826,6 +3985,7 @@
                     "created_at",
                     "email",
                     "follow_ups",
+                    "has_full_licence",
                     "id",
                     "is_enquiry",
                     "name",
@@ -3900,6 +4060,54 @@
                 ],
                 "type": "string",
                 "description": "* `unknown` - Unknown\n* `none` - No licence\n* `learners` - Learner's licence\n* `full` - Full driving licence"
+            },
+            "EnrolInput": {
+                "type": "object",
+                "properties": {
+                    "course": {
+                        "type": "string",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "lessons": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 1
+                    },
+                    "payment_method": {
+                        "$ref": "#/components/schemas/PaymentMethodEnum"
+                    }
+                },
+                "required": [
+                    "course"
+                ]
+            },
+            "Enrolled": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "price_paise": {
+                        "type": "integer"
+                    },
+                    "included_lessons": {
+                        "type": "integer"
+                    },
+                    "email_sent": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "email_sent",
+                    "id",
+                    "included_lessons",
+                    "price_paise"
+                ]
             },
             "Error": {
                 "type": "object",
@@ -5319,6 +5527,15 @@
                     "method"
                 ]
             },
+            "PaymentMethodEnum": {
+                "enum": [
+                    "cash",
+                    "card",
+                    "upi"
+                ],
+                "type": "string",
+                "description": "* `cash` - Cash\n* `card` - Card\n* `upi` - UPI"
+            },
             "PeriodEnum": {
                 "enum": [
                     "today",
@@ -5722,6 +5939,22 @@
                 },
                 "required": [
                     "email"
+                ]
+            },
+            "SetPassword": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string",
+                        "maxLength": 256
+                    }
+                },
+                "required": [
+                    "password",
+                    "token"
                 ]
             },
             "Shift": {

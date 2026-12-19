@@ -1,9 +1,11 @@
 from django.contrib.auth import authenticate
 from drf_spectacular.utils import extend_schema
+from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken
 
+from accounts import invitations
 from accounts.models import Role
 from accounts.permissions import only
 from accounts.serializers import LoggedInSerializer, LoginSerializer, MeSerializer
@@ -31,3 +33,20 @@ class MeView(APIView):
     @extend_schema(responses=MeSerializer)
     def get(self, request):
         return Response(MeSerializer(request.user).data)
+
+
+class SetPasswordSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    password = serializers.CharField(trim_whitespace=False, max_length=256)
+
+
+class SetPasswordView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    @extend_schema(request=SetPasswordSerializer, responses={204: None})
+    def post(self, request):
+        form = SetPasswordSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        invitations.set_password(**form.validated_data)
+        return Response(status=204)
