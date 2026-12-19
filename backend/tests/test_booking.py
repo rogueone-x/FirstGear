@@ -105,6 +105,7 @@ def test_booking_reserves_a_lesson_without_using_it_up(priya, log_in, clock):
     assert client.get(path).json()["past"][0]["status"] == "completed"
     assert client.get("/api/learners/me/home").json() == {
         "next_lesson": None, "lessons_left": 0, "drafted_lessons": 0, "road_lesson_notice": None,
+        "banners": [],
     }
 
 

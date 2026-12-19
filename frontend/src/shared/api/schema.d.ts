@@ -741,6 +741,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/messages/{message_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["messages_seen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice-test": {
         parameters: {
             query?: never;
@@ -1019,6 +1035,11 @@ export interface components {
             /** Format: date-time */
             due_at: string | null;
             action: components["schemas"]["Action"];
+        };
+        Banner: {
+            id: string;
+            text: string;
+            lesson_id: string | null;
         };
         Bill: {
             learner: string;
@@ -1474,6 +1495,7 @@ export interface components {
             lessons_left: number;
             drafted_lessons: number;
             road_lesson_notice: string | null;
+            banners: components["schemas"]["Banner"][];
         };
         LearnerLesson: {
             id: string;
@@ -1889,6 +1911,7 @@ export interface components {
             /** Format: date-time */
             closed_at: string | null;
             waiting: components["schemas"]["WaitingLearner"] | null;
+            unreached: components["schemas"]["WaitingLearner"][];
             items: components["schemas"]["RecoveryItem"][];
         };
         /** @description A person, instructor or vehicle, as other records refer to it. */
@@ -3758,6 +3781,34 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Me"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    messages_seen_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {

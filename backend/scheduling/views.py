@@ -10,6 +10,7 @@ from accounts.permissions import only
 from common import clock
 from common.errors import ApiError, ErrorSerializer, invalid, not_allowed
 from learners.models import Person
+from notifications.services import unseen_banners
 from scheduling import drafts, lessons, services, unplaced
 from scheduling.models import LessonKind, LessonStatus
 from scheduling.serializers import (
@@ -296,4 +297,5 @@ class LearnerHomeView(APIView):
     def get(self, request):
         person, now = request.user.person, clock.now()
         home = {**lessons.learner_home(person, now), **drafts.home_draft(person, now)}
+        home["banners"] = unseen_banners(person)
         return Response(LearnerHomeSerializer(home).data)

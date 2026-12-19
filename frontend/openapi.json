@@ -2505,6 +2505,44 @@
                 }
             }
         },
+        "/api/messages/{message_id}/seen": {
+            "post": {
+                "operationId": "messages_seen_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "message_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "messages"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/practice-test": {
             "get": {
                 "operationId": "practice_test_retrieve",
@@ -3520,6 +3558,26 @@
                     "kind",
                     "title",
                     "urgency"
+                ]
+            },
+            "Banner": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "lesson_id": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "lesson_id",
+                    "text"
                 ]
             },
             "Bill": {
@@ -5090,9 +5148,16 @@
                     "road_lesson_notice": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "banners": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Banner"
+                        }
                     }
                 },
                 "required": [
+                    "banners",
                     "drafted_lessons",
                     "lessons_left",
                     "next_lesson",
@@ -6465,6 +6530,12 @@
                         ],
                         "nullable": true
                     },
+                    "unreached": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WaitingLearner"
+                        }
+                    },
                     "items": {
                         "type": "array",
                         "items": {
@@ -6477,6 +6548,7 @@
                     "closed_at",
                     "id",
                     "items",
+                    "unreached",
                     "waiting"
                 ]
             },
