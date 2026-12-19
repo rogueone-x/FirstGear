@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BookLesson } from '@/features/learner/BookLesson'
 import { LessonCard } from '@/features/learner/LessonCard'
+import { MoveLesson } from '@/features/learner/MoveLesson'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
 import { useMe } from '@/shared/useMe'
@@ -13,6 +14,7 @@ export function Lessons() {
   const [booking, setBooking] = useState(false)
   const [notice, setNotice] = useState('')
   const [cancelling, setCancelling] = useState<string | null>(null)
+  const [moving, setMoving] = useState<string | null>(null)
   const schedule = useQuery({
     queryKey: ['learner-schedule', learnerId],
     queryFn: ({ signal }) => unwrap(api.GET('/api/learners/{learner_id}/lessons', {
@@ -26,6 +28,7 @@ export function Lessons() {
       client.invalidateQueries({ queryKey: ['learner-home'] }),
       client.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
       client.invalidateQueries({ queryKey: ['course-slots', learnerId] }),
+      client.invalidateQueries({ queryKey: ['move-slots'], refetchType: 'none' }),
     ])
   }
 
@@ -33,6 +36,12 @@ export function Lessons() {
     await refreshLessons()
     setBooking(false)
     setNotice('Lesson booked.')
+  }
+
+  async function onMoved() {
+    await refreshLessons()
+    setMoving(null)
+    setNotice('Lesson moved. No lesson was used.')
   }
 
   const cancellation = useMutation({
@@ -74,6 +83,16 @@ export function Lessons() {
             {schedule.data.upcoming.map((lesson) => (
               <div key={lesson.id} className="grid gap-2">
                 <LessonCard lesson={lesson} />
+                {moving === lesson.id ? (
+                  <MoveLesson lessonId={lesson.id} onMoved={onMoved} onClose={() => setMoving(null)} />
+                ) : lesson.can_move ? (
+                  <Button variant="outline" className="h-11" disabled={moving !== null || cancelling !== null}
+                    onClick={() => { setMoving(lesson.id); setNotice(''); cancellation.reset() }}>
+                    Move lesson
+                  </Button>
+                ) : lesson.can_cancel && (
+                  <p className="text-sm text-muted-foreground">You can only move a lesson up to 3 hours before it starts.</p>
+                )}
                 {lesson.can_cancel && (cancelling === lesson.id ? (
                   <div className="grid gap-2">
                     <Button variant="destructive" className="min-h-11 whitespace-normal"
@@ -88,7 +107,7 @@ export function Lessons() {
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="outline" className="h-11" disabled={cancellation.isPending}
+                  <Button variant="outline" className="h-11" disabled={cancellation.isPending || moving !== null}
                     onClick={() => { setCancelling(lesson.id); setNotice(''); cancellation.reset() }}>
                     Cancel lesson
                   </Button>
@@ -98,11 +117,11 @@ export function Lessons() {
             {schedule.data.still_to_schedule === null && <p>Office can help you set up a course.</p>}
             {schedule.data.still_to_schedule === 0 && <p>No course lessons left to schedule.</p>}
             {!booking && (schedule.data.still_to_schedule ?? 0) > 0 && (
-              <Button className="h-11" onClick={() => { setBooking(true); setNotice('') }}>
+              <Button className="h-11" disabled={moving !== null} onClick={() => { setBooking(true); setNotice('') }}>
                 Find free times
               </Button>
             )}
-            {booking && learnerId && (schedule.data.still_to_schedule ?? 0) > 0 && (
+            {booking && moving === null && learnerId && (schedule.data.still_to_schedule ?? 0) > 0 && (
               <BookLesson learnerId={learnerId} today={schedule.data.today} onBooked={onBooked} />
             )}
           </section>

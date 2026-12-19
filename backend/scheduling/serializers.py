@@ -79,12 +79,15 @@ class SlotsSerializer(serializers.Serializer):
     closest = NearMissSerializer(many=True, help_text="Only when there are no options.")
 
 
-class BookLessonSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
-    learner_id = IdField()
+class MoveLessonSerializer(serializers.Serializer):
     instructor_id = IdField()
     vehicle_id = IdField()
     starts_at = serializers.DateTimeField()
+
+
+class BookLessonSerializer(MoveLessonSerializer):
+    kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
+    learner_id = IdField()
 
 
 class LearnerLessonSerializer(serializers.Serializer):
