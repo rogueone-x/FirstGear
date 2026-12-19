@@ -139,6 +139,14 @@ Covers the affected lessons for the rest of that day.
    - nothing meets every Need.
 5. If it is too late for a replacement to arrive on time (start minus the pick-up buffer has passed), skip rounds 1 and 2. Look for the earliest time from now, plus the buffer. That is why Rohan's 6:15 lesson becomes 6:30.
 
+A driving test keeps its time, because the RTO sets it, so only rounds 1 and 2 are tried for it.
+
+**Order within a round:** by score, as for any search. Equal scores go to the time of day closest to the lesson's own. When it is too late (step 5), the earliest time today comes first, then the score. Alternatives at another time or with another instructor come before those that only change the vehicle again.
+
+**Reason:** compares the fix with the lesson it replaces, such as "Same instructor, same time", "The earliest time today" or "Another day". It doesn't give Preferences, because those compare with the learner's last lesson, which may have been with someone else.
+
+This is `repair_breakdown` in `backend/scheduling/engine.py`. It only proposes: every affected lesson also keeps its old slot until Office approves.
+
 When Office changes one choice, the other undecided choices are checked again. On approval, see [Recovery Plans in the API](api-contract.md#recovery-plans).
 
 ## Examples to test

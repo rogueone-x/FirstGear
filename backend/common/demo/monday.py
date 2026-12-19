@@ -273,6 +273,10 @@ def seed_lessons(instructors, vehicles, enrolments):
                 45,
                 used=True,
             )
+    # Their last lessons, which decide who and which car suits them best once Car 7 fails.
+    saturday = DAY - timedelta(days=2)
+    lesson("Rohan", "Anil", "Car 9", on_day("06:15", saturday), 45, used=True)
+    lesson("Kavya", "Meera", "Car 3", on_day("17:00", saturday), 45, used=True)
     for name, test_date in (("Priya", date(2027, 1, 22)), ("Harsh", date(2027, 1, 16))):
         create(RTOTest, person=enrolments[name].person, kind="driving", test_on=test_date)
 

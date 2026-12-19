@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 from django.db.models import Exists, OuterRef, Subquery
 from django.utils import timezone
 
+from automation import recovery
+from automation.models import RecoveryPlan
 from common import clock
 from licensing.models import Licence, RTOTest
 
@@ -135,6 +137,30 @@ def driving_test_open():
             action="Review learner" if licence.expires_on < today else "Book driving test",
         )
         for licence in licences
+    ]
+
+
+@attention_rule
+def breakdown():
+    plans = (
+        RecoveryPlan.objects.filter(closed_at=None)
+        .select_related("breakdown__vehicle")
+        .prefetch_related("items__lesson")
+    )
+    return [
+        AttentionItem(
+            key=f"breakdown:{plan.breakdown_id}",
+            kind="breakdown",
+            urgency="now",
+            title=recovery.title(plan),
+            detail=recovery.summary(plan),
+            due_at=min((item.lesson.starts_at for item in plan.items.all()), default=None),
+            action={
+                "label": "Open Recovery Plan",
+                "target": f"/office/recovery-plans/{plan.pk}",
+            },
+        )
+        for plan in plans
     ]
 
 

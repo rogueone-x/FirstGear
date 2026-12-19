@@ -122,8 +122,8 @@ Complete accepts `{ "note": "..." }` or `{}`; No-show accepts `{}`. Both return
 `{ "id", "status", "uses_lesson" }`. Only the assigned instructor can change a
 confirmed lesson, and neither action is permitted before the start. A test never
 uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
-Ticket 22 adds ratings and weakest skills. Report breakdown stays disabled until
-ticket 06 supplies its screen and behavior.
+Ticket 22 adds ratings and weakest skills. Report breakdown calls
+`POST /vehicles/{id}/breakdown`.
 
 - `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first. `closest` is filled only when there are no options, and each entry lists the Needs it `breaks`.
 - `near` is a time with its offset, such as `2027-01-12T07:00:00+05:30`. Encode the `+` as `%2B`.
@@ -155,15 +155,23 @@ POST /lessons/812/complete
 GET /recovery-plans/9
 {
   "id": "9",
-  "cause": { "kind": "breakdown", "title": "Car 7 won't start" },
+  "cause": { "kind": "breakdown", "title": "Car 7 won't start", "vehicle": { "id": "7", "name": "Car 7" } },
+  "closed_at": null,
   "waiting": { "learner": { "id": "31", "name": "Rohan" }, "phone": "+919800000031" },
   "items": [
     { "id": "1", "lesson": {}, "options": [], "chosen": 0, "decision_reason": null, "told": false },
     { "id": "4", "lesson": {}, "options": [], "chosen": null,
-      "decision_reason": "Arjun practised in Car 7. Changing a test-day car needs your decision.", "told": false }
+      "decision_reason": "Car 7 is reserved for Arjun's driving test. Changing a test-day car needs your decision.", "told": false }
   ]
 }
 ```
+
+- `breakdown` takes no body and returns `{ "vehicle": Ref, "recovery_plan_id": "9", "affected_lessons": 5 }`, with 201. Reporting the same breakdown again gives the same plan, with 200. A vehicle already out of service without a plan gets one.
+- The plan covers that vehicle's drafted and confirmed lessons that haven't ended, for that day only. Items are in time order. Each `lesson` has the same shape as in `GET /day`.
+- `options` holds the fix and up to 3 alternatives, best first. `chosen` is an index into it, or null with a `decision_reason`.
+- `waiting` is the first learner whose lesson should have started and has no applied fix, or null.
+- `return` gives back the vehicle as a `Ref` and closes its open plan, because lessons not yet moved can go ahead. Returning it twice is harmless.
+- An open plan for a breakdown is an Attention Item, `breakdown:{id}`, whose action opens `/office/recovery-plans/{id}`.
 
 `approve` returns:
 

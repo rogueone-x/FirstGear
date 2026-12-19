@@ -59,6 +59,8 @@ Matches the prototype. All 12 cars, 6 scooters and 10 instructors exist.
 | 11:00 AM | Arjun, driving test | Suresh | Needs a decision |
 | 5:00 PM | Kavya, woman instructor a must | Meera | Car 3, same instructor and time |
 
+Rohan's last lesson was on Saturday with Anil in Car 9, and Kavya's was with Meera in Car 3. That is why the engine prefers those.
+
 The engine must produce this itself. If it doesn't, adjust the seed data, never hard-code the answer.
 
 **Other Attention Items**

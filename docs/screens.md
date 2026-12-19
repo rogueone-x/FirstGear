@@ -60,7 +60,7 @@ Bottom tabs: **Today · My hours**
 - **Shows:** lessons in order, the next one expanded: learner, time, vehicle, pick-up address, phone, and three weakest skills.
 - **Main button:** **Complete lesson**. Others: **No-show**, **Report breakdown**.
 - **Complete:** tap skills practised, choose a level for each, add a note if needed, save. Pre-selects the weakest skills. Target: under 20 seconds.
-- **Report breakdown:** confirm the vehicle, then "Office has been told. 5 lessons are being moved." It updates once Office approves.
+- **Report breakdown:** confirm the vehicle, then "Office has been told. 5 lessons are affected." It updates once Office approves.
 - **First lesson with a learner:** "New to you", with the last instructor's note.
 - **Test-Ready:** offered on the learner's card once no skill is at Needs work.
 - **Empty:** "No lessons today", with the next working day.

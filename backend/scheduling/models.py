@@ -31,6 +31,10 @@ HOLDS_SLOT = [
 ]
 
 
+# A lesson that may still take place, so it can be moved.
+UPCOMING = [LessonStatus.DRAFTED, LessonStatus.CONFIRMED]
+
+
 class Lesson(Record):
     person = models.ForeignKey("learners.Person", on_delete=models.PROTECT, related_name="lessons")
     enrolment = models.ForeignKey(

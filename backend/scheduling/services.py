@@ -14,7 +14,14 @@ from fleet.models import Breakdown, Vehicle
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Person
 from scheduling import engine
-from scheduling.models import HOLDS_SLOT, PICKUP_BUFFER, Lesson, LessonKind, LessonStatus
+from scheduling.models import (
+    HOLDS_SLOT,
+    PICKUP_BUFFER,
+    UPCOMING,
+    Lesson,
+    LessonKind,
+    LessonStatus,
+)
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -54,6 +61,23 @@ def overlap(start, end, day_start, day_end):
 def vehicle_order(vehicle):
     match = re.fullmatch(r"(.*?)(\d+)", vehicle.name)
     return (vehicle.type, match.group(1) if match else vehicle.name, int(match.group(2)) if match else 0)
+
+
+def lesson_details(lesson):
+    """A lesson as Office sees it, on the day board and in a Recovery Plan."""
+    return {
+        "id": str(lesson.pk),
+        "learner": ref(lesson.person),
+        "instructor": ref(lesson.instructor),
+        "vehicle": ref(lesson.vehicle),
+        "kind": lesson.kind,
+        "status": lesson.status,
+        "starts_at": lesson.starts_at,
+        "ends_at": lesson.ends_at,
+        "pickup_starts_at": lesson.starts_at - PICKUP_BUFFER if lesson.has_pickup else None,
+        "pickup_address": lesson.person.pickup_address or None if lesson.has_pickup else None,
+        "note": lesson.note,
+    }
 
 
 def day_board(date, now):
@@ -115,22 +139,7 @@ def day_board(date, now):
             {**ref(instructor), "shifts": shifts[instructor.pk], "leave": leave[instructor.pk]}
             for instructor in instructors
         ],
-        "lessons": [
-            {
-                "id": str(lesson.pk),
-                "learner": ref(lesson.person),
-                "instructor": ref(lesson.instructor),
-                "vehicle": ref(lesson.vehicle),
-                "kind": lesson.kind,
-                "status": lesson.status,
-                "starts_at": lesson.starts_at,
-                "ends_at": lesson.ends_at,
-                "pickup_starts_at": lesson.starts_at - PICKUP_BUFFER if lesson.has_pickup else None,
-                "pickup_address": lesson.person.pickup_address or None if lesson.has_pickup else None,
-                "note": lesson.note,
-            }
-            for lesson in lessons
-        ],
+        "lessons": [lesson_details(lesson) for lesson in lessons],
     }
 
 
@@ -171,7 +180,7 @@ def build_request(learner_id, first_day, last_day, replacing=None, near=None):
         lesson = get_object_or_404(
             person.lessons.select_related("enrolment__course", "vehicle"),
             pk=replacing,
-            status__in=[LessonStatus.DRAFTED, LessonStatus.CONFIRMED],
+            status__in=UPCOMING,
         )
         enrolment = lesson.enrolment
         vehicle_type = lesson.vehicle.type
@@ -201,7 +210,7 @@ def _ideal_day(learner, enrolment):
         return None
     upcoming = enrolment.lessons.filter(
         kind=LessonKind.COURSE,
-        status__in=[LessonStatus.DRAFTED, LessonStatus.CONFIRMED],
+        status__in=UPCOMING,
         starts_at__gt=clock.now(),
     ).order_by("starts_at")
     to_schedule = enrolment.lessons_left - len(upcoming)

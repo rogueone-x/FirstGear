@@ -36,7 +36,7 @@ One front end, one back end, one database. See the [spec](../.scratch/firstgear-
 |---|---|---|
 | **Scheduling** | Finding and ranking slots | Nothing. It is given the state it needs |
 | **Lessons** | Lesson states, the Cutoff, lessons left | Scheduling, Messages |
-| **Disruption** | Breakdowns, absences, Recovery Plans | Scheduling, Lessons, Messages |
+| **Disruption** | Breakdowns, absences, Recovery Plans | Scheduling, Lessons, Vehicles, Messages |
 | **People** | Enquiries, learners, instructors, documents, Needs, Preferences | Lessons |
 | **Journey** | Tracks, next step, licence dates, tests, Skill Ratings | Lessons, Money |
 | **Vehicles** | Papers, services, expenses, fines | Lessons |

@@ -4,7 +4,7 @@ It is given the school as plain objects and returns slots. It reads nothing, wri
 tells nobody, so it has no Django imports.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, tzinfo
@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 from config.school import (
     CLOSE_TO_A_TIME,
+    MOST_ALTERNATIVES,
     MOST_NEAR_MISSES,
     PICKUP_BUFFER,
     PREFERENCE_POINTS,
@@ -199,6 +200,22 @@ class Placement(NamedTuple):
 
 
 @dataclass(frozen=True)
+class Disrupted:
+    """A lesson whose vehicle has broken down."""
+
+    request: Request  # What to replace it with: `first_day` is today, `last_day` the latest allowed
+    instructor_id: int
+    starts_at: datetime
+    is_test: bool
+
+
+class Repair(NamedTuple):
+    disrupted: Disrupted
+    options: list[Option]  # Best first: the fix, if there is one, then its alternatives
+    chosen: int | None  # The fix's place in `options`. None leaves the decision to Office
+
+
+@dataclass(frozen=True)
 class _Start:
     """One time to try. A pick-up makes `busy` start before the lesson does."""
 
@@ -366,23 +383,103 @@ def place_together(requests: list[Request], school: School) -> list[Placement]:
     Lessons already in the school keep their slots, including any being replaced: only the
     learner moving a lesson can use its old slot, as the move may yet not be approved.
     """
-    today = school.now.astimezone(school.tz).date()
     placements = []
-    for request in sorted(requests, key=lambda r: (-priority(r, today), r.learner.id)):
+    for request in sorted(requests, key=lambda r: _turn(r, school)):
         slots = find_slots(request, school)
         chosen = slots.options[0] if slots.options else None
         placements.append(Placement(request, chosen, slots))
         if chosen:
-            booking = Booking(
-                lesson_id=None,
-                learner_id=request.learner.id,
-                instructor_id=chosen.instructor.id,
-                vehicle_id=chosen.vehicle.id,
-                busy=request.busy(Span(chosen.starts_at, chosen.ends_at)),
-                pickup_area=request.pickup_area,
-            )
-            school = replace(school, bookings=[*school.bookings, booking])
+            school = _with_taken(school, request, chosen)
     return placements
+
+
+def _turn(request: Request, school: School) -> tuple[float, int]:
+    """Sorts learners who are placed together: highest Priority first, then lowest id."""
+    today = school.now.astimezone(school.tz).date()
+    return -priority(request, today), request.learner.id
+
+
+def _with_taken(school: School, request: Request, option: Option) -> School:
+    """The school as if the learner had booked this option."""
+    booking = Booking(
+        lesson_id=None,
+        learner_id=request.learner.id,
+        instructor_id=option.instructor.id,
+        vehicle_id=option.vehicle.id,
+        busy=request.busy(Span(option.starts_at, option.ends_at)),
+        pickup_area=request.pickup_area,
+    )
+    return replace(school, bookings=[*school.bookings, booking])
+
+
+def repair_breakdown(lessons: list[Disrupted], school: School) -> list[Repair]:
+    """Find each lesson another slot, most urgent learner first, as if those before had moved.
+
+    The broken-down vehicle must already be out of service in `school`. As in `place_together`,
+    every lesson keeps its old slot too, since Office may yet refuse the move.
+    """
+    repairs = []
+    for lesson in sorted(lessons, key=lambda lesson: _turn(lesson.request, school)):
+        options = _varied(_breakdown_rounds(lesson, school))
+        if options and not lesson.is_test:
+            repairs.append(Repair(lesson, options[: 1 + MOST_ALTERNATIVES], 0))
+            school = _with_taken(school, lesson.request, options[0])
+        else:
+            repairs.append(Repair(lesson, options[:MOST_ALTERNATIVES], None))
+    return repairs
+
+
+def _breakdown_rounds(lesson: Disrupted, school: School) -> list[Option]:
+    """What the first successful round finds, best first. See "Use 3" in the scheduling doc."""
+    request = lesson.request
+    today = replace(request, last_day=request.first_day)
+    options = find_slots(today, school).options
+    same_time = [option for option in options if option.starts_at == lesson.starts_at]
+    found = [o for o in same_time if o.instructor.id == lesson.instructor_id] or same_time
+    if not found and not lesson.is_test:  # The RTO sets the time of a test, not the school
+        length = timedelta(minutes=request.minutes)
+        too_late = request.busy(Span(lesson.starts_at, lesson.starts_at + length)).start < school.now
+        if too_late and options:
+            found = sorted(options, key=lambda option: option.starts_at)
+            return [_compared(o, lesson, school.tz, earliest=found[0].starts_at) for o in found]
+        if not options:
+            later = replace(request, first_day=request.first_day + timedelta(days=1))
+            options = find_slots(later, school).options
+        found = sorted(options, key=lambda o: (-o.score, _clock_gap(o, lesson, school.tz)))
+    return [_compared(option, lesson, school.tz) for option in found]
+
+
+def _clock_gap(option: Option, lesson: Disrupted, tz: tzinfo) -> timedelta:
+    """How far the option is from the lesson's time of day, on whichever day it is."""
+    usual = lesson.starts_at.astimezone(tz).time()
+    return abs(option.starts_at - datetime.combine(option.starts_at.date(), usual, tz))
+
+
+def _compared(
+    option: Option, lesson: Disrupted, tz: tzinfo, earliest: datetime | None = None
+) -> Option:
+    """Explain the option by the lesson it replaces, not by the learner's last one."""
+    day = lesson.starts_at.astimezone(tz).date()
+    if option.starts_at == lesson.starts_at:
+        when = "Same time"
+    elif option.starts_at == earliest:
+        when = "The earliest time today"
+    else:
+        when = "Another time today" if option.starts_at.date() == day else "Another day"
+    same_instructor = option.instructor.id == lesson.instructor_id
+    return replace(option, reason=_sentence(["Same instructor", when] if same_instructor else [when]))
+
+
+def _varied(options: list[Option]) -> list[Option]:
+    """Put those that differ only in their vehicle from a better one behind all the others."""
+    seen = Counter()
+
+    def is_repeat(option):
+        key = option.starts_at, option.instructor.id
+        seen[key] += 1
+        return seen[key] > 1
+
+    return sorted(options, key=is_repeat)
 
 
 def _starts(request: Request, school: School) -> Iterator[_Start]:
@@ -559,4 +656,8 @@ def _add_up(attempt: _Try, instructor: _Fit, vehicle: _Fit) -> tuple[float, str]
     reasons = [mark.reason for mark in worded if mark in best]
     if not reasons:
         return score, "Meets all your needs"
-    return score, ", ".join([reasons[0], *(r[0].lower() + r[1:] for r in reasons[1:])])
+    return score, _sentence(reasons)
+
+
+def _sentence(reasons: list[str]) -> str:
+    return ", ".join([reasons[0], *(r[0].lower() + r[1:] for r in reasons[1:])])

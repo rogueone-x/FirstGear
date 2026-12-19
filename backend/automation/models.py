@@ -1,3 +1,38 @@
 from django.db import models
 
-# Create your models here.
+from common.models import Record
+
+
+class RecoveryPlan(Record):
+    class Cause(models.TextChoices):
+        BREAKDOWN = "breakdown"
+
+    cause = models.CharField(max_length=9, choices=Cause.choices)
+    # One to one, so that a breakdown can never have two plans.
+    breakdown = models.OneToOneField(
+        "fleet.Breakdown", on_delete=models.CASCADE, related_name="recovery_plan"
+    )
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "recovery_plans"
+
+
+class RecoveryItem(Record):
+    plan = models.ForeignKey(RecoveryPlan, on_delete=models.CASCADE, related_name="items")
+    # A drafted lesson is deleted when it lapses, and then there is nothing left to fix.
+    lesson = models.ForeignKey(
+        "scheduling.Lesson", on_delete=models.CASCADE, related_name="recovery_items"
+    )
+    options = models.JSONField(help_text="As in the API, best first.")
+    chosen = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Index into options. Empty when Office must decide."
+    )
+    decision_reason = models.TextField(blank=True)
+    applied_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "recovery_items"
+        constraints = [
+            models.UniqueConstraint(fields=["plan", "lesson"], name="recovery_item_once")
+        ]

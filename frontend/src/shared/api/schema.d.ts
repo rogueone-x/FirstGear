@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recovery-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recovery_plans_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/slots": {
         parameters: {
             query?: never;
@@ -302,6 +318,39 @@ export interface paths {
         get: operations["slots_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vehicles/{vehicle_id}/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 200 if this breakdown was already reported, with the same plan. */
+        post: operations["vehicles_breakdown_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vehicles/{vehicle_id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["vehicles_return_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -333,6 +382,11 @@ export interface components {
             /** Format: date-time */
             due_at: string | null;
             action: components["schemas"]["Action"];
+        };
+        BreakdownReported: {
+            vehicle: components["schemas"]["Ref"];
+            recovery_plan_id: string;
+            affected_lessons: number;
         };
         /**
          * @description * `INSTRUCTOR_FREE` - INSTRUCTOR_FREE
@@ -603,6 +657,34 @@ export interface components {
             name: string;
             phone: string;
         };
+        RecoveryCause: {
+            kind: components["schemas"]["RecoveryCauseKindEnum"];
+            title: string;
+            vehicle: components["schemas"]["Ref"];
+        };
+        /**
+         * @description * `breakdown` - Breakdown
+         * @enum {string}
+         */
+        RecoveryCauseKindEnum: "breakdown";
+        RecoveryItem: {
+            id: string;
+            lesson: components["schemas"]["DayLesson"];
+            /** @description Best first. */
+            options: components["schemas"]["Option"][];
+            /** @description Index into options. Null when Office must decide. */
+            chosen: number | null;
+            decision_reason: string | null;
+            told: boolean;
+        };
+        RecoveryPlan: {
+            id: string;
+            cause: components["schemas"]["RecoveryCause"];
+            /** Format: date-time */
+            closed_at: string | null;
+            waiting: components["schemas"]["WaitingLearner"] | null;
+            items: components["schemas"]["RecoveryItem"][];
+        };
         /** @description A person, instructor or vehicle, as other records refer to it. */
         Ref: {
             id: string;
@@ -678,6 +760,10 @@ export interface components {
          * @enum {string}
          */
         VehicleTypesEnum: "car" | "scooter";
+        WaitingLearner: {
+            learner: components["schemas"]["Ref"];
+            phone: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1296,6 +1382,35 @@ export interface operations {
             };
         };
     };
+    recovery_plans_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryPlan"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     slots_retrieve: {
         parameters: {
             query: {
@@ -1320,6 +1435,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Slots"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    vehicles_breakdown_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakdownReported"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakdownReported"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    vehicles_return_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ref"];
                 };
             };
             default: {

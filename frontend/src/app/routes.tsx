@@ -20,6 +20,7 @@ import { Licence as LearnerLicence } from '@/features/learner/Licence'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
 import { Learners as OfficeLearners } from '@/features/office/Learners'
+import { RecoveryPlan as OfficeRecoveryPlan } from '@/features/office/RecoveryPlan'
 import { Today as OfficeToday } from '@/features/office/Today'
 import { Button } from '@/shared/ui/button'
 import { EmptyScreen } from '@/shared/ui/empty-screen'
@@ -101,6 +102,7 @@ export const router = createBrowserRouter([
       },
       { path: 'learners/:learnerId', element: <OfficeLearner /> },
       { path: 'instructors', element: <OfficeInstructors /> },
+      { path: 'recovery-plans/:planId', element: <OfficeRecoveryPlan /> },
       {
         path: 'vehicles',
         element: (

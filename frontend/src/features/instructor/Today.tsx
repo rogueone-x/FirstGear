@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { ReportBreakdown } from '@/features/instructor/ReportBreakdown'
 import { api, unwrap } from '@/shared/api/client'
 import { useToken } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
@@ -104,13 +105,9 @@ export function Today() {
                           No-show
                         </Button>
                       </div>
-                      <div>
-                        <Button variant="outline" className="min-h-11" disabled>
-                          Report breakdown — coming soon
-                        </Button>
-                      </div>
                     </>
                   )}
+                  <ReportBreakdown vehicle={lesson.vehicle} />
                 </div>
               )}
             </article>

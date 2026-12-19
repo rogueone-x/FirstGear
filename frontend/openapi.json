@@ -922,6 +922,51 @@
                 }
             }
         },
+        "/api/recovery-plans/{plan_id}": {
+            "get": {
+                "operationId": "recovery_plans_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "plan_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "recovery-plans"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RecoveryPlan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/slots": {
             "get": {
                 "operationId": "slots_retrieve",
@@ -985,6 +1030,107 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Slots"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/vehicles/{vehicle_id}/breakdown": {
+            "post": {
+                "operationId": "vehicles_breakdown_create",
+                "description": "200 if this breakdown was already reported, with the same plan.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "vehicle_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "vehicles"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BreakdownReported"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BreakdownReported"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/vehicles/{vehicle_id}/return": {
+            "post": {
+                "operationId": "vehicles_return_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "vehicle_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "vehicles"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Ref"
                                 }
                             }
                         },
@@ -1081,6 +1227,25 @@
                     "kind",
                     "title",
                     "urgency"
+                ]
+            },
+            "BreakdownReported": {
+                "type": "object",
+                "properties": {
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "recovery_plan_id": {
+                        "type": "string"
+                    },
+                    "affected_lessons": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "affected_lessons",
+                    "recovery_plan_id",
+                    "vehicle"
                 ]
             },
             "BreaksEnum": {
@@ -1979,6 +2144,107 @@
                     "phone"
                 ]
             },
+            "RecoveryCause": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/RecoveryCauseKindEnum"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "title",
+                    "vehicle"
+                ]
+            },
+            "RecoveryCauseKindEnum": {
+                "enum": [
+                    "breakdown"
+                ],
+                "type": "string",
+                "description": "* `breakdown` - Breakdown"
+            },
+            "RecoveryItem": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "lesson": {
+                        "$ref": "#/components/schemas/DayLesson"
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Option"
+                        },
+                        "description": "Best first."
+                    },
+                    "chosen": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Index into options. Null when Office must decide."
+                    },
+                    "decision_reason": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "told": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "chosen",
+                    "decision_reason",
+                    "id",
+                    "lesson",
+                    "options",
+                    "told"
+                ]
+            },
+            "RecoveryPlan": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "cause": {
+                        "$ref": "#/components/schemas/RecoveryCause"
+                    },
+                    "closed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "waiting": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/WaitingLearner"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RecoveryItem"
+                        }
+                    }
+                },
+                "required": [
+                    "cause",
+                    "closed_at",
+                    "id",
+                    "items",
+                    "waiting"
+                ]
+            },
             "Ref": {
                 "type": "object",
                 "description": "A person, instructor or vehicle, as other records refer to it.",
@@ -2155,6 +2421,21 @@
                 ],
                 "type": "string",
                 "description": "* `car` - Car\n* `scooter` - Scooter"
+            },
+            "WaitingLearner": {
+                "type": "object",
+                "properties": {
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "phone": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "learner",
+                    "phone"
+                ]
             }
         },
         "securitySchemes": {
