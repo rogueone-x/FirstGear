@@ -7,10 +7,26 @@ from accounts.models import Role
 from accounts.permissions import only
 from common.errors import not_allowed
 from learners.models import Person
-from learning import checklist
+from learning import checklist, practice
+from learning.serializers import PracticeResultSerializer, PracticeTestSerializer, SubmissionSerializer
 from learning.serializers import ChecklistCountSerializer, ChecklistItemSerializer, ProgressSerializer
 from learning.services import progress
 from scheduling.models import Lesson, LessonStatus
+
+
+class PracticeView(APIView):
+    permission_classes = [only(Role.LEARNER)]
+
+    @extend_schema(responses=PracticeTestSerializer)
+    def get(self, request):
+        return Response(PracticeTestSerializer(practice.start(request.user.person_id)).data)
+
+    @extend_schema(request=SubmissionSerializer, responses=PracticeResultSerializer)
+    def post(self, request):
+        form = SubmissionSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        result = practice.submit(request.user.person_id, **form.validated_data)
+        return Response(PracticeResultSerializer(result).data)
 
 
 class ChecklistView(APIView):

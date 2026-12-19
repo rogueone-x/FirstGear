@@ -89,6 +89,7 @@ export function Learners() {
                 )}
                 <Link to={`/office/learners/${learner.id}`} className="flex min-h-16 flex-1 flex-wrap items-center justify-between gap-2 p-2 hover:bg-muted">
                   <span className="font-semibold text-primary">{learner.name}</span>
+                  {learner.theory_ready && <span>Theory-Ready · online test</span>}
                   <span className="text-sm text-muted-foreground">{learner.phone}</span>
                   <span className="text-sm">{learner.licence_dates.licence ? 'View licence dates' : 'Record licence'}</span>
                 </Link>

@@ -4,6 +4,30 @@ from common.models import VehicleType
 from learning.models import Level
 
 
+class QuestionSerializer(serializers.Serializer):
+    topic = serializers.CharField()
+    text = serializers.CharField()
+    options = serializers.ListField(child=serializers.CharField())
+
+
+class PracticeTestSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    questions = QuestionSerializer(many=True)
+    pass_mark = serializers.IntegerField()
+
+
+class SubmissionSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    answers = serializers.ListField(child=serializers.IntegerField(), min_length=10, max_length=10)
+
+
+class PracticeResultSerializer(serializers.Serializer):
+    score = serializers.IntegerField()
+    passed = serializers.BooleanField()
+    correct = serializers.ListField(child=serializers.IntegerField())
+    theory_ready = serializers.BooleanField()
+
+
 class SkillLevelSerializer(serializers.Serializer):
     id = serializers.CharField()
     name = serializers.CharField()

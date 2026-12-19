@@ -727,6 +727,14 @@ Returns 204 or 422 INVALID on `token` or `password`.
 
 ## Practice tests, readiness and sharing
 
+Learner `GET /practice-test` returns `{token,pass_mark,questions:[{topic,text,options}]}`
+with ten distinct random questions. The signed single-use token binds only the
+learner, test ID and ordered question IDs. Submit `{token,answers}` with ten
+zero-based option indices in order. Invalid or reused token or invalid option
+returns 422 INVALID (`token`, `answers` or `answers.i`). Returns
+`{score,passed,correct: number[],theory_ready}`. The pass mark is 7/10 in
+`config/school.py`. Office `GET /learners` includes `theory_ready` per person.
+
 | Method and path | Who | Does |
 |---|---|---|
 | `GET /practice-test` | L | 10 random questions, without answers |

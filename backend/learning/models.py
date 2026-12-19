@@ -3,6 +3,28 @@ from django.db import models
 from common.models import Record, VehicleType
 
 
+class Question(Record):
+    topic = models.CharField(max_length=20)
+    text = models.TextField()
+    image = models.FileField(upload_to="questions/", blank=True)
+    options = models.JSONField()
+    answer = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = "questions"
+
+
+class PracticeAttempt(Record):
+    person = models.ForeignKey("learners.Person", on_delete=models.CASCADE)
+    test_id = models.UUIDField(unique=True)
+    score = models.PositiveSmallIntegerField()
+    passed = models.BooleanField()
+    taken_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "practice_attempts"
+
+
 class ChecklistItem(Record):
     enrolment = models.ForeignKey("courses.Enrolment", on_delete=models.CASCADE)
     kind = models.CharField(max_length=12)

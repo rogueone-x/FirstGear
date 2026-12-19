@@ -76,6 +76,9 @@ The engine must produce this itself. If it doesn't, adjust the seed data, never 
 
 ## History behind Business
 
+The Monday reset also restores the twelve practice questions from
+`learning/questions.py` (six on signs, six on rules). Each test draws ten.
+
 Each month Car 7 has repairs of ₹600 and ₹800 alongside its two breakdowns
 on the 4th and 11th at 14:00. Car 1 has ₹500 of fuel on the 4th. The first
 driving attempts give one pass in two; seven of eight enquiries convert.

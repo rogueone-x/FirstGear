@@ -43,4 +43,5 @@ class ProfileSerializer(LearnerIdentitySerializer, ProfileInputSerializer):
 
 
 class LearnerListSerializer(LearnerIdentitySerializer):
+    theory_ready = serializers.BooleanField()
     licence_dates = LicenceSummarySerializer()

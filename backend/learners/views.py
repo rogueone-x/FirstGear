@@ -9,6 +9,7 @@ from learners import services
 from learners.models import Person
 from learners.serializers import LearnerListSerializer, ProfileInputSerializer, ProfileSerializer
 from licensing.services import licence_summary
+from learning.practice import theory_ready
 
 
 class ProfileView(APIView):
@@ -39,6 +40,7 @@ class LearnerListView(APIView):
                 "name": person.name,
                 "phone": person.phone,
                 "licence_dates": licence_summary(person),
+                "theory_ready": theory_ready(person.pk),
             }
             for person in Person.objects.order_by("name", "pk")
         ]

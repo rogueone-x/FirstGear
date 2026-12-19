@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useProgress } from './useProgress'
+import { Practice } from './Practice'
 import type { components } from '@/shared/api/schema'
 import { labels } from '@/features/skillLevels'
 import { api, unwrap } from '@/shared/api/client'
@@ -44,6 +45,7 @@ export function Progress() {
       </div>}
       {progress.data && <>
         <Checklist items={progress.data.checklist} />
+        <Practice />
         <section>
           <h2 className="mb-2 font-semibold">Skill ratings</h2>
           {!progress.data.skills.length && <p>Your skills will appear here after your first rating.</p>}

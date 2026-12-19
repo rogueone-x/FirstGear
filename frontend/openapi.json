@@ -2396,6 +2396,84 @@
                 }
             }
         },
+        "/api/practice-test": {
+            "get": {
+                "operationId": "practice_test_retrieve",
+                "tags": [
+                    "practice-test"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PracticeTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "practice_test_create",
+                "tags": [
+                    "practice-test"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Submission"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PracticeResult"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/recovery-plans/{plan_id}": {
             "get": {
                 "operationId": "recovery_plans_retrieve",
@@ -4918,6 +4996,9 @@
                     "phone": {
                         "type": "string"
                     },
+                    "theory_ready": {
+                        "type": "boolean"
+                    },
                     "licence_dates": {
                         "$ref": "#/components/schemas/LicenceSummary"
                     }
@@ -4926,7 +5007,8 @@
                     "id",
                     "licence_dates",
                     "name",
-                    "phone"
+                    "phone",
+                    "theory_ready"
                 ]
             },
             "LearnerSchedule": {
@@ -5811,6 +5893,54 @@
                     "vehicle"
                 ]
             },
+            "PracticeResult": {
+                "type": "object",
+                "properties": {
+                    "score": {
+                        "type": "integer"
+                    },
+                    "passed": {
+                        "type": "boolean"
+                    },
+                    "correct": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "theory_ready": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "correct",
+                    "passed",
+                    "score",
+                    "theory_ready"
+                ]
+            },
+            "PracticeTest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "questions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Question"
+                        }
+                    },
+                    "pass_mark": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "pass_mark",
+                    "questions",
+                    "token"
+                ]
+            },
             "Profile": {
                 "type": "object",
                 "properties": {
@@ -5910,6 +6040,28 @@
                     "checklist",
                     "notes",
                     "skills"
+                ]
+            },
+            "Question": {
+                "type": "object",
+                "properties": {
+                    "topic": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "options",
+                    "text",
+                    "topic"
                 ]
             },
             "RTOTest": {
@@ -6359,6 +6511,26 @@
                 ],
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
+            },
+            "Submission": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "answers": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 10,
+                        "minItems": 10
+                    }
+                },
+                "required": [
+                    "answers",
+                    "token"
+                ]
             },
             "TestReservation": {
                 "type": "object",

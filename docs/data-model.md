@@ -152,7 +152,10 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 | `licences` | person_id, kind (`learners`, `full`), number, issued_on, expires_on |
 | `rto_tests` | person_id, kind (`learners`, `driving`), test_on, attempt, result (`pending`, `passed`, `failed`), lesson_id |
 | `questions` | topic, text, image, options, answer |
-| `practice_attempts` | person_id, score, passed, taken_at |
+| `practice_attempts` | person_id, test_id (unique UUID), score, passed, taken_at |
+
+Theory-Ready means the latest three attempts all passed, sorting by taken_at
+then ID descending. Each submission records the result at the configured pass mark.
 
 - A skill's name and curriculum position are each unique within its vehicle type.
 - A completed lesson has at most one rating per skill and one optional `lessons.note`

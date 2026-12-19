@@ -709,6 +709,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["practice_test_retrieve"];
+        put?: never;
+        post: operations["practice_test_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recovery-plans/{plan_id}": {
         parameters: {
             query?: never;
@@ -1426,6 +1442,7 @@ export interface components {
             id: string;
             name: string;
             phone: string;
+            theory_ready: boolean;
             licence_dates: components["schemas"]["LicenceSummary"];
         };
         LearnerSchedule: {
@@ -1707,6 +1724,17 @@ export interface components {
             /** @description False if it breaks a Need that Office may not override. It is shown, not offered. */
             can_choose: boolean;
         };
+        PracticeResult: {
+            score: number;
+            passed: boolean;
+            correct: number[];
+            theory_ready: boolean;
+        };
+        PracticeTest: {
+            token: string;
+            questions: components["schemas"]["Question"][];
+            pass_mark: number;
+        };
         Profile: {
             id: string;
             name: string;
@@ -1727,6 +1755,11 @@ export interface components {
             checklist: components["schemas"]["ChecklistItem"][];
             skills: components["schemas"]["SkillLevel"][];
             notes: components["schemas"]["LessonNote"][];
+        };
+        Question: {
+            topic: string;
+            text: string;
+            options: string[];
         };
         RTOTest: {
             id: string;
@@ -1888,6 +1921,10 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
+        Submission: {
+            token: string;
+            answers: number[];
+        };
         TestReservation: {
             id: string;
             /** Format: date-time */
@@ -3556,6 +3593,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    practice_test_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeTest"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    practice_test_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Submission"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
                 };
             };
             default: {
