@@ -9,11 +9,13 @@ from django.db.models import Exists, OuterRef, Subquery
 from django.utils import timezone
 
 from automation import recovery
-from automation.models import RecoveryPlan
+from automation.models import RecoveryItem, RecoveryPlan
 from common import clock
 from config.school import VEHICLE_NOTICE_DAYS
 from fleet.models import Vehicle, VehicleDueDate
 from fleet.services import affected_lessons, latest_dates
+from instructors.models import Leave
+from instructors.services import lessons_during
 from learners.models import Person
 from licensing.models import Licence, RTOTest
 from scheduling.models import UPCOMING, Lesson
@@ -145,29 +147,36 @@ def driving_test_open():
     ]
 
 
-@attention_rule
-def breakdown():
-    plans = (
-        RecoveryPlan.objects.filter(closed_at=None)
-        .select_related("breakdown__vehicle")
+def open_plans(cause):
+    return (
+        RecoveryPlan.objects.filter(cause=cause, closed_at=None)
+        .select_related("breakdown__vehicle", "leave__instructor")
         .prefetch_related("items__lesson")
     )
+
+
+def plan_item(plan, key):
+    return AttentionItem(
+        key=key,
+        kind=plan.cause,
+        urgency="now",
+        title=recovery.title(plan),
+        detail=recovery.summary(plan),
+        due_at=min(
+            (item.lesson.starts_at for item in plan.items.all() if item.is_open), default=None
+        ),
+        action={
+            "label": "Open Recovery Plan",
+            "target": f"/office/recovery-plans/{plan.pk}",
+        },
+    )
+
+
+@attention_rule
+def breakdown():
     return [
-        AttentionItem(
-            key=f"breakdown:{plan.breakdown_id}",
-            kind="breakdown",
-            urgency="now",
-            title=recovery.title(plan),
-            detail=recovery.summary(plan),
-            due_at=min(
-                (item.lesson.starts_at for item in plan.items.all() if item.is_open), default=None
-            ),
-            action={
-                "label": "Open Recovery Plan",
-                "target": f"/office/recovery-plans/{plan.pk}",
-            },
-        )
-        for plan in plans
+        plan_item(plan, f"breakdown:{plan.breakdown_id}")
+        for plan in open_plans(RecoveryPlan.Cause.BREAKDOWN)
     ]
 
 
@@ -195,6 +204,56 @@ def later_lessons_in_broken_vehicles():
             due_at=lessons[0].starts_at,
             action={"label": "Review vehicle", "target": f"/office/vehicles/{vehicle.pk}"},
         ))
+    return items
+
+
+@attention_rule
+def absence():
+    """Unlike a vehicle still out of service, leave needs nothing once its lessons are fixed."""
+    return [
+        plan_item(plan, f"absence:{plan.leave_id}")
+        for plan in open_plans(RecoveryPlan.Cause.ABSENCE)
+        if any(item.is_open for item in plan.items.all())
+    ]
+
+
+@attention_rule
+def unplanned_lessons_during_leave():
+    """Lessons during leave that no Recovery Plan covers, because a plan is only for its day."""
+    items = []
+    for leave in Leave.objects.filter(ends_at__gt=clock.now()).select_related("instructor"):
+        planned = RecoveryItem.objects.filter(
+            plan__leave=leave, plan__closed_at=None, applied_at=None
+        )
+        lessons = list(
+            lessons_during(leave)
+            .filter(ends_at__gt=clock.now())
+            .exclude(pk__in=planned.values("lesson"))
+            .select_related("person")
+            .order_by("starts_at", "pk")
+        )
+        if not lessons:
+            continue
+        first = timezone.localtime(lessons[0].starts_at, IST)
+        is_due_today = first.date() <= local_today()
+        count = "1 lesson" if len(lessons) == 1 else f"{len(lessons)} lessons"
+        items.append(
+            AttentionItem(
+                key=f"absence-later:{leave.pk}",
+                kind="absence-later",
+                urgency="now" if is_due_today else "soon",
+                title=f"{leave.instructor.name} has {count} booked during leave",
+                detail="; ".join(
+                    f"{lesson.person.name}, "
+                    f"{timezone.localtime(lesson.starts_at, IST):%-d %b %-I:%M %p}"
+                    for lesson in lessons
+                )
+                + "."
+                + (" Save the leave again to plan today's lessons." if is_due_today else ""),
+                due_at=first,
+                action={"label": "Review instructor", "target": "/office/instructors"},
+            )
+        )
     return items
 
 

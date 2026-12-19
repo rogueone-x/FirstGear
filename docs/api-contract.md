@@ -165,8 +165,8 @@ POST /lessons/812/complete
 |---|---|---|
 | `POST /vehicles/{id}/breakdown` | I O | Takes the vehicle out of service and builds the plan |
 | `POST /vehicles/{id}/return` | O | Back in service |
-| `POST /instructors/{id}/leave` | O | Records leave; returns confirmed lessons affected (ticket 16 adds a Recovery Plan for today's absence) |
-| `PUT /instructors/{id}/leave/{leave_id}` | O | Correct an existing leave interval; returns confirmed lessons affected |
+| `POST /instructors/{id}/leave` | O | Records leave, and builds a plan if it affects today's lessons |
+| `PUT /instructors/{id}/leave/{leave_id}` | O | Corrects leave, and updates its plan |
 | `GET /recovery-plans/{id}` | O | |
 | `PUT /recovery-plans/{id}/items/{item}` | O | Choose another option: `{ "chosen": 1 }` |
 | `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice (ticket 11 then tells learners) |
@@ -175,7 +175,7 @@ POST /lessons/812/complete
 GET /recovery-plans/9
 {
   "id": "9",
-  "cause": { "kind": "breakdown", "title": "Car 7 won't start", "vehicle": { "id": "7", "name": "Car 7" } },
+  "cause": { "kind": "breakdown", "title": "Car 7 won't start", "vehicle": { "id": "7", "name": "Car 7" }, "instructor": null },
   "closed_at": null,
   "waiting": { "learner": { "id": "31", "name": "Rohan" }, "phone": "+919800000031" },
   "items": [
@@ -189,8 +189,14 @@ GET /recovery-plans/9
 - `breakdown` takes no body and returns `{ "vehicle": Ref, "recovery_plan_id": "9", "affected_lessons": 5 }`, with 201. Reporting the same breakdown again gives the same plan, with 200. A vehicle already out of service without a plan gets one.
 - The plan covers that vehicle's drafted and confirmed lessons that haven't ended, for that day only. Items are in time order. Each `lesson` has the same shape as in `GET /day`.
 - `options` holds the fix and up to 3 alternatives, best first. `chosen` is an index into it, or null with a `decision_reason`.
-- `waiting` is the first learner whose lesson should have started and has no applied fix, or null.
+- `waiting` is the first learner whose lesson should be under way and has no applied fix, or null.
 - `return` gives back the vehicle as a `Ref` and closes its open plan, because lessons not yet moved can go ahead. Returning it twice is harmless.
+- For an absence, `cause` is `{ "kind": "absence", "title": "Suresh is on leave", "vehicle": null, "instructor": Ref }`. Everything else about the plan works in the same way.
+- Both `leave` endpoints return the instructor plus `recovery_plan_id`. It is null if no drafted or confirmed lesson that could still take place today overlaps the leave. Then the leave is simply recorded.
+- Correcting leave keeps its one plan. Newly affected lessons join it with a fix, those that can go ahead drop out, and fixes that still hold stay chosen. If that leaves nothing to fix, the plan closes, and a later correction can open it again. A lesson missed on an earlier day stays in the plan as it was, until Office deals with it.
+- An open plan for an absence is the Attention Item `absence:{leave_id}`, until every lesson in it is fixed.
+- A plan covers one day only. Other lessons during the leave raise `absence-later:{leave_id}`, which is `soon` until their day comes and then `now`. Saving the leave again on that day adds them to its plan.
+- When a lesson is in two open plans, such as for its car and its instructor, approving it in one also marks it as moved in the other.
 - An open plan for a breakdown is an Attention Item, `breakdown:{id}`, whose action opens `/office/recovery-plans/{id}`.
 - While the vehicle remains out of service, upcoming lessons on subsequent dates raise a
   separate `breakdown-later:{vehicle id}` Attention Item linking to its vehicle page.
@@ -392,9 +398,11 @@ Break times must both be present and fit inside the shift. Same-day shifts
 cannot overlap. `POST /instructors/{id}/leave` and
 `PUT /instructors/{id}/leave/{leave_id}` take `starts_at`, `ends_at`
 (offset-bearing ISO timestamps) and optional `reason`. Both edit endpoints
-return the updated instructor with `affected_lessons`; leave returns 201.
+return the updated instructor with `affected_lessons` and `recovery_plan_id` (see
+[Recovery Plans](#recovery-plans)); `POST` returns 201.
 Invalid intervals return 422 `INVALID` with a dotted `field` (for example,
-`shifts.0.end_time` or `ends_at`). Neither endpoint changes existing lessons.
+`shifts.0.end_time` or `ends_at`). Neither endpoint changes existing lessons:
+they move only once Office approves the plan.
 
 ## Practice tests, readiness and sharing
 
