@@ -1,7 +1,6 @@
 """Licence dates and validity shared by learner screens and future booking callers."""
 
 from calendar import monthrange
-from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -9,6 +8,7 @@ from django.utils import timezone
 
 from common import clock
 from common.errors import ApiError, invalid
+from config.school import TEST_OPENS_AFTER
 from learners.models import Person
 from licensing.models import Licence
 
@@ -62,7 +62,7 @@ def licence_summary(person):
     day = today()
     refresher = is_refresher(person)
     licence = current_licence(person, refresher=refresher)
-    opens_on = licence.issued_on + timedelta(days=30) if licence and not refresher else None
+    opens_on = licence.issued_on + TEST_OPENS_AFTER if licence and not refresher else None
     days_left = (licence.expires_on - day).days if licence else None
     warning = None
     if days_left is not None:
@@ -79,6 +79,15 @@ def licence_summary(person):
         "days_until_expiry": days_left,
         "expiry_warning": warning,
         "reminders": licence.reminders.order_by("due_on", "pk") if licence else [],
+    }
+
+
+def licence_detail(person):
+    return {
+        **licence_summary(person),
+        "tests": person.rto_tests.select_related("lesson__instructor", "lesson__vehicle").order_by(
+            "-test_on", "-pk"
+        ),
     }
 
 

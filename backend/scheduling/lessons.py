@@ -1,5 +1,6 @@
 """Lesson booking, moving, cancellation, and the projections learners see."""
 
+from dataclasses import replace
 from datetime import timedelta
 
 from django.db import IntegrityError, connection, transaction
@@ -8,6 +9,8 @@ from django.shortcuts import get_object_or_404
 
 from common import clock
 from common.errors import ApiError, invalid, not_allowed, not_found
+from fleet import services as fleet
+from instructors import services as instructors
 from learners.models import Person
 from scheduling import engine, services
 from scheduling.models import Lesson, LessonChange, LessonKind, LessonStatus
@@ -138,8 +141,56 @@ def is_overlap(error):
     return getattr(diag, "constraint_name", None) in OVERLAP_CONSTRAINTS
 
 
+def reserve_test_lesson(person, starts_at, *, adding_test_reservation=None):
+    """Reserve the RTO time inside the transaction that saves the test attempt."""
+    now = clock.now()
+    day = starts_at.astimezone(services.IST).date()
+    practice = services.past_practice(person, now).filter(vehicle__type="car").first()
+    if practice is None:
+        raise invalid("Record a lesson in the practised car before booking a driving test.")
+    lock_days([day])
+    enrolment = services.active_enrolment(person)
+    request = services.test_request(
+        person, enrolment, day, starts_at, adding_test_reservation=adding_test_reservation
+    )
+    school = services.load_school(day, day)
+    school = replace(
+        school, vehicles=[vehicle for vehicle in school.vehicles if vehicle.id == practice.vehicle_id]
+    )
+    options = engine.find_slots(request, school, best_only=True).options
+    if not options:
+        raise SlotTaken()
+    option = options[0]
+    return Lesson.objects.create(
+        person=person,
+        enrolment=enrolment or practice.enrolment,
+        instructor_id=option.instructor.id,
+        vehicle_id=practice.vehicle_id,
+        kind=LessonKind.TEST,
+        status=LessonStatus.CONFIRMED,
+        starts_at=option.starts_at,
+        ends_at=option.ends_at,
+    )
+
+
+def lock_test_resources():
+    """Use the same order as recovery approval before taking any timetable lock."""
+    fleet.hold_all_in_service()
+    instructors.hold_all_availability()
+
+
+def complete_test_lesson(lesson_id):
+    Lesson.objects.filter(pk=lesson_id, status=LessonStatus.CONFIRMED).update(
+        status=LessonStatus.COMPLETED, uses_lesson=False
+    )
+
+
 def _can_cancel(lesson, now):
-    return lesson.status == LessonStatus.CONFIRMED and lesson.starts_at > now
+    return (
+        lesson.kind != LessonKind.TEST
+        and lesson.status == LessonStatus.CONFIRMED
+        and lesson.starts_at > now
+    )
 
 
 def _past_move_cutoff(lesson, now):
@@ -149,6 +200,8 @@ def _past_move_cutoff(lesson, now):
 def _check_move(lesson, now, learner_id):
     if learner_id is not None and lesson.person_id != learner_id:
         raise not_allowed()
+    if lesson.kind == LessonKind.TEST:
+        raise invalid("Office handles changes to a driving test.")
     if lesson.status == LessonStatus.DRAFTED and lesson.draft and lesson.draft.expires_at <= now:
         raise ApiError(409, "DRAFT_LAPSED", "This draft has lapsed. Ask Office to draft it again.")
     if not _can_move_status(lesson, now):
@@ -240,6 +293,8 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None):
     lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
     if learner_id is not None and lesson.person_id != learner_id:
         raise not_allowed()
+    if lesson.kind == LessonKind.TEST:
+        raise invalid("Office handles changes to a driving test.")
     now = clock.now()
     if not _can_cancel(lesson, now):
         raise invalid("Only an upcoming confirmed lesson can be cancelled.")

@@ -281,6 +281,36 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/charges` | O | Government fees and licence services |
 | `POST /learners/{id}/payment-reminder` | O | |
 
+### RTO tests
+
+`POST /learners/{id}/tests` with `{ kind: "driving", starts_at }` reserves the
+car from the learner's last started car lesson that wasn't missed or cancelled
+(previous driving tests don't count). The engine picks an available instructor.
+`starts_at` is the RTO appointment time, with an offset. It must fall between
+day 30 and the Learner's Licence expiry date, inclusive, in Asia/Kolkata.
+Office can make the booking in advance. The test reserves one hour, without
+a pick-up, and uses no course lesson. Ordinary lesson move and cancel paths do
+not manage driving tests. A Recovery Plan can change the car only after Office
+chooses and approves a same-time fix.
+
+An invalid licence window returns `NEEDS_LICENCE`. If the practised car,
+instructor, or learner cannot make that time, `SLOT_TAKEN` has no alternatives:
+the system cannot offer a different time or car for this appointment. If no
+practised car is on record, the request returns `INVALID`.
+
+For an online Learner's Licence test, send `{ kind: "learners", test_on }` (a
+date), with an optional `result` of `passed` or `failed` when recording a test
+that's already taken place. It does not reserve an instructor or vehicle.
+`POST /tests/{id}/result` accepts `{ result: "passed" | "failed" }` once the
+appointment has started (or on/after `test_on` for a date-only record).
+
+The two write endpoints return an RTO test, also listed in `tests` on
+`GET /learners/{id}/licence`: `{ id, kind, test_on, attempt, result, lesson }`.
+Attempts are numbered separately for each kind. `lesson` is
+`{ id, starts_at, ends_at, instructor: Ref, vehicle: Ref }` or `null` for an
+online test or an older date-only record. A date-only pending driving test can
+have a reservation added for that date without creating another attempt.
+
 ### Enquiries (ticket 23)
 
 `POST /enquiries` requires `name`, `phone`, `source`, `wants` and

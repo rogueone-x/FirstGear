@@ -1,5 +1,6 @@
 import { useLicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
+import { RtoTests } from '@/features/learner/RtoTests'
 import { useMe } from '@/shared/useMe'
 
 export function Licence() {
@@ -12,6 +13,7 @@ export function Licence() {
       {licence.isPending && <p role="status">Loading licence dates…</p>}
       {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
       {licence.data && <LicenceDatesCard dates={licence.data} />}
+      {licence.data?.has_licence_track && <RtoTests tests={licence.data.tests} />}
     </div>
   )
 }

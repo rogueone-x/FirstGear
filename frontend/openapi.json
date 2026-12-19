@@ -967,7 +967,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/LicenceSummary"
+                                    "$ref": "#/components/schemas/LicenceDetail"
                                 }
                             }
                         },
@@ -1123,6 +1123,91 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Progress"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/tests": {
+            "post": {
+                "operationId": "learners_tests_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookTest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RTOTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RTOTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -1853,6 +1938,71 @@
                 }
             }
         },
+        "/api/tests/{test_id}/result": {
+            "post": {
+                "operationId": "tests_result_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "test_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "tests"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TestResult"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RTOTest"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/vehicles": {
             "get": {
                 "operationId": "vehicles_list",
@@ -2297,6 +2447,28 @@
                 ],
                 "type": "string",
                 "description": "* `course` - course"
+            },
+            "BookTest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind46fEnum"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "test_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/Result894Enum"
+                    }
+                },
+                "required": [
+                    "kind"
+                ]
             },
             "BreakdownReported": {
                 "type": "object",
@@ -3091,6 +3263,14 @@
                     "now"
                 ]
             },
+            "Kind46fEnum": {
+                "enum": [
+                    "learners",
+                    "driving"
+                ],
+                "type": "string",
+                "description": "* `learners` - learners\n* `driving` - driving"
+            },
             "KindAbaEnum": {
                 "enum": [
                     "fuel",
@@ -3473,6 +3653,71 @@
                     "number"
                 ]
             },
+            "LicenceDetail": {
+                "type": "object",
+                "properties": {
+                    "licence": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Licence"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "has_licence_track": {
+                        "type": "boolean"
+                    },
+                    "earliest_driving_test_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "road_lessons_bookable": {
+                        "type": "boolean"
+                    },
+                    "driving_test_eligible": {
+                        "type": "boolean"
+                    },
+                    "days_until_expiry": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "expiry_warning": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/ExpiryWarningEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "reminders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LicenceReminder"
+                        }
+                    },
+                    "tests": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RTOTest"
+                        }
+                    }
+                },
+                "required": [
+                    "days_until_expiry",
+                    "driving_test_eligible",
+                    "earliest_driving_test_on",
+                    "expiry_warning",
+                    "has_licence_track",
+                    "licence",
+                    "reminders",
+                    "road_lessons_bookable",
+                    "tests"
+                ]
+            },
             "LicenceInput": {
                 "type": "object",
                 "properties": {
@@ -3823,6 +4068,52 @@
                     "skills"
                 ]
             },
+            "RTOTest": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind46fEnum"
+                    },
+                    "test_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "attempt": {
+                        "type": "integer"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/RTOTestResultEnum"
+                    },
+                    "lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TestReservation"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "attempt",
+                    "id",
+                    "kind",
+                    "lesson",
+                    "result",
+                    "test_on"
+                ]
+            },
+            "RTOTestResultEnum": {
+                "enum": [
+                    "pending",
+                    "passed",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `pending` - pending\n* `passed` - passed\n* `failed` - failed"
+            },
             "RatingEnum": {
                 "enum": [
                     "needs_work",
@@ -3970,6 +4261,14 @@
                     "id",
                     "name"
                 ]
+            },
+            "Result894Enum": {
+                "enum": [
+                    "passed",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `passed` - passed\n* `failed` - failed"
             },
             "RoleEnum": {
                 "enum": [
@@ -4170,6 +4469,46 @@
                 ],
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
+            },
+            "TestReservation": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "starts_at",
+                    "vehicle"
+                ]
+            },
+            "TestResult": {
+                "type": "object",
+                "properties": {
+                    "result": {
+                        "$ref": "#/components/schemas/Result894Enum"
+                    }
+                },
+                "required": [
+                    "result"
+                ]
             },
             "UrgencyEnum": {
                 "enum": [
