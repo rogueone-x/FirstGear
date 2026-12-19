@@ -6,6 +6,12 @@ from common.models import Record, VehicleType
 class Person(Record):
     """An Enquiry until they enrol, then a Learner. Same record throughout."""
 
+    class ReportedLicenceStatus(models.TextChoices):
+        UNKNOWN = "unknown", "Unknown"
+        NONE = "none", "No licence"
+        LEARNERS = "learners", "Learner's licence"
+        FULL = "full", "Full driving licence"
+
     name = models.CharField(max_length=100)
     phone = models.CharField(max_length=13, unique=True)  # +91 and 10 digits
     email = models.EmailField(blank=True)
@@ -15,6 +21,11 @@ class Person(Record):
         blank=True,
     )
     wants = models.CharField(max_length=7, choices=VehicleType.choices, blank=True)
+    self_reported_licence_status = models.CharField(
+        max_length=8,
+        choices=ReportedLicenceStatus.choices,
+        default=ReportedLicenceStatus.UNKNOWN,
+    )
     pickup_address = models.TextField(blank=True)
     pickup_area = models.CharField(max_length=100, blank=True)
     woman_instructor_must = models.BooleanField(default=False)
