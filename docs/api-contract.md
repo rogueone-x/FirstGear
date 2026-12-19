@@ -202,6 +202,7 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `GET /search?q=` | O | By name or phone |
 | `GET /learners` | O | Enquiries and learners, with all three tracks |
 | `POST /enquiries` | O | `ALREADY_EXISTS` returns the matching person |
+| `GET /enquiries/{id}` | O | Open an existing person's enquiry details and follow-ups |
 | `POST /enquiries/{id}/follow-ups` | O | |
 | `POST /learners/{id}/enrol` | O L | Course and signature |
 | `POST /learners/{id}/documents` | L O | Upload |
@@ -212,6 +213,27 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/payments` | O | |
 | `POST /learners/{id}/charges` | O | Government fees and licence services |
 | `POST /learners/{id}/payment-reminder` | O | |
+
+### Enquiries (ticket 23)
+
+`POST /enquiries` accepts `name`, `phone`, optional `email`, `source`, `wants`
+and `pickup_address`; it returns the person's details with status 201. The form's
+self-reported licence status is pending a shared people-model change from Amala.
+Phone accepts an Indian 10-digit number, optionally prefixed by `0`, `91`,
+`+91`, or `0091` (including an optional trunk `0` after the country code),
+with spaces, parentheses, hyphens or dots; it is stored as `+91` plus
+10 digits. Invalid numbers return 422. A duplicate returns 409 `ALREADY_EXISTS`
+with the existing person's complete details as the first element of `options`;
+it never overwrites that person.
+
+An enquiry detail is `{ id, name, phone, email, source, wants, pickup_address,
+is_enquiry, created_at, follow_ups }`, with follow-ups `{ id, note, by, created_at }`
+and `by` as `{ id, email }`. `POST /enquiries/{id}/follow-ups` takes `{ "note": "..." }`
+and returns the new follow-up with status 201. An unfollowed person without an
+enrolment raises a `now` Attention Item at exactly 24 hours after creation; its
+key is `enquiry-follow-up:<person id>`, deadline is creation plus 24 hours, and
+its action opens `/office/learners/enquiries/<person id>`. A follow-up or enrolment
+removes the item on the next read.
 
 ### Licence dates (ticket 18)
 

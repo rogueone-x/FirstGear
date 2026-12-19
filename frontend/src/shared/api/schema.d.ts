@@ -84,6 +84,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enquiries_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/enquiries/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["enquiries_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/enquiries/{person_id}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enquiries_follow_ups_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instructors": {
         parameters: {
             query?: never;
@@ -569,6 +617,27 @@ export interface components {
             /** Format: date */
             service?: string;
         };
+        Enquiry: {
+            id: string;
+            name: string;
+            phone: string;
+            email: string;
+            source: string;
+            wants: string;
+            pickup_address: string;
+            is_enquiry: boolean;
+            /** Format: date-time */
+            created_at: string;
+            follow_ups: components["schemas"]["FollowUp"][];
+        };
+        EnquiryInput: {
+            name: string;
+            phone: string;
+            email?: string;
+            source: components["schemas"]["SourceEnum"];
+            wants: components["schemas"]["TypeEnum"];
+            pickup_address?: string;
+        };
         Error: {
             code: string;
             /** @description Safe to show to the user. */
@@ -585,6 +654,21 @@ export interface components {
          * @enum {string}
          */
         ExpiryWarningEnum: "expiring" | "expired";
+        FollowUp: {
+            id: string;
+            note: string;
+            by: components["schemas"]["FollowUpUser"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        FollowUpInput: {
+            note: string;
+        };
+        FollowUpUser: {
+            id: string;
+            /** Format: email */
+            email: string;
+        };
         Instructor: {
             id: string;
             name: string;
@@ -602,7 +686,7 @@ export interface components {
             name: string;
             phone?: string;
             is_woman?: boolean;
-            vehicle_types: components["schemas"]["VehicleTypesEnum"][];
+            vehicle_types: components["schemas"]["TypeEnum"][];
             hourly_rate_paise?: number;
             shifts: components["schemas"]["ShiftInput"][];
         };
@@ -872,6 +956,13 @@ export interface components {
          */
         SnapshotEnum: "monday";
         /**
+         * @description * `call` - call
+         *     * `walk_in` - walk_in
+         *     * `whatsapp` - whatsapp
+         * @enum {string}
+         */
+        SourceEnum: "call" | "walk_in" | "whatsapp";
+        /**
          * @description * `drafted` - Drafted
          *     * `confirmed` - Confirmed
          *     * `completed` - Completed
@@ -917,12 +1008,6 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
         };
-        /**
-         * @description * `car` - Car
-         *     * `scooter` - Scooter
-         * @enum {string}
-         */
-        VehicleTypesEnum: "car" | "scooter";
         WaitingLearner: {
             learner: components["schemas"]["Ref"];
             phone: string;
@@ -1073,6 +1158,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoggedIn"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    enquiries_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnquiryInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Enquiry"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    enquiries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Enquiry"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    enquiries_follow_ups_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
                 };
             };
             default: {

@@ -223,6 +223,151 @@
                 }
             }
         },
+        "/api/enquiries": {
+            "post": {
+                "operationId": "enquiries_create",
+                "tags": [
+                    "enquiries"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EnquiryInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Enquiry"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/enquiries/{person_id}": {
+            "get": {
+                "operationId": "enquiries_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "person_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "enquiries"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Enquiry"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/enquiries/{person_id}/follow-ups": {
+            "post": {
+                "operationId": "enquiries_follow_ups_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "person_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "enquiries"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FollowUpInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FollowUp"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/instructors": {
             "get": {
                 "operationId": "instructors_list",
@@ -1825,6 +1970,97 @@
                     }
                 }
             },
+            "Enquiry": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "wants": {
+                        "type": "string"
+                    },
+                    "pickup_address": {
+                        "type": "string"
+                    },
+                    "is_enquiry": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "follow_ups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FollowUp"
+                        }
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "email",
+                    "follow_ups",
+                    "id",
+                    "is_enquiry",
+                    "name",
+                    "phone",
+                    "pickup_address",
+                    "source",
+                    "wants"
+                ]
+            },
+            "EnquiryInput": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 32
+                    },
+                    "email": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "email"
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/SourceEnum"
+                    },
+                    "wants": {
+                        "$ref": "#/components/schemas/TypeEnum"
+                    },
+                    "pickup_address": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "phone",
+                    "source",
+                    "wants"
+                ]
+            },
             "Error": {
                 "type": "object",
                 "properties": {
@@ -1860,6 +2096,57 @@
                 ],
                 "type": "string",
                 "description": "* `expiring` - expiring\n* `expired` - expired"
+            },
+            "FollowUp": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "by": {
+                        "$ref": "#/components/schemas/FollowUpUser"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "by",
+                    "created_at",
+                    "id",
+                    "note"
+                ]
+            },
+            "FollowUpInput": {
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "note"
+                ]
+            },
+            "FollowUpUser": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    }
+                },
+                "required": [
+                    "email",
+                    "id"
+                ]
             },
             "Instructor": {
                 "type": "object",
@@ -1944,7 +2231,7 @@
                     "vehicle_types": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/VehicleTypesEnum"
+                            "$ref": "#/components/schemas/TypeEnum"
                         }
                     },
                     "hourly_rate_paise": {
@@ -2839,6 +3126,15 @@
                 "type": "string",
                 "description": "* `monday` - monday"
             },
+            "SourceEnum": {
+                "enum": [
+                    "call",
+                    "walk_in",
+                    "whatsapp"
+                ],
+                "type": "string",
+                "description": "* `call` - call\n* `walk_in` - walk_in\n* `whatsapp` - whatsapp"
+            },
             "StatusEnum": {
                 "enum": [
                     "drafted",
@@ -2954,14 +3250,6 @@
                     "learner",
                     "starts_at"
                 ]
-            },
-            "VehicleTypesEnum": {
-                "enum": [
-                    "car",
-                    "scooter"
-                ],
-                "type": "string",
-                "description": "* `car` - Car\n* `scooter` - Scooter"
             },
             "WaitingLearner": {
                 "type": "object",

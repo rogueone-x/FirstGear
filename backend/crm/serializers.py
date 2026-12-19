@@ -1,0 +1,41 @@
+from rest_framework import serializers
+
+from common.models import VehicleType
+
+
+class EnquiryInputSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    phone = serializers.CharField(max_length=32)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    source = serializers.ChoiceField(choices=["call", "walk_in", "whatsapp"])
+    wants = serializers.ChoiceField(choices=VehicleType.choices)
+    pickup_address = serializers.CharField(required=False, allow_blank=True)
+
+
+class FollowUpInputSerializer(serializers.Serializer):
+    note = serializers.CharField()
+
+
+class FollowUpUserSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    email = serializers.EmailField()
+
+
+class FollowUpSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    note = serializers.CharField()
+    by = FollowUpUserSerializer()
+    created_at = serializers.DateTimeField()
+
+
+class EnquirySerializer(serializers.Serializer):
+    id = serializers.CharField()
+    name = serializers.CharField()
+    phone = serializers.CharField()
+    email = serializers.CharField(allow_blank=True)
+    source = serializers.CharField(allow_blank=True)
+    wants = serializers.CharField(allow_blank=True)
+    pickup_address = serializers.CharField(allow_blank=True)
+    is_enquiry = serializers.BooleanField()
+    created_at = serializers.DateTimeField()
+    follow_ups = FollowUpSerializer(many=True)

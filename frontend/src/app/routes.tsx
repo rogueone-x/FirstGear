@@ -18,6 +18,7 @@ import { Today as InstructorToday } from '@/features/instructor/Today'
 import { Home as LearnerHome } from '@/features/learner/Home'
 import { Lessons as LearnerLessons } from '@/features/learner/Lessons'
 import { Licence as LearnerLicence } from '@/features/learner/Licence'
+import { Enquiries, EnquiryDetail } from '@/features/office/Enquiries'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
 import { Learners as OfficeLearners } from '@/features/office/Learners'
@@ -96,6 +97,8 @@ export const router = createBrowserRouter([
         element: <OfficeLearners />,
       },
       { path: 'learners/:learnerId', element: <OfficeLearner /> },
+      { path: 'learners/enquiries/new', element: <Enquiries /> },
+      { path: 'learners/enquiries/:id', element: <EnquiryDetail /> },
       { path: 'instructors', element: <OfficeInstructors /> },
       { path: 'recovery-plans/:planId', element: <OfficeRecoveryPlan /> },
       { path: 'vehicles', element: <OfficeVehicles /> },
