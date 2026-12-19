@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Load the Monday snapshot)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W10; stories 39, 41
 
