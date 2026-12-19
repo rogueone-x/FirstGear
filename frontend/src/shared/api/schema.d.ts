@@ -277,6 +277,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_bill_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_charges_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/draft": {
         parameters: {
             query?: never;
@@ -351,6 +383,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["learners_licences_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/payment-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_payment_reminder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_payments_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -732,6 +796,29 @@ export interface components {
             due_at: string | null;
             action: components["schemas"]["Action"];
         };
+        Bill: {
+            learner: string;
+            school_charges: components["schemas"]["BillLine"][];
+            government_fees: components["schemas"]["BillLine"][];
+            payments: components["schemas"]["BillPayment"][];
+            total_paise: number;
+            paid_paise: number;
+            balance_paise: number;
+            /** Format: date */
+            reminder_due_on: string | null;
+        };
+        BillLine: {
+            description: string;
+            amount_paise: number;
+            gst_paise: number;
+        };
+        BillPayment: {
+            amount_paise: number;
+            method: components["schemas"]["MethodEnum"];
+            id: string;
+            /** Format: date-time */
+            received_at: string;
+        };
         BookLesson: {
             instructor_id: string;
             vehicle_id: string;
@@ -771,6 +858,17 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
         };
+        ChargeInput: {
+            amount_paise: number;
+            kind: components["schemas"]["ChargeInputKindEnum"];
+            description: string;
+        };
+        /**
+         * @description * `licence_service` - Licence service
+         *     * `government_fee` - Government fee
+         * @enum {string}
+         */
+        ChargeInputKindEnum: "licence_service" | "government_fee";
         ChooseFix: {
             /** @description Index into the item's options. */
             chosen: number;
@@ -1231,6 +1329,13 @@ export interface components {
             learner: components["schemas"]["Ref"] | null;
             instructor: components["schemas"]["Ref"] | null;
         };
+        /**
+         * @description * `cash` - Cash
+         *     * `card` - Card
+         *     * `upi` - UPI
+         * @enum {string}
+         */
+        MethodEnum: "cash" | "card" | "upi";
         MoveLesson: {
             instructor_id: string;
             vehicle_id: string;
@@ -1298,6 +1403,10 @@ export interface components {
          * @enum {string}
          */
         OverridableNeedEnum: "LEARNER_AVAILABLE" | "ONE_A_DAY" | "WOMAN_INSTRUCTOR";
+        PaymentInput: {
+            amount_paise: number;
+            method: components["schemas"]["MethodEnum"];
+        };
         Profile: {
             id: string;
             name: string;
@@ -2148,6 +2257,68 @@ export interface operations {
             };
         };
     };
+    learners_bill_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_charges_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargeInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_draft_retrieve: {
         parameters: {
             query?: never;
@@ -2305,6 +2476,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Licence"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_payment_reminder_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_payments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
                 };
             };
             default: {

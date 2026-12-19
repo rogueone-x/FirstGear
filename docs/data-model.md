@@ -157,10 +157,10 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 
 | Table | Main columns |
 |---|---|
-| `charges` | person_id, enrolment_id, kind (`course`, `extra_lesson`, `refresher`, `licence_service`, `government_fee`), amount_paise, gst_paise |
+| `charges` | person_id, kind (`licence_service`, `government_fee`), description, amount_paise |
 | `payments` | person_id, amount_paise, method (`cash`, `card`, `upi`), received_at, received_by |
 
-- **Balance** = charges − payments.
+- **Balance** = enrolment prices + additional charges − payments. Course charges use the price saved on each enrolment, not the current catalogue price.
 - School prices include GST: `gst = round(amount × 18 / 118)`. For Car Learner, ₹7,500.00 is ₹6,355.93 plus ₹1,144.07 GST.
 - Government fees have zero GST and their own section on the bill.
 

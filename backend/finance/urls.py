@@ -1,0 +1,10 @@
+from django.urls import path
+
+from finance import views
+
+urlpatterns = [
+    path("learners/<int:learner_id>/bill", views.BillView.as_view()),
+    path("learners/<int:learner_id>/payments", views.PaymentsView.as_view()),
+    path("learners/<int:learner_id>/charges", views.ChargesView.as_view()),
+    path("learners/<int:learner_id>/payment-reminder", views.PaymentReminderView.as_view()),
+]

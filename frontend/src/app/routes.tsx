@@ -23,6 +23,7 @@ import { Progress as LearnerProgress } from '@/features/learner/Progress'
 import { Enquiries, EnquiryDetail } from '@/features/office/Enquiries'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
+import { LearnerBill } from '@/features/office/LearnerBill'
 import { Learners as OfficeLearners } from '@/features/office/Learners'
 import { RecoveryPlan as OfficeRecoveryPlan } from '@/features/office/RecoveryPlan'
 import { Today as OfficeToday } from '@/features/office/Today'
@@ -93,6 +94,7 @@ export const router = createBrowserRouter([
         element: <OfficeLearners />,
       },
       { path: 'learners/:learnerId', element: <OfficeLearner /> },
+      { path: 'learners/:learnerId/bill', element: <LearnerBill /> },
       { path: 'learners/enquiries/new', element: <Enquiries /> },
       { path: 'learners/enquiries/:id', element: <EnquiryDetail /> },
       { path: 'instructors', element: <OfficeInstructors /> },
