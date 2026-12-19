@@ -6,7 +6,7 @@ import { useToken } from '@/shared/session'
 
 type Instructor = components['schemas']['Instructor']
 type Shift = components['schemas']['ShiftInput']
-type VehicleType = components['schemas']['VehicleTypesEnum']
+type VehicleType = components['schemas']['InstructorInput']['vehicle_types'][number]
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const time = (value: string) => new Intl.DateTimeFormat('en-IN', {

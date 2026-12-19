@@ -165,6 +165,15 @@ def test_scooter_4_insurance_attention_after_loading_monday(demo_office, mailout
     assert mailoutbox == []
 
 
+def test_sneha_enquiry_attention_after_loading_monday(demo_office):
+    client = load_snapshot(demo_office)
+    response = client.get("/api/attention")
+    assert response.status_code == 200
+    assert any(
+        item["kind"] == "enquiry-follow-up" and "Sneha" in item["title"] for item in response.json()
+    )
+
+
 def test_priya_progress_is_derived_from_lessons(demo_office):
     load_snapshot(demo_office)
     enrolment = Enrolment.objects.get(person__name="Priya")

@@ -14,7 +14,12 @@ export function Learners() {
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
-      <h1 className="text-2xl font-semibold">Learners</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Learners</h1>
+        <Link className="inline-block py-2 font-medium text-primary underline" to="/office/learners/enquiries/new">
+          New enquiry
+        </Link>
+      </div>
       {learners.isPending && <p role="status">Loading learners…</p>}
       {learners.isError && <LicenceLoadError message={learners.error.message} retry={() => void learners.refetch()} />}
       {expiring && expiring.length > 0 && (

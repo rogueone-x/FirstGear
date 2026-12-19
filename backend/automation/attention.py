@@ -14,6 +14,7 @@ from common import clock
 from config.school import VEHICLE_NOTICE_DAYS
 from fleet.models import Vehicle, VehicleDueDate
 from fleet.services import affected_lessons, latest_dates
+from learners.models import Person
 from licensing.models import Licence, RTOTest
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -207,6 +208,31 @@ def vehicle_due_dates():
                 )
             )
     return items
+
+
+@attention_rule
+def unfollowed_enquiries():
+    now = clock.now()
+    people = Person.objects.filter(
+        enrolments__isnull=True,
+        follow_ups__isnull=True,
+        created_at__lte=now - timedelta(hours=24),
+    )
+    return [
+        AttentionItem(
+            key=f"enquiry-follow-up:{person.pk}",
+            kind="enquiry-follow-up",
+            urgency="now",
+            title=f"{person.name}'s enquiry needs a follow-up",
+            detail="Nobody has followed up within 24 hours.",
+            due_at=person.created_at + timedelta(hours=24),
+            action={
+                "label": "Record follow-up",
+                "target": f"/office/learners/enquiries/{person.pk}",
+            },
+        )
+        for person in people
+    ]
 
 
 def attention_items():
