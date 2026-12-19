@@ -43,8 +43,13 @@ def return_vehicle(vehicle_id):
     return vehicle
 
 
-@transaction.atomic
 def approve(plan_id, user):
+    lessons.release_expired_drafts(clock.now())
+    return _approve(plan_id, user)
+
+
+@transaction.atomic
+def _approve(plan_id, user):
     """Move every lesson whose fix still holds, all at once. The others stay open for Office."""
     fleet.hold_all_in_service()  # Before the plan, as `return_vehicle` does
     instructors.hold_all_availability()
@@ -117,9 +122,9 @@ def _lock_plan(plan_id):
     items = (
         plan.items.select_related("lesson__person", "lesson__vehicle")
         .select_for_update(of=("self", "lesson"))
-        .order_by("pk")
+        .order_by("lesson_id")
     )
-    return plan, list(items)
+    return plan, sorted(items, key=lambda item: item.pk)
 
 
 def _search_days():
@@ -182,11 +187,11 @@ def _plan_for_breakdown(breakdown):
     midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
     affected = {
         lesson.pk: lesson
-        for lesson in vehicle.lessons.filter(
+        for lesson in vehicle.lessons.without_expired_drafts(now).filter(
             status__in=UPCOMING,
             ends_at__gt=now,
             starts_at__lt=midnight,
-        ).select_related("person")
+        ).select_related("person").order_by("pk").select_for_update(of=("self",))
     }
     repairs = engine.repair_breakdown(
         [_disrupted(lesson) for lesson in affected.values()], _load_school()

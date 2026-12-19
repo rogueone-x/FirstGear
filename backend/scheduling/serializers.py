@@ -81,12 +81,15 @@ class SlotsSerializer(serializers.Serializer):
     closest = NearMissSerializer(many=True, help_text="Only when there are no options.")
 
 
-class BookLessonSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
-    learner_id = IdField()
+class MoveLessonSerializer(serializers.Serializer):
     instructor_id = IdField()
     vehicle_id = IdField()
     starts_at = serializers.DateTimeField()
+
+
+class BookLessonSerializer(MoveLessonSerializer):
+    kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
+    learner_id = IdField()
 
 
 class LearnerLessonSerializer(serializers.Serializer):
@@ -128,6 +131,32 @@ class LearnerScheduleSerializer(serializers.Serializer):
 class LearnerHomeSerializer(serializers.Serializer):
     next_lesson = LearnerLessonSerializer(allow_null=True)
     lessons_left = serializers.IntegerField()
+    drafted_lessons = serializers.IntegerField()
+    road_lesson_notice = serializers.CharField(allow_null=True)
+
+
+class DraftSerializer(serializers.Serializer):
+    id = serializers.CharField(allow_null=True)
+    learner = RefSerializer()
+    status = serializers.ChoiceField(choices=["none", "ready", "lapsed", "accepted"])
+    expires_at = serializers.DateTimeField(allow_null=True)
+    today = serializers.DateField()
+    lessons = LearnerLessonSerializer(many=True)
+    still_to_schedule = serializers.IntegerField(allow_null=True)
+    road_lesson_notice = serializers.CharField(allow_null=True)
+
+
+class DraftBatchSerializer(serializers.Serializer):
+    learner_ids = serializers.ListField(
+        child=IdField(min_value=1, max_value=2**63 - 1), allow_empty=False,
+    )
+
+    def validate_learner_ids(self, ids):
+        return list(dict.fromkeys(ids))
+
+
+class AcceptDraftSerializer(serializers.Serializer):
+    draft_id = IdField(min_value=1, max_value=2**63 - 1, required=False)
 
 
 class DayQuerySerializer(serializers.Serializer):

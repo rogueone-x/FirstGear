@@ -10,19 +10,23 @@ from accounts.permissions import only
 from common import clock
 from common.errors import ApiError, ErrorSerializer, not_allowed
 from learners.models import Person
-from scheduling import lessons, services
+from scheduling import drafts, lessons, services
 from scheduling.models import LessonStatus
 from scheduling.serializers import (
+    AcceptDraftSerializer,
     BookLessonSerializer,
     CancelLessonSerializer,
     CompleteLessonSerializer,
     DayQuerySerializer,
     DaySerializer,
+    DraftBatchSerializer,
+    DraftSerializer,
     LearnerHomeSerializer,
     LearnerLessonSerializer,
     LearnerScheduleSerializer,
     LessonCancelledSerializer,
     LessonMarkedSerializer,
+    MoveLessonSerializer,
     OptionSerializer,
     SlotsQuerySerializer,
     SlotsSerializer,
@@ -135,6 +139,50 @@ class CancelLessonView(APIView):
         return Response(LessonCancelledSerializer(lesson).data)
 
 
+class MoveLessonView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(
+        request=MoveLessonSerializer, responses={200: LearnerLessonSerializer, 409: ErrorSerializer}
+    )
+    def post(self, request, lesson_id):
+        data = MoveLessonSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        learner_id = request.user.person_id if request.user.role == Role.LEARNER else None
+        lesson = drafts.move(lesson_id, request.user, learner_id, **data.validated_data)
+        return Response(LearnerLessonSerializer(lesson).data)
+
+
+class DraftView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(responses=DraftSerializer)
+    def get(self, request, learner_id):
+        person = get_object_or_404(Person, pk=learner_id)
+        return Response(DraftSerializer(drafts.draft_data(person, clock.now())).data)
+
+
+class AcceptDraftView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(request=AcceptDraftSerializer, responses={200: DraftSerializer, 409: ErrorSerializer})
+    def post(self, request, learner_id):
+        data = AcceptDraftSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(DraftSerializer(drafts.accept(learner_id, **data.validated_data)).data)
+
+
+class DraftBatchView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=DraftBatchSerializer, responses=DraftSerializer(many=True))
+    def post(self, request):
+        data = DraftBatchSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        schedules = drafts.draft_batch(data.validated_data["learner_ids"])
+        return Response(DraftSerializer(schedules, many=True).data)
+
+
 class LearnerScheduleView(APIView):
     permission_classes = [only(Role.LEARNER, Role.OFFICE)]
 
@@ -150,5 +198,6 @@ class LearnerHomeView(APIView):
 
     @extend_schema(responses=LearnerHomeSerializer)
     def get(self, request):
-        home = lessons.learner_home(request.user.person, clock.now())
+        person, now = request.user.person, clock.now()
+        home = {**lessons.learner_home(person, now), **drafts.home_draft(person, now)}
         return Response(LearnerHomeSerializer(home).data)

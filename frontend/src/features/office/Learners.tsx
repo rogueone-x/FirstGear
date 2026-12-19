@@ -1,16 +1,27 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { plainDate } from '@/features/learner/licenceDates'
 import { LicenceLoadError } from '@/features/learner/LicenceDatesCard'
 import { api, unwrap } from '@/shared/api/client'
+import { Button } from '@/shared/ui/button'
 
 export function Learners() {
+  const queryClient = useQueryClient()
+  const [selected, setSelected] = useState<string[]>([])
   const learners = useQuery({
     queryKey: ['learners'],
     queryFn: () => unwrap(api.GET('/api/learners')),
     refetchInterval: 15_000,
   })
   const expiring = learners.data?.filter((learner) => learner.licence_dates.expiry_warning)
+  const draft = useMutation({
+    mutationFn: (ids: string[]) => unwrap(api.POST('/api/drafts', { body: { learner_ids: ids } })),
+    async onSuccess() {
+      setSelected([])
+      await queryClient.invalidateQueries({ queryKey: ['course-draft'] })
+    },
+  })
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
@@ -37,18 +48,54 @@ export function Learners() {
         </section>
       )}
       {learners.data?.length === 0 && <p>No learners yet.</p>}
+      {draft.isError && <p role="alert">{draft.error.message}</p>}
+      {draft.data && (
+        <section className="grid gap-2 rounded-lg border p-4" aria-labelledby="draft-results">
+          <h2 id="draft-results" className="font-semibold">Draft results</h2>
+          <ul>
+            {draft.data.map((result) => (
+              <li key={result.learner.id}>
+                <Link className="text-primary underline" to={`/office/learners/${result.learner.id}`}>
+                  {result.learner.name}
+                </Link>
+                {' — '}{result.status === 'ready' ? `${result.lessons.length} drafted` : 'No draft waiting'}
+                {result.still_to_schedule === null
+                  ? ' · no active course'
+                  : ` · ${result.still_to_schedule} still unscheduled`}
+                {result.road_lesson_notice && ` · ${result.road_lesson_notice}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {learners.data && learners.data.length > 0 && (
-        <ul className="divide-y rounded-lg border">
-          {learners.data.map((learner) => (
-            <li key={learner.id}>
-              <Link to={`/office/learners/${learner.id}`} className="flex min-h-16 flex-wrap items-center justify-between gap-2 p-4 hover:bg-muted">
-                <span className="font-semibold text-primary">{learner.name}</span>
-                <span className="text-sm text-muted-foreground">{learner.phone}</span>
-                <span className="text-sm">{learner.licence_dates.licence ? 'View licence dates' : 'Record licence'}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <section className="grid gap-3">
+          <Button className="h-11 justify-self-start" disabled={!selected.length || draft.isPending}
+            onClick={() => draft.mutate(selected)}>
+            {draft.isPending ? 'Drafting…' : `Draft selected courses${selected.length ? ` (${selected.length})` : ''}`}
+          </Button>
+          <ul className="divide-y rounded-lg border">
+            {learners.data.map((learner) => (
+              <li key={learner.id} className="flex min-h-16 items-center gap-3 px-3">
+                {learner.licence_dates.road_lessons_bookable && (
+                  <label className="grid size-11 shrink-0 place-items-center">
+                    <input type="checkbox" aria-label={`Select ${learner.name} for drafting`}
+                      checked={selected.includes(learner.id)} disabled={draft.isPending}
+                      onChange={(event) => {
+                        setSelected(event.target.checked
+                          ? [...selected, learner.id] : selected.filter((id) => id !== learner.id))
+                      }} />
+                  </label>
+                )}
+                <Link to={`/office/learners/${learner.id}`} className="flex min-h-16 flex-1 flex-wrap items-center justify-between gap-2 p-2 hover:bg-muted">
+                  <span className="font-semibold text-primary">{learner.name}</span>
+                  <span className="text-sm text-muted-foreground">{learner.phone}</span>
+                  <span className="text-sm">{learner.licence_dates.licence ? 'View licence dates' : 'Record licence'}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   )

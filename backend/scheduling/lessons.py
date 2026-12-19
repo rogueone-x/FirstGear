@@ -29,8 +29,23 @@ def lock_days(days):
             cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [BOOKING_LOCK, day.toordinal()])
 
 
+@transaction.atomic
+def release_expired_drafts(now):
+    """Delete expired reservations before taking other scheduling locks."""
+    expired = list(
+        Lesson.objects.expired_drafts(now).order_by("pk")
+        .select_for_update(of=("self",)).values_list("pk", flat=True)
+    )
+    _, deleted = Lesson.objects.filter(pk__in=expired).delete()
+    return deleted.get(Lesson._meta.label, 0)
+
+
 def move_by_school(lesson, option, user, reason):
     """Move a lesson for the school, and record it. The caller locks and checks the new slot."""
+    move_lesson(lesson, option, user, reason, by_school=True)
+
+
+def move_lesson(lesson, option, user, reason, *, by_school=False):
     LessonChange.objects.create(
         lesson=lesson,
         old_instructor_id=lesson.instructor_id,
@@ -44,16 +59,16 @@ def move_by_school(lesson, option, user, reason):
     )
     lesson.instructor_id, lesson.vehicle_id = option.instructor.id, option.vehicle.id
     lesson.starts_at, lesson.ends_at = option.starts_at, option.ends_at
-    lesson.changed_by_school = True
+    lesson.changed_by_school = lesson.changed_by_school or by_school
     lesson.save(
         update_fields=["instructor", "vehicle", "starts_at", "ends_at", "changed_by_school"]
     )
 
 
-def _counts(enrolment, now):
+def course_counts(enrolment, now):
     if enrolment is None:
         return 0, None
-    counts = enrolment.lessons.filter(kind=LessonKind.COURSE).aggregate(
+    counts = enrolment.lessons.without_expired_drafts(now).filter(kind=LessonKind.COURSE).aggregate(
         used=Count("id", filter=Q(uses_lesson=True)),
         reserved=Count(
             "id",
@@ -70,6 +85,8 @@ def _counts(enrolment, now):
 
 def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
     day = starts_at.astimezone(services.IST).date()
+    now = clock.now()
+    release_expired_drafts(now)
     try:
         with transaction.atomic():
             # Serialize this learner's allowance across dates, then the day's timetable.
@@ -81,7 +98,7 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
                 raise not_found()
             request = services.course_request(person, enrolment, day, day)
             school = services.load_school(day, day)
-            left, still_to_schedule = _counts(enrolment, school.now)
+            left, still_to_schedule = course_counts(enrolment, school.now)
             if not still_to_schedule:
                 raise ApiError(
                     409, "NO_LESSONS_LEFT", "You have no course lessons left to schedule."
@@ -108,10 +125,14 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
             )
             return lesson_data(lesson, school.now, enrolment.included_lessons - left + 1)
     except IntegrityError as exc:
-        diag = getattr(exc.__cause__, "diag", None)
-        if getattr(diag, "constraint_name", None) not in OVERLAP_CONSTRAINTS:
+        if not is_overlap(exc):
             raise
         raise SlotTaken() from exc
+
+
+def is_overlap(error):
+    diag = getattr(error.__cause__, "diag", None)
+    return getattr(diag, "constraint_name", None) in OVERLAP_CONSTRAINTS
 
 
 def _can_cancel(lesson, now):
@@ -166,7 +187,10 @@ def lesson_data(lesson, now, number):
         "ends_at": lesson.ends_at,
         "pickup_address": (lesson.person.pickup_address or None) if lesson.has_pickup else None,
         "number": number,
-        "can_move": before_start and (lesson.changed_by_school or not after_cutoff),
+        "can_move": (
+            (before_start or (lesson.status == LessonStatus.DRAFTED and lesson.starts_at > now))
+            and (lesson.changed_by_school or not after_cutoff)
+        ),
         "can_cancel": before_start,
         "cancel_uses_lesson": _cancel_uses_lesson(lesson, now),
         "changed_by_school": lesson.changed_by_school,
@@ -175,7 +199,7 @@ def lesson_data(lesson, now, number):
 
 def learner_schedule(person, now):
     enrolment = services.active_enrolment(person)
-    left, still_to_schedule = _counts(enrolment, now)
+    left, still_to_schedule = course_counts(enrolment, now)
     upcoming, past = [], []
     lessons = (
         person.lessons.exclude(status=LessonStatus.DRAFTED)
@@ -197,7 +221,7 @@ def learner_schedule(person, now):
 
 def learner_home(person, now):
     enrolment = services.active_enrolment(person)
-    left, _ = _counts(enrolment, now)
+    left, _ = course_counts(enrolment, now)
     next_lesson = (
         person.lessons.filter(status=LessonStatus.CONFIRMED, starts_at__gte=now)
         .select_related("person", "instructor", "vehicle")

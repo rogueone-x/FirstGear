@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BookLesson } from '@/features/learner/BookLesson'
+import { useDraft } from '@/features/learner/courseDraft'
+import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
 import { LessonCard } from '@/features/learner/LessonCard'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
@@ -9,6 +11,7 @@ import { useMe } from '@/shared/useMe'
 export function Lessons() {
   const { data: me } = useMe()
   const learnerId = me?.learner?.id
+  const draft = useDraft(learnerId)
   const client = useQueryClient()
   const [booking, setBooking] = useState(false)
   const [notice, setNotice] = useState('')
@@ -20,10 +23,13 @@ export function Lessons() {
     })),
     enabled: learnerId !== undefined,
   })
+  const remaining = draft.data ? draft.data.still_to_schedule : schedule.data?.still_to_schedule
+  const canBook = draft.data && !draft.data.road_lesson_notice && (remaining ?? 0) > 0
 
   async function refreshLessons() {
     await Promise.all([
       client.invalidateQueries({ queryKey: ['learner-home'] }),
+      client.invalidateQueries({ queryKey: ['course-draft', learnerId] }),
       client.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
       client.invalidateQueries({ queryKey: ['course-slots', learnerId] }),
     ])
@@ -57,6 +63,8 @@ export function Lessons() {
   return (
     <div className="grid gap-4">
       <h1 className="text-2xl font-semibold">Lessons</h1>
+      {draft.data?.road_lesson_notice && <p>{draft.data.road_lesson_notice}</p>}
+      {learnerId && <DraftedSchedule key={learnerId} learnerId={learnerId} draft={draft} />}
       {schedule.isPending && <p role="status">Loading your lessons…</p>}
       {schedule.isError && (
         <>
@@ -95,14 +103,14 @@ export function Lessons() {
                 ))}
               </div>
             ))}
-            {schedule.data.still_to_schedule === null && <p>Office can help you set up a course.</p>}
-            {schedule.data.still_to_schedule === 0 && <p>No course lessons left to schedule.</p>}
-            {!booking && (schedule.data.still_to_schedule ?? 0) > 0 && (
+            {remaining === null && <p>Office can help you set up a course.</p>}
+            {remaining === 0 && <p>No course lessons left to schedule.</p>}
+            {!booking && canBook && (
               <Button className="h-11" onClick={() => { setBooking(true); setNotice('') }}>
                 Find free times
               </Button>
             )}
-            {booking && learnerId && (schedule.data.still_to_schedule ?? 0) > 0 && (
+            {booking && learnerId && canBook && (
               <BookLesson learnerId={learnerId} today={schedule.data.today} onBooked={onBooked} />
             )}
           </section>

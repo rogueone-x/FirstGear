@@ -97,7 +97,9 @@ rating. Order is `needs_work`, `getting_there`, `confident`, then vehicle type
 and curriculum position within a level. Non-empty notes from completed lessons
 are `{ instructor, starts_at, note }`, newest lesson first.
 
-Ticket 05 supplies `next_lesson` (a Lesson or null) and `lessons_left` on Home. The remaining Home fields below are added in later tickets.
+Home supplies `next_lesson` (a Lesson or null), `lessons_left`, `drafted_lessons`
+(the number waiting for review) and `road_lesson_notice` (a message or null).
+The remaining Home fields below are added in later tickets.
 
 ```json
 GET /learners/me/home
@@ -110,13 +112,43 @@ GET /learners/me/home
 }
 ```
 
+### Course drafts (ticket 19)
+
+`GET /learners/{id}/draft` returns:
+
+```ts
+{
+  id: string | null,
+  learner: Ref,
+  status: "none" | "ready" | "lapsed" | "accepted",
+  expires_at: string | null, // 24 hours from drafting, application Clock
+  today: string,             // local school date
+  lessons: Lesson[],        // current drafted lessons, by time; empty after lapse or acceptance
+  still_to_schedule: number | null, // includes any lessons the engine couldn't place; null without a course
+  road_lesson_notice: string | null
+}
+```
+
+`POST /drafts` accepts `{ "learner_ids": ["42", "44"] }`. It returns one draft
+summary per learner in the input order, with duplicates removed. Placement
+itself follows Priority. An unexpired draft keeps its existing reservations;
+learners without a valid licence or an active course don't receive new drafts.
+
+`POST /learners/{id}/draft/accept` confirms all held lessons in one transaction
+and returns the updated draft summary. Send `{ "draft_id": "10" }` to confirm
+the draft that was reviewed; omitting it targets the current draft. Accepting a
+lapsed or superseded draft returns `409 DRAFT_LAPSED`. Repeating a successful
+acceptance of the same draft is safe. If any slot is no longer valid,
+`SLOT_TAKEN` leaves the entire draft unconfirmed and offers fresh times for that
+lesson.
+
 ## Lessons
 
 | Method and path | Who | Does |
 |---|---|---|
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
-| `POST /lessons/{id}/move` | L O | Move to a chosen option |
+| `POST /lessons/{id}/move` | L O | Move a course draft lesson to a chosen option |
 | `POST /lessons/{id}/cancel` | L O | Cancel an upcoming confirmed lesson; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson with optional ratings and a lesson note |
 | `POST /lessons/{id}/no-show` | I | |
@@ -149,6 +181,7 @@ Report breakdown calls
 - With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.
 - A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
+- Ticket 19 moves keep the same lesson id and draft expiry, and return the updated drafted Lesson. The old slot is kept until the new one is secured. The new lesson, including any pick-up, cannot begin before the hold expires. Confirmed lesson moves are ticket 12.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
 - Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
@@ -230,7 +263,7 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/enrol` | O L | Course and signature |
 | `POST /learners/{id}/documents` | L O | Upload |
 | `POST /documents/{id}/check` | O | |
-| `POST /learners/{id}/licences` | O | Record or correct licence dates; ticket 19 adds drafting |
+| `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
 | `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
 | `POST /tests/{id}/result` | O | Passed or failed |
 | `POST /learners/{id}/payments` | O | |
@@ -288,7 +321,9 @@ Validity includes the expiry date, using Asia/Kolkata dates from the application
 
 Booking callers must use `licensing.services.require_road_licence(person, on_date)`
 within their confirmation transaction for the lesson's local date, including trials.
-Drafting remains ticket 19; there is no booking endpoint in ticket 18.
+Recording the licence used by an active course creates its draft in the same
+transaction when lessons remain and there is no live draft. The licence response
+shape stays the same; read the schedule from the draft endpoint.
 
 Licence reminders are checked every minute by the `licence-reminders` Compose service:
 when the 30-day wait ends, within 30 days of expiry, and after expiry. Late runs catch

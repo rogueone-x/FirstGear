@@ -4,14 +4,19 @@
 
 **Blocked by:** 04 (Ranked times, reasons and Priority); 05 (Book a lesson safely); 18 (Learner's Licence dates)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W03; stories 6, 7, 8, 11
 
-- [ ] Recording a licence drafts every lesson still to schedule, spread as described in the scheduling engine doc
-- [ ] Accept all confirms every drafted lesson, and any single lesson can be changed first
-- [ ] The screen shows when the draft lapses; after 24 hours its slots are released, and accepting gives `DRAFT_LAPSED`
-- [ ] A lapsed course can be drafted again
-- [ ] Office can draft for several learners at once, in Priority order
-- [ ] Without a licence, the learner is told why road lessons are closed and what to do next
-- [ ] Lessons that can't be placed stay unscheduled and are shown as such
+- [x] Recording a licence drafts every lesson still to schedule, spread as described in the scheduling engine doc
+- [x] Accept all confirms every drafted lesson, and any single lesson can be changed first
+- [x] The screen shows when the draft lapses; after 24 hours its slots are released, and accepting gives `DRAFT_LAPSED`
+- [x] A lapsed course can be drafted again
+- [x] Office can draft for several learners at once, in Priority order
+- [x] Without a licence, the learner is told why road lessons are closed and what to do next
+- [x] Lessons that can't be placed stay unscheduled and are shown as such
+
+Verified with 340 PostgreSQL tests, the Car 7 seed test separately, and the
+frontend build and lint. The browser walkthrough covered licence recording,
+review and change at 360 px, acceptance, lapse, and Office batch draft and
+re-draft with unscheduled counts.

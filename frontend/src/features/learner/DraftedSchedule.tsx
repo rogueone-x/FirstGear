@@ -1,0 +1,87 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { BookLesson } from '@/features/learner/BookLesson'
+import type { useDraft } from '@/features/learner/courseDraft'
+import { LessonCard } from '@/features/learner/LessonCard'
+import { api, ApiError, unwrap } from '@/shared/api/client'
+import { Button } from '@/shared/ui/button'
+
+const expiryFormat = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short',
+})
+
+export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft: ReturnType<typeof useDraft> }) {
+  const client = useQueryClient()
+  const [editing, setEditing] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
+
+  async function refresh() {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ['course-draft', learnerId] }),
+      client.invalidateQueries({ queryKey: ['learner-home'] }),
+      client.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
+      client.invalidateQueries({ queryKey: ['course-slots', learnerId] }),
+    ])
+  }
+
+  const accept = useMutation({
+    mutationFn: (id: string) => unwrap(api.POST('/api/learners/{learner_id}/draft/accept', {
+      params: { path: { learner_id: learnerId } }, body: { draft_id: id },
+    })),
+    async onSuccess() {
+      setNotice('Your drafted lessons are confirmed.')
+      await refresh()
+    },
+    async onError(error) {
+      if (error instanceof ApiError && error.code === 'DRAFT_LAPSED') await refresh()
+    },
+  })
+
+  if (draft.isPending) return <p role="status">Checking for a drafted schedule…</p>
+  if (draft.isError) return (
+    <div className="grid gap-2">
+      <p role="alert">{draft.error.message}</p>
+      <Button variant="outline" className="h-11" onClick={() => void draft.refetch()}>Retry draft</Button>
+    </div>
+  )
+
+  const { id, status, expires_at: expiresAt, lessons, still_to_schedule: remaining } = draft.data
+  const isEditing = lessons.some((lesson) => lesson.id === editing && lesson.can_move)
+  if (status === 'none' || (status === 'accepted' && !remaining && !notice)) return null
+
+  return (
+    <section className="grid gap-3 rounded-lg border p-3" id="draft-schedule" aria-labelledby="draft-title">
+      <h2 id="draft-title" className="font-semibold">Drafted schedule</h2>
+      {notice && <p role="status">{notice}</p>}
+      {accept.isError && <p role="alert">{accept.error.message}</p>}
+      {status === 'lapsed' && <p>This draft has lapsed. Ask Office to draft your course again.</p>}
+      {status === 'ready' && expiresAt && (
+        <p>Accept before <time dateTime={expiresAt}>{expiryFormat.format(new Date(expiresAt))} IST</time>.</p>
+      )}
+      {!!remaining && <p>{remaining} {remaining === 1 ? 'lesson is' : 'lessons are'} still unscheduled.</p>}
+      {lessons.map((lesson) => (
+        <div key={lesson.id} className="grid gap-2">
+          <LessonCard lesson={lesson} />
+          {lesson.can_move && editing === lesson.id ? (
+            <BookLesson learnerId={learnerId} today={draft.data.today} replacing={lesson}
+              onClose={() => setEditing(null)} onBooked={async () => {
+                await refresh()
+                setEditing(null)
+                setNotice('Draft lesson changed.')
+              }} />
+          ) : lesson.can_move && (
+            <Button variant="outline" className="h-11" disabled={accept.isPending || isEditing}
+              onClick={() => { accept.reset(); setNotice(''); setEditing(lesson.id) }}>
+              Change time
+            </Button>
+          )}
+        </div>
+      ))}
+      {id && lessons.length > 0 && (
+        <Button className="h-11" disabled={accept.isPending || isEditing} onClick={() => accept.mutate(id)}>
+          {accept.isPending ? 'Confirming…' : `Accept all ${lessons.length}`}
+        </Button>
+      )}
+    </section>
+  )
+}

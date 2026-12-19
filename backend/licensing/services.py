@@ -82,10 +82,21 @@ def licence_summary(person):
     }
 
 
-@transaction.atomic
 def record_licence(person, *, number, issued_on, kind="learners", expires_on=None):
-    # Serialise Office corrections/recording for this person without changing their other data.
-    person = Person.objects.select_for_update().get(pk=person.pk)
+    from scheduling.drafts import draft_locked_people
+    from scheduling.lessons import release_expired_drafts
+
+    release_expired_drafts(clock.now())
+    with transaction.atomic():
+        # Keep licence recording and the initial reservations together, including on retry.
+        person = Person.objects.select_for_update().get(pk=person.pk)
+        licence, created = _save_licence(person, number, issued_on, kind, expires_on)
+        if current_licence(person) == licence:
+            draft_locked_people([person], clock.now())
+        return licence, created
+
+
+def _save_licence(person, number, issued_on, kind, expires_on):
     if issued_on > today():
         raise invalid("The issue date cannot be in the future.", "issued_on")
     if is_refresher(person) and kind != "full":

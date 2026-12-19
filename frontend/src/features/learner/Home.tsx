@@ -8,6 +8,7 @@ export function Home() {
   const home = useQuery({
     queryKey: ['learner-home'],
     queryFn: ({ signal }) => unwrap(api.GET('/api/learners/me/home', { signal })),
+    refetchInterval: 15_000,
   })
 
   return (
@@ -23,13 +24,19 @@ export function Home() {
       {home.data && (
         <>
           <p><strong>{home.data.lessons_left}</strong> {home.data.lessons_left === 1 ? 'lesson' : 'lessons'} left</p>
+          {home.data.road_lesson_notice && <p>{home.data.road_lesson_notice}</p>}
+          {home.data.drafted_lessons > 0 && (
+            <p>Your drafted schedule has {home.data.drafted_lessons} {home.data.drafted_lessons === 1 ? 'lesson' : 'lessons'} ready to review.</p>
+          )}
           <section className="grid gap-2" aria-labelledby="next-lesson">
             <h2 id="next-lesson" className="font-semibold">Next lesson</h2>
             {home.data.next_lesson
               ? <LessonCard lesson={home.data.next_lesson} />
               : <p className="text-muted-foreground">You have no upcoming lessons.</p>}
           </section>
-          <Button asChild className="h-11"><Link to="/learner/lessons">Go to Lessons</Link></Button>
+          <Button asChild className="h-11">
+            <Link to="/learner/lessons">{home.data.drafted_lessons > 0 ? 'Review drafted schedule' : 'Go to Lessons'}</Link>
+          </Button>
         </>
       )}
     </div>
