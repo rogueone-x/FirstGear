@@ -5447,6 +5447,12 @@
             "LearnerHome": {
                 "type": "object",
                 "properties": {
+                    "next_step": {
+                        "$ref": "#/components/schemas/NextStep"
+                    },
+                    "tracks": {
+                        "$ref": "#/components/schemas/Tracks"
+                    },
                     "next_lesson": {
                         "allOf": [
                             {
@@ -5477,7 +5483,9 @@
                     "drafted_lessons",
                     "lessons_left",
                     "next_lesson",
-                    "road_lesson_notice"
+                    "next_step",
+                    "road_lesson_notice",
+                    "tracks"
                 ]
             },
             "LearnerLesson": {
@@ -5573,6 +5581,14 @@
                     "phone": {
                         "type": "string"
                     },
+                    "next_step": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/NextStep"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "course": {
                         "type": "string",
                         "nullable": true
@@ -5592,6 +5608,7 @@
                     "id",
                     "licence_dates",
                     "name",
+                    "next_step",
                     "phone",
                     "theory_ready",
                     "tracks"
@@ -6313,6 +6330,25 @@
                 "type": "string",
                 "description": "* `INSTRUCTOR_FREE` - INSTRUCTOR_FREE\n* `VEHICLE_FREE` - VEHICLE_FREE\n* `LEARNER_FREE` - LEARNER_FREE\n* `ONE_A_DAY` - ONE_A_DAY\n* `VEHICLE_FIT` - VEHICLE_FIT\n* `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED\n* `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `LICENCE_VALID` - LICENCE_VALID"
             },
+            "NextStep": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "target": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "detail",
+                    "target",
+                    "title"
+                ]
+            },
             "NullEnum": {
                 "enum": [
                     null
@@ -6976,6 +7012,9 @@
             "SharedProgress": {
                 "type": "object",
                 "properties": {
+                    "next_step": {
+                        "type": "string"
+                    },
                     "first_name": {
                         "type": "string"
                     },
@@ -6996,6 +7035,7 @@
                     "balance_due_paise",
                     "first_name",
                     "lessons_left",
+                    "next_step",
                     "skills"
                 ]
             },

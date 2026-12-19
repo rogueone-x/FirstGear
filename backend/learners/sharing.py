@@ -6,11 +6,10 @@ from django.db import transaction
 from common import clock
 from common.errors import ApiError
 from finance.services import bill
+from learners import journey
 from learners.models import Person, ShareLink
 from learning.models import Skill
 from learning.services import current_levels, ordered_skills
-from scheduling.lessons import course_counts
-from scheduling.services import active_enrolment
 
 
 def url(link):
@@ -26,10 +25,11 @@ def change_link(person_id, *, create):
 
 
 def preview(person, skills):
-    left, _ = course_counts(active_enrolment(person), clock.now())
+    home = journey.home(person)
     return {
         "first_name": person.name.split()[0],
-        "lessons_left": left,
+        "lessons_left": home["lessons_left"],
+        "next_step": home["next_step"]["title"],
         "balance_due_paise": max(0, bill(person)["balance_paise"]),
         "skills": [{"name": row["name"], "rating": row["rating"]} for row in skills if row["rating"]],
     }

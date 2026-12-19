@@ -1,4 +1,5 @@
 import { Documents } from './Documents'
+import { StepTarget } from './StepTarget'
 import { useLicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
 import { RtoTests } from '@/features/learner/RtoTests'
@@ -17,11 +18,11 @@ export function Licence() {
         {licence.isPending && <p role="status">Loading licence dates…</p>}
         {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
         {licence.data && <LicenceDatesCard dates={licence.data} />}
-        {licence.data?.has_licence_track && <RtoTests tests={licence.data.tests} />}
+        {licence.data?.has_licence_track && <StepTarget id="tests"><RtoTests tests={licence.data.tests} /></StepTarget>}
       </div>
       {bill.isPending && <p role="status">Loading bill…</p>}
       {bill.isError && <LicenceLoadError message={bill.error.message} retry={() => void bill.refetch()} />}
-      {bill.data && <BillCard bill={bill.data} />}
+      {bill.data && <StepTarget id="bill"><BillCard bill={bill.data} /></StepTarget>}
     </div>
   )
 }

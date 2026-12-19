@@ -1569,6 +1569,8 @@ export interface components {
          */
         KindAbaEnum: "fuel" | "repair" | "insurance" | "service";
         LearnerHome: {
+            next_step: components["schemas"]["NextStep"];
+            tracks: components["schemas"]["Tracks"];
             next_lesson: components["schemas"]["LearnerLesson"] | null;
             lessons_left: number;
             drafted_lessons: number;
@@ -1600,6 +1602,7 @@ export interface components {
             id: string;
             name: string;
             phone: string;
+            next_step: components["schemas"]["NextStep"] | null;
             course: string | null;
             tracks: components["schemas"]["Tracks"];
             theory_ready: boolean;
@@ -1823,6 +1826,11 @@ export interface components {
          * @enum {string}
          */
         NeedEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
+        NextStep: {
+            title: string;
+            detail: string;
+            target: string;
+        };
         /** @enum {unknown} */
         NullEnum: null;
         OfficeHours: {
@@ -2031,6 +2039,7 @@ export interface components {
             url: string;
         };
         SharedProgress: {
+            next_step: string;
             first_name: string;
             lessons_left: number;
             balance_due_paise: number;

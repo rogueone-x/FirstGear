@@ -47,6 +47,7 @@ export function Learner() {
       {profile.data && <p className="text-muted-foreground">{profile.data.phone}</p>}
       {summary.error && <p role="alert">{summary.error.message}</p>}
       {row && <><b>{row.course}</b><Tracks tracks={row.tracks} /></>}
+      {row?.next_step && <p>Next step: {row.next_step.title} · {row.next_step.detail}</p>}
       <h2 className="text-lg font-semibold">Lessons</h2>
       <DraftedSchedule key={learnerId} learnerId={learnerId} draft={draft} />
       {history.data?.upcoming.map(lesson => <LessonCard key={lesson.id} lesson={lesson} />)}

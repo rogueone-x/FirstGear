@@ -143,5 +143,5 @@ Each ratio shows the count, denominator and percentage, or “Not enough data ye
 
 Progress previews the exact read-only view and provides Create, Copy and Turn off.
 `/p/:token` opens on a phone without login: first name, lessons left, skills and
-balance due. Next step awaits ticket 30. It never shows phone, address, documents
+balance due and the next-step title. It never shows phone, address, documents
 or payment history. Once turned off: “This link is no longer active”.

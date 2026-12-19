@@ -1,3 +1,4 @@
+import { Tracks } from '../Tracks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { LessonCard } from '@/features/learner/LessonCard'
@@ -40,20 +41,21 @@ export function Home() {
               {dismiss.isError && dismiss.variables === banner.id && <p role="alert">{dismiss.error.message}</p>}
             </section>
           ))}
+          <section className="grid gap-2 rounded-lg border p-3">
+            <h2 className="font-semibold">Next step</h2>
+            <p>{home.data.next_step.detail}</p>
+            <Button asChild className="min-h-11 whitespace-normal text-center">
+              <Link to={home.data.next_step.target}>{home.data.next_step.title}</Link>
+            </Button>
+          </section>
+          <Tracks tracks={home.data.tracks} />
           <p><strong>{home.data.lessons_left}</strong> {home.data.lessons_left === 1 ? 'lesson' : 'lessons'} left</p>
-          {home.data.road_lesson_notice && <p>{home.data.road_lesson_notice}</p>}
-          {home.data.drafted_lessons > 0 && (
-            <p>Your drafted schedule has {home.data.drafted_lessons} {home.data.drafted_lessons === 1 ? 'lesson' : 'lessons'} ready to review.</p>
-          )}
           <section className="grid gap-2" aria-labelledby="next-lesson">
             <h2 id="next-lesson" className="font-semibold">Next lesson</h2>
             {home.data.next_lesson
               ? <LessonCard lesson={home.data.next_lesson} />
               : <p className="text-muted-foreground">You have no upcoming lessons.</p>}
           </section>
-          <Button asChild className="h-11">
-            <Link to="/learner/lessons">{home.data.drafted_lessons > 0 ? 'Review drafted schedule' : 'Go to Lessons'}</Link>
-          </Button>
         </>
       )}
     </div>

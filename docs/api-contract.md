@@ -90,7 +90,7 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 
 | Method and path | Who | Does |
 |---|---|---|
-| `GET /learners/me/home` | L | Next step, next lesson, lessons left, banners |
+| `GET /learners/me/home` | L | `next_step: {title,detail,target}`, `tracks: {training,licence,payment}`, next lesson, lessons left, draft and banners. Targets use learner routes including `#lesson-{id}`, `#joining`, `#practice`, `#tests`, `#bill`. |
 | `GET`, `PUT /learners/{id}/profile` | L O | `id`, `name`, `phone`, pick-up, woman instructor, "prefer" and "can't" times |
 | `GET /learners/{id}/lessons` | L O | Upcoming and past |
 | `GET /learners/{id}/draft` | L O | Drafted schedule and any unplaced lessons |
@@ -408,7 +408,7 @@ removes the item on the next read.
 
 Office `GET /search?q=` matches partial names (case insensitive) or phone digits
 and returns `[{id,name,phone,enrolled}]`, or `[]` to offer a new Enquiry.
-`GET /learners` accepts the same `q`, optional `learner_id` and optional `filter`
+`GET /learners` accepts the same `q`, optional `learner_id` (includes the learner's Home `next_step`, otherwise null) and optional `filter`
 (`enquiries`, `waiting_for_licence`, `ready_for_test` for instructor-confirmed
 Test-Ready, or `owes_money` for positive balances). Each row has nullable `course`
 (null for enquiries), `tracks: {training,licence,payment}` in plain words, `theory_ready`, `id`, `name`,
@@ -759,7 +759,7 @@ returns 422 INVALID (`token`, `answers` or `answers.i`). Returns
 | `POST /learners/{id}/test-ready` | I | Confirm or withdraw |
 | `GET /instructors/me/hours` | I | Hours and pay for a month |
 | `POST`, `DELETE /learners/me/share-link` | L | Create or turn off |
-| `GET /shared/{token}` | anyone | First name, rated skills, lessons left and balance due only |
+| `GET /shared/{token}` | anyone | First name, rated skills, next step title, lessons left and balance due only |
 
 Only the learner's Progress includes `sharing: {url: string|null, preview}`.
 Bodyless `POST /learners/me/share-link` replaces any active link and returns
@@ -767,9 +767,9 @@ Bodyless `POST /learners/me/share-link` replaces any active link and returns
 and returns 204 even when already off. Tokens use 32 random bytes encoded as
 URL-safe text. Old links stay inactive. Unknown and revoked tokens both return
 410 LINK_INACTIVE, “This link is no longer active”. Public GET needs no login.
-The preview and public response allow only `{first_name, skills:[{name,rating}],
+The preview and public response allow only `{first_name, next_step: string, skills:[{name,rating}],
 lessons_left, balance_due_paise}` (positive balance or zero); no notes, contact
-details, documents or transactions. Next step is deferred to ticket 30.
+details, documents or transactions. Only the title is shared, without detail or target.
 
 ## Demo mode only
 

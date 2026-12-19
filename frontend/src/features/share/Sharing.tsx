@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button'
 function Summary({ data }: { data: components['schemas']['SharedProgress'] }) {
   return <div className="grid gap-3 rounded-lg border p-4">
     <h2 className="break-words text-lg font-semibold">{data.first_name} · Progress</h2>
+    <p>Next step: {data.next_step}</p>
     <p>Lessons left: {data.lessons_left}</p>
     <p>Balance due: {money(data.balance_due_paise)}</p>
     <h3 className="font-semibold">Skills</h3>
@@ -37,7 +38,7 @@ export function Sharing({ data }: { data: components['schemas']['Sharing'] }) {
   })
   return <section className="grid min-w-0 gap-3">
     <h2 className="font-semibold">Share progress</h2>
-    <p>Anyone with the link can see your first name, skill ratings, lessons left and balance due without logging in. Here’s what they’ll see:</p>
+    <p>Anyone with the link can see your first name, next step, skill ratings, lessons left and balance due without logging in. Here’s what they’ll see:</p>
     <Summary data={data.preview} />
     {data.url && <>
       <input className="min-h-11 w-full min-w-0 rounded border p-2" readOnly value={data.url}

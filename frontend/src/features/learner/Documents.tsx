@@ -1,3 +1,4 @@
+import { StepTarget } from './StepTarget'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type PointerEvent } from 'react'
 import { api, unwrap } from '@/shared/api/client'
@@ -67,7 +68,7 @@ export function Documents({ id, office = false }: { id: string; office?: boolean
   if (joining.isError) return <p role="alert">{joining.error.message}</p>
   if (!joining.data?.course) return null
   const { documents, signed_at, course } = joining.data
-  return <fieldset id="joining" disabled={change.isPending} className="grid min-w-0 gap-3 rounded-lg border p-3">
+  return <StepTarget id="joining"><fieldset disabled={change.isPending} className="grid min-w-0 gap-3 rounded-lg border p-3">
     <legend>Joining · {course}</legend>
     {documents.length < 3 && <p>JPEG or PNG, up to 5 MB and 30 megapixels.</p>}
     {(Object.keys(labels) as Kind[]).map(kind => {
@@ -94,7 +95,7 @@ export function Documents({ id, office = false }: { id: string; office?: boolean
       </div>
     })}
     {(change.error || open.error) && <p role="alert">{(change.error || open.error)?.message}</p>}
-  </fieldset>
+  </fieldset></StepTarget>
 }
 
 function Preview({ file }: { file: Blob }) {

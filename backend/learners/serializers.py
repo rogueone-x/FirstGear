@@ -10,6 +10,7 @@ class SharedSkillSerializer(serializers.Serializer):
 
 
 class SharedProgressSerializer(serializers.Serializer):
+    next_step = serializers.CharField()
     first_name = serializers.CharField()
     lessons_left = serializers.IntegerField()
     balance_due_paise = serializers.IntegerField()
@@ -64,6 +65,12 @@ class ProfileSerializer(LearnerIdentitySerializer, ProfileInputSerializer):
     lesson_warnings = LessonNeedWarningSerializer(many=True)
 
 
+class NextStepSerializer(serializers.Serializer):
+    title = serializers.CharField()
+    detail = serializers.CharField()
+    target = serializers.CharField()
+
+
 class TracksSerializer(serializers.Serializer):
     training = serializers.CharField()
     licence = serializers.CharField()
@@ -86,6 +93,7 @@ class SearchResultSerializer(LearnerIdentitySerializer):
 
 
 class LearnerListSerializer(LearnerIdentitySerializer):
+    next_step = NextStepSerializer(allow_null=True)
     course = serializers.CharField(allow_null=True)
     tracks = TracksSerializer()
     theory_ready = serializers.BooleanField()
