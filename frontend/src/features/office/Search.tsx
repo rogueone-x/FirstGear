@@ -19,7 +19,7 @@ export function Search() {
   })
   const close = () => setValue('')
   const row = 'flex min-h-11 items-center rounded-md px-3 py-2 hover:bg-muted focus-visible:bg-muted'
-  return <div role="search" aria-label="Find a person" className="relative order-1 w-full sm:order-none sm:ml-auto sm:w-64 sm:[&+button]:ml-0" onKeyDown={(event) => {
+  return <div role="search" aria-label="Find a person" className="relative order-1 w-full sm:order-none sm:ml-auto sm:w-64" onKeyDown={(event) => {
     if (event.key === 'Escape' && q) {
       event.preventDefault()
       input.current?.focus()

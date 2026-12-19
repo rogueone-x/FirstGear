@@ -1,4 +1,5 @@
 import { Brand } from '@/app/Brand'
+import { ThemeToggle } from '@/app/ThemeToggle'
 import { ErrorMessage, Loading } from '@/shared/ui/feedback'
 import { Input } from '@/shared/ui/input'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -74,7 +75,7 @@ export function SharedProgress() {
   // A link that was turned off shows nothing, not even what was on screen a moment ago.
   const gone = shared.error instanceof ApiError && shared.error.status >= 400 && shared.error.status < 500
   return <main className="mx-auto grid max-w-md gap-6 px-4 py-8">
-    <Brand />
+    <header className="flex items-center justify-between gap-2"><Brand /><ThemeToggle /></header>
     {shared.data && !gone ? <Summary data={shared.data} heading={<h1>{shared.data.first_name} · Progress</h1>} /> : <>
       <h1>Shared progress</h1>
       {gone ? <p>This link isn’t available. Ask the learner for a new link.</p>

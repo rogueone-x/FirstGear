@@ -1,6 +1,7 @@
 import { Search } from '@/features/office/Search'
 import { CalendarClock, ChevronDown, CircleUserRound, LogOut, type LucideIcon } from 'lucide-react'
 import { Brand } from './Brand'
+import { ThemeToggle } from './ThemeToggle'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -20,7 +21,7 @@ function Account() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="ml-auto h-11 min-w-0 shrink px-2">
+        <Button variant="ghost" className="h-11 min-w-0 shrink px-2">
           <CircleUserRound aria-hidden />
           <span className="max-w-32 truncate max-[350px]:max-w-20">{(me?.learner ?? me?.instructor)?.name ?? me?.email}</span>
           <ChevronDown aria-hidden />
@@ -67,7 +68,10 @@ export function PhoneShell({ nav, children }: ShellProps) {
       <SkipLink /><RouteFocus />
       <header className="flex items-center gap-2 border-b bg-card px-4 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 print:hidden">
         <Brand />
-        <Account />
+        <div className="ml-auto flex min-w-0 items-center gap-1">
+          <ThemeToggle />
+          <Account />
+        </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 px-4 py-4 outline-none wrap-anywhere sm:px-6 print:p-0 [&_[data-slot=button]]:min-h-11 [&_[data-slot=input]]:min-h-11 [&_select]:min-h-11">
         <WrongRole />
@@ -116,7 +120,10 @@ export function DesktopShell({ nav, children }: ShellProps) {
           ))}
         </nav>
         <Search />
-        <Account />
+        <div className="ml-auto flex min-w-0 items-center gap-1 sm:ml-0">
+          <ThemeToggle />
+          <Account />
+        </div>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-[1800px] px-4 py-5 outline-none wrap-anywhere [--content-scroll-offset:10.75rem] sm:[--content-scroll-offset:8rem] lg:px-8 lg:[--content-scroll-offset:5rem] print:p-0">
