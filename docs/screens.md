@@ -56,6 +56,7 @@ Office uses + and − on the Learner page to update counts such as “Simulator
 - **Share my progress:** creates a link. Says exactly what the viewer will see, and can be turned off.
 
 ### Licence & Bill
+- Joining shows missing, waiting and checked files. Choose each image once and draw the enrolment signature with a finger. Office can open and check each document on the learner page.
 - **Shows:** documents, learner's licence dates, earliest driving test date, and tests.
 - **Bill:** school fee, GST, government fees as their own section, payments and balance. Prints cleanly.
 

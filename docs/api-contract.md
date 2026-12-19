@@ -97,7 +97,9 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 | `POST /learners/{id}/draft/accept` | L O | Confirm every drafted lesson |
 | `POST /drafts` | O | Draft for several learners, in Priority order |
 | `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, instructor notes and active `checklist: [{id,kind,done,total}]` |
-| `GET /learners/{id}/licence` | L O | Licence dates, tests and documents |
+| `GET /learners/{id}/licence` | L O | Licence dates and tests |
+| `GET /learners/{id}/documents` | L O | `{course, signed_at, documents: [{id, kind, checked_at, checked_by}]}`. Null course without active enrolment. Missing kinds need uploading; null check means waiting. |
+| `GET /learners/{id}/documents/{kind}` | L O | Owner or Office only; private image download, no-store |
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss an owned banner; returns 204, including if already dismissed |
 
@@ -330,8 +332,8 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /enquiries/{id}/follow-ups` | O | |
 | `GET /courses` | O | Catalogue: array of `{code,name,price_paise,included_lessons}`; null count means per lesson |
 | `POST /learners/{id}/enrol` | O | Enrol an Enquiry; signature is separate |
-| `POST /learners/{id}/documents` | L O | Upload |
-| `POST /documents/{id}/check` | O | |
+| `POST /learners/{id}/documents` | L O | Multipart `kind` (id, address, photo or learner-only signature), `file` (JPEG/PNG ≤5 MiB and ≤30 MP); 201, or 422 with field for invalid or duplicate uploads |
+| `POST /documents/{id}/check` | O | 204; preserves first checker email and time on repeat |
 | `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
 | `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
 | `POST /tests/{id}/result` | O | Passed or failed |

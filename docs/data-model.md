@@ -20,7 +20,7 @@ PostgreSQL. Every table also has `id` and `created_at`. Money is whole paise. Ti
 | `people` | name, phone (unique), email, source (`call`, `walk_in`, `whatsapp`), wants (`scooter`, `car`), self_reported_licence_status (`unknown`, `none`, `learners`, `full`), pickup_address, pickup_area, woman_instructor_must |
 | `follow_ups` | person_id, note, by_user_id |
 | `availability` | person_id, weekday, from_time, to_time, kind (`prefer`, `cant`) |
-| `documents` | person_id, kind (`id`, `address`, `photo`), file, checked_at, checked_by |
+| `documents` | person_id, kind (`id`, `address`, `photo`; unique per person), private file, checked_at, checked_by (Office user) |
 
 An **Enquiry** is a person with no enrolment. A **Learner** is a person with one. There is no stage column to fall out of step.
 

@@ -1,3 +1,4 @@
+import { Documents } from '@/features/learner/Documents'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { useDraft } from '@/features/learner/courseDraft'
@@ -42,6 +43,7 @@ export function Learner() {
       {(profile.isPending || licence.isPending) && <p role="status">Loading learner…</p>}
       {profile.isError && <LicenceLoadError message={profile.error.message} retry={() => void profile.refetch()} />}
       {profile.data && <PreferencesEditor key={profile.data.id} profile={profile.data} />}
+      <Documents key={learnerId} id={learnerId} office />
       {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
       {profile.data && licence.data && learnerId && (
         <>

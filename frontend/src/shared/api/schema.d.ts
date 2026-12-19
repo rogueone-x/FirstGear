@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{document_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documents_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drafts": {
         parameters: {
             query?: never;
@@ -399,6 +415,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["learners_charges_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_documents_retrieve"];
+        put?: never;
+        post: operations["learners_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download_document"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1243,6 +1291,14 @@ export interface components {
             out_of_service: boolean;
             outages: components["schemas"]["DayInterval"][];
         };
+        Document: {
+            id: string;
+            kind: string;
+            /** Format: date-time */
+            checked_at: string | null;
+            /** Format: email */
+            checked_by: string | null;
+        };
         Draft: {
             id: string | null;
             learner: components["schemas"]["Ref"];
@@ -1475,6 +1531,12 @@ export interface components {
             /** Format: date */
             next_working_day: string | null;
             lessons: components["schemas"]["InstructorLesson"][];
+        };
+        Joining: {
+            course: string | null;
+            /** Format: date-time */
+            signed_at: string | null;
+            documents: components["schemas"]["Document"][];
         };
         /**
          * @description * `learners` - learners
@@ -2053,6 +2115,19 @@ export interface components {
             /** @description The closest slots, those Office may agree to first. */
             options: components["schemas"]["PlacingOption"][];
         };
+        Upload: {
+            kind: components["schemas"]["UploadKindEnum"];
+            /** Format: binary */
+            file: string;
+        };
+        /**
+         * @description * `id` - id
+         *     * `address` - address
+         *     * `photo` - photo
+         *     * `signature` - signature
+         * @enum {string}
+         */
+        UploadKindEnum: "id" | "address" | "photo" | "signature";
         /**
          * @description * `now` - now
          *     * `soon` - soon
@@ -2404,6 +2479,34 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LoggedIn"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    documents_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {
@@ -2952,6 +3055,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Bill"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_documents_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Joining"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Upload"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    download_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             default: {

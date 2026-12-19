@@ -4,12 +4,14 @@
 
 **Blocked by:** 25 (Enrol an Enquiry)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W14; stories 53, 54, 55
 
-- [ ] All three uploads and the signature work on a phone
-- [ ] Wrong file types and oversized files are refused with a clear message
-- [ ] Files can be opened only by the learner who owns them and by Office, with a test
-- [ ] Office marks each document as checked, and the record shows who did so and when
-- [ ] The learner sees what is missing, waiting or checked, and isn't asked again
+- [x] All three uploads and the signature work on a phone
+- [x] Wrong file types and oversized files are refused with a clear message
+- [x] Files can be opened only by the learner who owns them and by Office, with a test
+- [x] Office marks each document as checked, and the record shows who did so and when
+- [x] The learner sees what is missing, waiting or checked, and isn't asked again
+
+Verified in 360px touch emulation and `test_documents.py` (including duplicate upload, access, rejection and audit checks).

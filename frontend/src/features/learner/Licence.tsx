@@ -1,3 +1,4 @@
+import { Documents } from './Documents'
 import { useLicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
 import { RtoTests } from '@/features/learner/RtoTests'
@@ -12,6 +13,7 @@ export function Licence() {
     <div className="grid gap-4">
       <div className="grid gap-4 print:hidden">
         <h1 className="text-2xl font-semibold">Licence & Bill</h1>
+        {me?.learner && <Documents id={me.learner.id} />}
         {licence.isPending && <p role="status">Loading licence dates…</p>}
         {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
         {licence.data && <LicenceDatesCard dates={licence.data} />}
