@@ -53,6 +53,9 @@ type Lesson = {
   can_cancel: boolean
   cancel_uses_lesson: boolean    // drives the warning before cancelling
   changed_by_school: boolean
+  changed_from: {                // before the school moved it; null once the learner moves it
+    instructor: Ref; vehicle: Ref; starts_at: string; ends_at: string
+  } | null
 }
 
 type AttentionItem = {
@@ -149,7 +152,7 @@ lesson.
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `GET`, `POST /lessons/{id}/move` | L O | Get ranked replacement times or move to a chosen option |
-| `POST /lessons/{id}/cancel` | L O | Cancel an upcoming confirmed lesson; returns `{ id, status, uses_lesson }` |
+| `POST /lessons/{id}/cancel` | L O | Cancel an upcoming lesson, which must be confirmed if a learner asks; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson with optional ratings and a lesson note |
 | `POST /lessons/{id}/no-show` | I | |
 | `GET /instructors/me/today` | I | Today's lessons with skill ratings and handover, and next working day |
@@ -182,10 +185,13 @@ Report breakdown calls
 - A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
-- For a move, `GET /lessons/{id}/move` returns `{ "options": Option[], "closest": [] }`, covering seven school-calendar days either side of the existing start, never in the past. It excludes the existing start for a confirmed lesson and the existing slot for a drafted lesson. `POST` moves the same lesson in place without using it up, and returns the updated Lesson with the same status. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson. A draft keeps its original expiry, and neither its lesson nor its pick-up may start before that expiry.
+- For a learner's move, `GET /lessons/{id}/move` returns `{ "options": MoveOption[] }`, covering seven school-calendar days either side of the existing start, never in the past. It excludes the existing start for a confirmed lesson and the existing slot for a drafted lesson. `POST` moves the same lesson in place without using it up, and returns the updated Lesson with the same status. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson. A draft keeps its original expiry, and neither its lesson nor its pick-up may start before that expiry.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
 - Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
-- Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
+- A `MoveOption` is an Option plus `breaks`, the Needs that Office has to override to use it. It is always empty for a learner.
+- Office can move or cancel any drafted or confirmed lesson that hasn't started, at any time, and must send a `reason`. It is recorded with who made the change, and the learner doesn't see it. A move marks the lesson `changed_by_school`.
+- For Office, `GET /lessons/{id}/move` looks at one `day`, by default the lesson's own. Options that break an overridable Need come last. At the lesson's own time, every free vehicle is offered, so that Office can change only the vehicle. A driving test keeps its time, so only its vehicle and instructor can change.
+- Only Office may send `override: ["LEARNER_AVAILABLE"]` when moving, after agreeing it with the learner. See the [allowed overrides](scheduling-engine.md#needs-never-broken). Any other Need is refused with `INVALID`, and a learner gets `NOT_ALLOWED`. A slot that breaks a Need not listed gets `SLOT_TAKEN`, with that day's options.
 
 ```json
 POST /lessons/812/complete
@@ -230,6 +236,7 @@ GET /recovery-plans/9
 - An open plan for an absence is the Attention Item `absence:{leave_id}`, until every lesson in it is fixed.
 - A plan covers one day only. Other lessons during the leave raise `absence-later:{leave_id}`, which is `soon` until their day comes and then `now`. Saving the leave again on that day adds them to its plan.
 - When a lesson is in two open plans, such as for its car and its instructor, approving it in one also marks it as moved in the other.
+- A lesson that Office or its learner moves by hand, away from the missing car or instructor, is no longer open in the plan. Approving leaves it where it is.
 - An open plan for a breakdown is an Attention Item, `breakdown:{id}`, whose action opens `/office/recovery-plans/{id}`.
 - While the vehicle remains out of service, upcoming lessons on subsequent dates raise a
   separate `breakdown-later:{vehicle id}` Attention Item linking to its vehicle page.

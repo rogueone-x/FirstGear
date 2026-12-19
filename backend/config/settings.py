@@ -103,6 +103,7 @@ SPECTACULAR_SETTINGS = {
         "LicenceReminderKindEnum": ["eligible", "expiry", "expired"],
         "LessonKindEnum": "scheduling.models.LessonKind",
         "StatusEnum": "scheduling.models.LessonStatus",
+        "OverridableNeedEnum": ["LEARNER_AVAILABLE", "ONE_A_DAY", "WOMAN_INSTRUCTOR"],
     },
 }
 

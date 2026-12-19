@@ -273,7 +273,7 @@ def _drop_outdated(plan, affected):
     affected_ids = {lesson.pk for lesson in affected}
     kept = []
     for item in _lock_items(plan):
-        can_go_ahead = item.is_open and item.lesson_id not in during
+        can_go_ahead = item.is_unresolved and item.lesson_id not in during
         moved_into_leave = not item.is_open and item.lesson_id in affected_ids
         if can_go_ahead or moved_into_leave:
             item.delete()

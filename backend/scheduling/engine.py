@@ -179,6 +179,7 @@ class Option:
     ends_at: datetime
     score: float
     reason: str
+    breaks: tuple[Need, ...] = ()  # Only Needs that the search was told it may override
 
 
 @dataclass(frozen=True)
@@ -242,9 +243,16 @@ class _Start:
     busy: Span
 
 
-def find_slots(request: Request, school: School, *, best_only: bool = False) -> Slots:
+def find_slots(
+    request: Request,
+    school: School,
+    *,
+    best_only: bool = False,
+    override: frozenset[Need] = frozenset(),
+) -> Slots:
     """Every slot that breaks no Need, best first. Without any, the few that come closest.
 
+    Slots that break only Needs in `override` are included too, after all those that break none.
     Equal scores go to the start closest to `near` if it is set, then to the earlier start, then to
     the lowest instructor and vehicle id.
     """
@@ -255,16 +263,18 @@ def find_slots(request: Request, school: School, *, best_only: bool = False) -> 
             vehicle.resource,
             *attempt.start.lesson,
             *_add_up(attempt, instructor, vehicle),
+            (*instructor.breaks, *vehicle.breaks, *attempt.learner_breaks),
         )
         for attempt in tries
-        if not attempt.learner_breaks
+        if override.issuperset(attempt.learner_breaks)
         for instructor in attempt.instructors
-        if not instructor.breaks
+        if override.issuperset(instructor.breaks)
         for vehicle in attempt.vehicles
-        if not vehicle.breaks
+        if override.issuperset(vehicle.breaks)
     )
     def order(option):
         return (
+            len(option.breaks),
             -option.score,
             _distance(request, option.starts_at),
             option.starts_at,
@@ -280,8 +290,10 @@ def find_slots(request: Request, school: School, *, best_only: bool = False) -> 
     return Slots(options, [])
 
 
-def check_slot(slot: Slot, school: School) -> Option | None:
-    """The slot, if it still breaks no Need."""
+def check_slot(
+    slot: Slot, school: School, override: frozenset[Need] = frozenset()
+) -> Option | None:
+    """The slot, if it still breaks no Need, other than those in `override`."""
     day = slot.starts_at.astimezone(school.tz).date()
     slots = find_slots(
         replace(slot.request, first_day=day, last_day=day),
@@ -290,6 +302,7 @@ def check_slot(slot: Slot, school: School) -> Option | None:
             instructors=[row for row in school.instructors if row.id == slot.instructor_id],
             vehicles=[row for row in school.vehicles if row.id == slot.vehicle_id],
         ),
+        override=override,
     )
     return next((o for o in slots.options if o.starts_at == slot.starts_at), None)
 
