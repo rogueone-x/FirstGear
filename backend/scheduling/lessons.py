@@ -1,4 +1,4 @@
-"""Lesson booking, cancellation, and the projections learners see."""
+"""Lesson booking, moving, cancellation, and the projections learners see."""
 
 from datetime import timedelta
 
@@ -13,6 +13,8 @@ from scheduling import engine, services
 from scheduling.models import Lesson, LessonChange, LessonKind, LessonStatus
 
 CUTOFF = timedelta(hours=3)
+MOVE_WINDOW = timedelta(days=7)
+CUTOFF_MESSAGE = "You can only move a lesson up to 3 hours before it starts."
 OVERLAP_CONSTRAINTS = ("no_instructor_overlap", "no_vehicle_overlap", "no_person_overlap")
 BOOKING_LOCK = 1
 
@@ -118,6 +120,83 @@ def _can_cancel(lesson, now):
     return lesson.status == LessonStatus.CONFIRMED and lesson.starts_at > now
 
 
+def _past_move_cutoff(lesson, now):
+    return not lesson.changed_by_school and now > lesson.starts_at - CUTOFF
+
+
+def _check_move(lesson, now, learner_id):
+    if learner_id is not None and lesson.person_id != learner_id:
+        raise not_allowed()
+    if not _can_cancel(lesson, now):
+        raise invalid("Only an upcoming confirmed lesson can be moved.")
+    if _past_move_cutoff(lesson, now):
+        raise ApiError(409, "PAST_CUTOFF", CUTOFF_MESSAGE)
+
+
+def _move_days(lesson):
+    day = lesson.starts_at.astimezone(services.IST).date()
+    return day - MOVE_WINDOW, day + MOVE_WINDOW
+
+
+def move_options(lesson_id, *, learner_id, near=None):
+    lesson = get_object_or_404(Lesson, pk=lesson_id)
+    _check_move(lesson, clock.now(), learner_id)
+    first, last = _move_days(lesson)
+    slots = services.free_times(lesson.person_id, first, last, lesson.pk, near)
+    options = [option for option in slots.options if option.starts_at != lesson.starts_at]
+    if near is not None:
+        # Sort by proximity first, keeping the engine's ranking for equally close options.
+        options.sort(key=lambda option: abs(option.starts_at - near))
+        by_time = {}
+        for option in options:
+            by_time.setdefault(option.starts_at, option)
+        options = list(by_time.values())[:3]
+    return engine.Slots(options, [])
+
+
+def move_lesson(lesson_id, *, learner_id, instructor_id, vehicle_id, starts_at):
+    day = starts_at.astimezone(services.IST).date()
+    try:
+        with transaction.atomic():
+            lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
+            _check_move(lesson, clock.now(), learner_id)
+            first, last = _move_days(lesson)
+            if starts_at == lesson.starts_at or not first <= day <= last:
+                raise SlotTaken()
+            old_day = lesson.starts_at.astimezone(services.IST).date()
+            for locked_day in sorted({old_day, day}):
+                _lock_day(locked_day)
+
+            request = services.build_request(lesson.person_id, day, day, lesson.pk)
+            school = services.load_school(day, day)
+            school = replace(
+                school,
+                instructors=[row for row in school.instructors if row.id == instructor_id],
+                vehicles=[row for row in school.vehicles if row.id == vehicle_id],
+            )
+            slots, _ = engine.find_slots(request, school)
+            option = next((slot for slot in slots if slot.starts_at == starts_at), None)
+            now = clock.now()
+            _check_move(lesson, now, learner_id)
+            if option is None or request.busy(engine.Span(option.starts_at, option.ends_at)).start < now:
+                raise SlotTaken()
+
+            # Update the same row only after validation; rollback leaves the old slot held.
+            lesson.instructor_id = instructor_id
+            lesson.vehicle_id = vehicle_id
+            lesson.starts_at = option.starts_at
+            lesson.ends_at = option.ends_at
+            lesson.save(update_fields=["instructor", "vehicle", "starts_at", "ends_at"])
+            enrolment = services.active_enrolment(lesson.person)
+            left, _ = _counts(enrolment, now)
+            return lesson_data(lesson, now, _next_number(lesson, enrolment, left))
+    except IntegrityError as exc:
+        diag = getattr(exc.__cause__, "diag", None)
+        if getattr(diag, "constraint_name", None) not in OVERLAP_CONSTRAINTS:
+            raise
+        raise SlotTaken() from exc
+
+
 def _cancel_uses_lesson(lesson, now):
     return (
         _can_cancel(lesson, now)
@@ -154,7 +233,6 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None):
 
 def lesson_data(lesson, now, number):
     before_start = _can_cancel(lesson, now)
-    after_cutoff = now > lesson.starts_at - CUTOFF
     return {
         "id": str(lesson.pk),
         "kind": lesson.kind,
@@ -166,7 +244,7 @@ def lesson_data(lesson, now, number):
         "ends_at": lesson.ends_at,
         "pickup_address": (lesson.person.pickup_address or None) if lesson.has_pickup else None,
         "number": number,
-        "can_move": before_start and (lesson.changed_by_school or not after_cutoff),
+        "can_move": before_start and not _past_move_cutoff(lesson, now),
         "can_cancel": before_start,
         "cancel_uses_lesson": _cancel_uses_lesson(lesson, now),
         "changed_by_school": lesson.changed_by_school,

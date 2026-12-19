@@ -1,20 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
-import { z } from 'zod'
+import { lessonOptionsSchema, optionKey, type LessonOption as Option } from '@/features/learner/lessonOptions'
 import { lessonTime } from '@/features/learner/lessonTime'
 import { api, ApiError, unwrap } from '@/shared/api/client'
-import type { components } from '@/shared/api/schema'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 
-type Option = components['schemas']['Option']
-const ref = z.object({ id: z.string(), name: z.string() })
-const optionSchema = z.object({
-  instructor: ref, vehicle: ref, starts_at: z.iso.datetime({ offset: true }), ends_at: z.iso.datetime({ offset: true }),
-  reason: z.string(),
-})
 const BATCH = 8
-const optionKey = (option: Option) => `${option.starts_at}/${option.instructor.id}/${option.vehicle.id}`
 
 export function BookLesson({ learnerId, today, onBooked }: {
   learnerId: string
@@ -44,7 +36,7 @@ export function BookLesson({ learnerId, today, onBooked }: {
     onSuccess: onBooked,
     onError(error) {
       if (error instanceof ApiError && error.code === 'SLOT_TAKEN') {
-        const parsed = z.array(optionSchema).safeParse(error.options)
+        const parsed = lessonOptionsSchema.safeParse(error.options)
         setFreshOptions(parsed.success ? parsed.data : [])
         select(null)
         setLimit(BATCH)
