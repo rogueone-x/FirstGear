@@ -8,6 +8,7 @@ urlpatterns = [
     path("lessons", views.BookLessonView.as_view()),
     path("learners/<int:learner_id>/lessons", views.LearnerScheduleView.as_view()),
     path("learners/me/home", views.LearnerHomeView.as_view()),
+    path("lessons/<int:lesson_id>/move", views.MoveLessonView.as_view()),
     path("lessons/<int:lesson_id>/cancel", views.CancelLessonView.as_view()),
     path("lessons/<int:lesson_id>/complete", views.CompleteLessonView.as_view()),
     path("lessons/<int:lesson_id>/no-show", views.NoShowLessonView.as_view()),
