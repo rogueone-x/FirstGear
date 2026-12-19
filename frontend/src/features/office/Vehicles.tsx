@@ -8,7 +8,7 @@ import { useToken } from '@/shared/session'
 type Vehicle = components['schemas']['Vehicle']
 type Kind = keyof Vehicle['due_dates']
 const kinds: Kind[] = ['insurance', 'rc', 'puc', 'permit', 'service']
-const label = (kind: Kind) => kind === 'rc' || kind === 'puc' ? kind.toUpperCase()
+const label = (kind: Kind | ExpenseKind) => kind === 'rc' || kind === 'puc' ? kind.toUpperCase()
   : kind[0].toUpperCase() + kind.slice(1)
 const date = (value: string) => new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium', timeZone: 'Asia/Kolkata',
@@ -16,6 +16,11 @@ const date = (value: string) => new Intl.DateTimeFormat('en-IN', {
 const time = (value: string) => new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
 }).format(new Date(value))
+const money = (paise: number) => new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR',
+}).format(paise / 100)
+type ExpenseKind = 'fuel' | 'repair' | 'insurance' | 'service'
+const expenseKinds: ExpenseKind[] = ['fuel', 'repair', 'insurance', 'service']
 
 export function Vehicles() {
   const token = useToken()
@@ -38,6 +43,8 @@ export function Vehicles() {
         <p>{vehicle.type === 'car' ? 'Car' : 'Scooter'} · {vehicle.registration}</p>
         <p>{vehicle.out_of_service ? 'Out of service' : 'In service'}</p>
         <p>Next due: {vehicle.next_due ? date(vehicle.next_due) : 'No dates recorded'}</p>
+        <p>Cost this month: {money(vehicle.cost_this_month_paise)}</p>
+        <p>Breakdowns: {vehicle.breakdown_count}</p>
       </li>)}
     </ul>
   </main>
@@ -50,6 +57,11 @@ export function VehiclePage() {
   const [edits, setEdits] = useState<Partial<Record<Kind, string>>>({})
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [expenseKind, setExpenseKind] = useState<ExpenseKind>('fuel')
+  const [amount, setAmount] = useState('')
+  const [spentOn, setSpentOn] = useState('')
+  const [expenseError, setExpenseError] = useState('')
+  const [expenseSaving, setExpenseSaving] = useState(false)
   const query = useQuery({
     queryKey: ['vehicle', vehicleId, token],
     queryFn: () => unwrap(api.GET('/api/vehicles/{id}', { params: { path: { id: vehicleId! } } })),
@@ -83,6 +95,38 @@ export function VehiclePage() {
     }
   }
 
+  async function addExpense(event: React.FormEvent) {
+    event.preventDefault()
+    if (!vehicle) return
+    setExpenseError('')
+    // Convert the decimal entered in rupees to whole paise without floating-point rounding.
+    const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount)
+    const paise = match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : 0
+    if (!Number.isSafeInteger(paise) || paise <= 0) {
+      setExpenseError('Enter an amount greater than zero, with at most two decimal places.')
+      return
+    }
+    setExpenseSaving(true)
+    try {
+      await unwrap(api.POST('/api/vehicles/{id}/expenses', {
+        params: { path: { id: vehicle.id } },
+        body: { kind: expenseKind, amount_paise: paise, spent_on: spentOn },
+      }))
+      setAmount('')
+      setSpentOn('')
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['vehicle', vehicleId] }),
+        queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
+      ])
+    } catch (failure) {
+      setExpenseError(failure instanceof ApiError
+        ? `${failure.message}${failure.field ? ` (${failure.field})` : ''}`
+        : 'Could not record expense. Try again.')
+    } finally {
+      setExpenseSaving(false)
+    }
+  }
+
   return <main className="mx-auto max-w-5xl space-y-6 p-6">
     <Link to="/office/vehicles" className="underline">← All vehicles</Link>
     {query.isPending && <p role="status">Loading vehicle…</p>}
@@ -112,6 +156,46 @@ export function VehiclePage() {
           </button>
           {error && <p role="alert" className="text-destructive">{error}</p>}
         </form>
+      </section>
+      <section className="rounded-lg border bg-card p-5">
+        <h2 className="text-xl font-semibold">Expenses</h2>
+        <form onSubmit={(event) => { void addExpense(event) }} className="mt-4 grid gap-3 sm:grid-cols-4">
+          <label>Type
+            <select className="block w-full rounded-md border bg-background px-3 py-2"
+              value={expenseKind} onChange={(event) => setExpenseKind(event.target.value as ExpenseKind)}>
+              {expenseKinds.map((kind) => <option key={kind} value={kind}>{label(kind)}</option>)}
+            </select>
+          </label>
+          <label>Amount (₹)
+            <input className="block w-full rounded-md border bg-background px-3 py-2"
+              type="text" inputMode="decimal" required value={amount}
+              onChange={(event) => setAmount(event.target.value)} />
+          </label>
+          <label>Date
+            <input className="block w-full rounded-md border bg-background px-3 py-2"
+              type="date" required value={spentOn}
+              onChange={(event) => setSpentOn(event.target.value)} />
+          </label>
+          <button disabled={expenseSaving}
+            className="self-end rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+            Record expense
+          </button>
+          {expenseError && <p role="alert" className="text-destructive sm:col-span-4">{expenseError}</p>}
+        </form>
+        {vehicle.expenses.length === 0
+          ? <p className="mt-3">No expenses recorded yet.</p>
+          : <ul className="mt-3 space-y-2">{vehicle.expenses.map((expense) =>
+            <li key={expense.id}>{date(expense.spent_on)} · {label(expense.kind)} ·{' '}
+              {money(expense.amount_paise)}</li>)}</ul>}
+      </section>
+      <section className="rounded-lg border bg-card p-5">
+        <h2 className="text-xl font-semibold">Breakdowns</h2>
+        {vehicle.breakdowns.length === 0
+          ? <p className="mt-3">No breakdowns recorded yet.</p>
+          : <ul className="mt-3 space-y-2">{vehicle.breakdowns.map((breakdown) =>
+            <li key={breakdown.id}>{time(breakdown.reported_at)} ·{' '}
+              {breakdown.note || 'No note'} · {breakdown.returned_at
+                ? `Returned ${time(breakdown.returned_at)}` : 'Out of service'}</li>)}</ul>}
       </section>
       <section className="rounded-lg border bg-card p-5">
         <h2 className="text-xl font-semibold">Who used it and when</h2>
