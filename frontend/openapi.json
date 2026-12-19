@@ -223,6 +223,303 @@
                 }
             }
         },
+        "/api/instructors": {
+            "get": {
+                "operationId": "instructors_list",
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Instructor"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "instructors_create",
+                "tags": [
+                    "instructors"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InstructorInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Instructor"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/instructors/{id}": {
+            "get": {
+                "operationId": "instructors_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Instructor"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "instructors_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InstructorInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Instructor"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/instructors/{id}/leave": {
+            "post": {
+                "operationId": "instructors_leave_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LeaveInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Instructor"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/instructors/{id}/leave/{leave_id}": {
+            "put": {
+                "operationId": "instructors_leave_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "leave_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "instructors"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LeaveInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Instructor"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/profile": {
             "get": {
                 "operationId": "learners_profile_retrieve",
@@ -431,6 +728,31 @@
                 "required": [
                     "label",
                     "target"
+                ]
+            },
+            "AffectedLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "learner",
+                    "starts_at"
                 ]
             },
             "AttentionItem": {
@@ -719,6 +1041,154 @@
                     "options"
                 ]
             },
+            "Instructor": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "is_woman": {
+                        "type": "boolean"
+                    },
+                    "vehicle_types": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "hourly_rate_paise": {
+                        "type": "integer"
+                    },
+                    "on_shift_now": {
+                        "type": "boolean"
+                    },
+                    "todays_lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AffectedLesson"
+                        }
+                    },
+                    "shifts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Shift"
+                        }
+                    },
+                    "leave": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Leave"
+                        }
+                    },
+                    "affected_lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AffectedLesson"
+                        }
+                    }
+                },
+                "required": [
+                    "affected_lessons",
+                    "hourly_rate_paise",
+                    "id",
+                    "is_woman",
+                    "leave",
+                    "name",
+                    "on_shift_now",
+                    "phone",
+                    "shifts",
+                    "todays_lessons",
+                    "vehicle_types"
+                ]
+            },
+            "InstructorInput": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 13
+                    },
+                    "is_woman": {
+                        "type": "boolean"
+                    },
+                    "vehicle_types": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleTypesEnum"
+                        }
+                    },
+                    "hourly_rate_paise": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "shifts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ShiftInput"
+                        }
+                    }
+                },
+                "required": [
+                    "name",
+                    "shifts",
+                    "vehicle_types"
+                ]
+            },
+            "Leave": {
+                "type": "object",
+                "properties": {
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "starts_at"
+                ]
+            },
+            "LeaveInput": {
+                "type": "object",
+                "properties": {
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "starts_at"
+                ]
+            },
             "LoadedSnapshot": {
                 "type": "object",
                 "properties": {
@@ -893,6 +1363,77 @@
                     "email"
                 ]
             },
+            "Shift": {
+                "type": "object",
+                "properties": {
+                    "weekday": {
+                        "type": "integer",
+                        "maximum": 6,
+                        "minimum": 0
+                    },
+                    "start_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "end_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "break_start": {
+                        "type": "string",
+                        "format": "time",
+                        "nullable": true
+                    },
+                    "break_end": {
+                        "type": "string",
+                        "format": "time",
+                        "nullable": true
+                    },
+                    "id": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "end_time",
+                    "id",
+                    "start_time",
+                    "weekday"
+                ]
+            },
+            "ShiftInput": {
+                "type": "object",
+                "properties": {
+                    "weekday": {
+                        "type": "integer",
+                        "maximum": 6,
+                        "minimum": 0
+                    },
+                    "start_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "end_time": {
+                        "type": "string",
+                        "format": "time"
+                    },
+                    "break_start": {
+                        "type": "string",
+                        "format": "time",
+                        "nullable": true
+                    },
+                    "break_end": {
+                        "type": "string",
+                        "format": "time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "end_time",
+                    "start_time",
+                    "weekday"
+                ]
+            },
             "Slots": {
                 "type": "object",
                 "properties": {
@@ -932,6 +1473,14 @@
                 ],
                 "type": "string",
                 "description": "* `now` - now\n* `soon` - soon"
+            },
+            "VehicleTypesEnum": {
+                "enum": [
+                    "car",
+                    "scooter"
+                ],
+                "type": "string",
+                "description": "* `car` - Car\n* `scooter` - Scooter"
             }
         },
         "securitySchemes": {
