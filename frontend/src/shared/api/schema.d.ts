@@ -1140,12 +1140,14 @@ export interface components {
             name: string;
             phone: string;
             pickup_address: string;
+            pickup_area: string;
             woman_instructor_must: boolean;
             availability: components["schemas"]["WeeklyAvailability"][];
             lesson_warnings: components["schemas"]["LessonNeedWarning"][];
         };
         ProfileInput: {
             pickup_address: string;
+            pickup_area?: string;
             woman_instructor_must: boolean;
             availability: components["schemas"]["WeeklyAvailability"][];
         };

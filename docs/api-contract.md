@@ -91,7 +91,8 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
 
 Profile `PUT` replaces `pickup_address` (empty for no pick-up), `woman_instructor_must`,
-and `availability` (an empty list clears the weekly times). Each weekly time has
+and `availability` (an empty list clears the weekly times). Optional `pickup_area`
+helps rank nearby instructors; clearing the address also clears the area. Each weekly time has
 `weekday` (Monday is `0`), `from_time`, `to_time`, and `kind` (`cant` or `prefer`).
 Times use the school's local clock and must end after they start on the same day.
 Both `GET` and `PUT` return the saved settings, learner identity, and `lesson_warnings`

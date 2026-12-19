@@ -1,4 +1,5 @@
 from .test_booking import free_times
+from .test_drafts import accept, course, draft, record
 from .test_slots import add_instructor, add_lesson, add_vehicle, at, enrol, starts
 
 
@@ -44,7 +45,9 @@ def test_office_updates_needs_and_existing_lesson_is_flagged_not_moved(priya, of
     warnings = client.get(path).json()["lesson_warnings"]
     assert len(warnings) == 1
     assert warnings[0]["lesson_id"] == str(lesson.pk)
-    assert set(warnings[0]["reasons"]) == {"WOMAN_INSTRUCTOR", "LEARNER_AVAILABLE", "PICKUP_CHANGED"}
+    assert set(warnings[0]["reasons"]) == {
+        "WOMAN_INSTRUCTOR", "LEARNER_AVAILABLE", "PICKUP_CHANGED",
+    }
     assert client.get(f"/api/learners/{priya.person_id}/lessons").json()["upcoming"] == before
 
 
@@ -60,3 +63,23 @@ def test_profile_update_is_owner_scoped_and_rejects_reversed_hours(priya, rohan,
     assert response.status_code == 422
     assert response.json()["field"] == "availability.0.to_time"
     assert client.get(path).json() == before
+
+
+def test_draft_with_outdated_pickup_cannot_be_confirmed(priya, office, log_in):
+    add_vehicle()
+    add_instructor()
+    course(priya, 1)
+    record(log_in(office), priya)
+    client = log_in(priya)
+    scheduled = draft(client, priya)
+    response = client.put(f"/api/learners/{priya.person_id}/profile", {
+        "pickup_address": "Palm Lane", "pickup_area": "Palm Junction",
+        "woman_instructor_must": False, "availability": [],
+    }, format="json")
+    assert response.status_code == 200
+    assert response.json()["pickup_area"] == "Palm Junction"
+    assert response.json()["lesson_warnings"][0]["reasons"] == ["PICKUP_CHANGED"]
+    refused = accept(client, priya, scheduled)
+    assert refused.status_code == 422
+    assert "pick-up needs changed" in refused.json()["message"]
+    assert draft(client, priya) == scheduled

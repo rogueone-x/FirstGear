@@ -14,5 +14,5 @@
 - [x] The screen makes clear which choices are always kept and which are met where possible
 - [x] Existing lessons that break a new Need are pointed out, not moved silently
 
-Verified with 379 backend tests, a frontend build, and a Chromium smoke test with
+Verified with 380 backend tests, a frontend build, and a Chromium smoke test with
 mocked API responses for the learner editor at 360 px and the Office editor.

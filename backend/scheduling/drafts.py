@@ -196,6 +196,8 @@ def accept(learner_id, draft_id=None):
         raise _lapsed()
     if not scheduled:
         raise invalid("There are no drafted lessons to accept.")
+    if any(lesson.has_pickup != bool(person.pickup_address) for lesson in scheduled):
+        raise invalid("Your pick-up needs changed. Ask Office to draft your schedule again.")
     school = services.load_school(min(days), max(days), now=now)
     for lesson, day in zip(scheduled, days, strict=True):
         request = services.replacement_request(lesson, day, day)

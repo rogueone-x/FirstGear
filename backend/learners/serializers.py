@@ -23,6 +23,7 @@ class WeeklyAvailabilitySerializer(serializers.Serializer):
 
 class ProfileInputSerializer(serializers.Serializer):
     pickup_address = serializers.CharField(allow_blank=True, max_length=1000)
+    pickup_area = serializers.CharField(allow_blank=True, max_length=100, required=False)
     woman_instructor_must = serializers.BooleanField()
     availability = WeeklyAvailabilitySerializer(many=True, max_length=100)
 
@@ -37,6 +38,7 @@ class LessonNeedWarningSerializer(serializers.Serializer):
 
 
 class ProfileSerializer(LearnerIdentitySerializer, ProfileInputSerializer):
+    pickup_area = serializers.CharField(allow_blank=True)
     lesson_warnings = LessonNeedWarningSerializer(many=True)
 
 

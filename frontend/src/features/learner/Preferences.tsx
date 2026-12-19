@@ -19,18 +19,23 @@ const warningText = {
 }
 
 function formValues(profile: Profile): Values {
-  const { pickup_address, woman_instructor_must, availability } = profile
-  return { pickup_address, woman_instructor_must, availability }
+  const { pickup_address, pickup_area, woman_instructor_must, availability } = profile
+  return { pickup_address, pickup_area, woman_instructor_must, availability }
 }
 
 export function PreferencesEditor({ profile }: { profile: Profile }) {
   const queryClient = useQueryClient()
-  const { control, register, handleSubmit, reset } = useForm<Values>({ defaultValues: formValues(profile) })
+  const { control, register, handleSubmit, reset, formState: { isDirty, dirtyFields } } = useForm<Values>({
+    defaultValues: formValues(profile),
+    values: formValues(profile),
+    resetOptions: { keepDirtyValues: true },
+  })
   const { fields, append, remove } = useFieldArray({ control, name: 'availability' })
 
   const save = useMutation({
     mutationFn: (values: Values) => unwrap(api.PUT('/api/learners/{learner_id}/profile', {
-      params: { path: { learner_id: profile.id } }, body: values,
+      params: { path: { learner_id: profile.id } },
+      body: { ...values, availability: dirtyFields.availability ? values.availability : profile.availability },
     })),
     onSuccess(updated) {
       queryClient.setQueryData(profileKey(profile.id), updated)
@@ -50,6 +55,11 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
             <textarea className="min-h-20 w-full rounded-md border bg-transparent p-2" maxLength={1000}
               {...register('pickup_address')} />
             <span className="font-normal text-muted-foreground">Leave blank if no pick-up is needed.</span>
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Pick-up area (optional)
+            <Input className="h-11" maxLength={100} {...register('pickup_area')} />
+            <span className="font-normal text-muted-foreground">Helps us suggest instructors who are nearby.</span>
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
             <input type="checkbox" className="size-4 shrink-0" {...register('woman_instructor_must')} />
@@ -93,7 +103,7 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
           </Button>
           {save.isError && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
           {save.isSuccess && <p role="status" className="text-sm">Preferences saved.</p>}
-          <Button type="submit" className="h-11" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save preferences'}</Button>
+          <Button type="submit" className="h-11" disabled={!isDirty || save.isPending}>{save.isPending ? 'Saving…' : 'Save preferences'}</Button>
         </fieldset>
       </form>
       {profile.lesson_warnings.length > 0 && (

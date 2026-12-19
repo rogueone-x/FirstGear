@@ -3880,6 +3880,9 @@
                         "type": "string",
                         "maxLength": 1000
                     },
+                    "pickup_area": {
+                        "type": "string"
+                    },
                     "woman_instructor_must": {
                         "type": "boolean"
                     },
@@ -3903,6 +3906,7 @@
                     "name",
                     "phone",
                     "pickup_address",
+                    "pickup_area",
                     "woman_instructor_must"
                 ]
             },
@@ -3912,6 +3916,10 @@
                     "pickup_address": {
                         "type": "string",
                         "maxLength": 1000
+                    },
+                    "pickup_area": {
+                        "type": "string",
+                        "maxLength": 100
                     },
                     "woman_instructor_must": {
                         "type": "boolean"
