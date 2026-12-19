@@ -1174,6 +1174,39 @@
         "/api/learners": {
             "get": {
                 "operationId": "learners_list",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "filter",
+                        "schema": {
+                            "enum": [
+                                "enquiries",
+                                "waiting_for_licence",
+                                "ready_for_test",
+                                "owes_money"
+                            ],
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "description": "* `enquiries` - enquiries\n* `waiting_for_licence` - waiting_for_licence\n* `ready_for_test` - ready_for_test\n* `owes_money` - owes_money"
+                    },
+                    {
+                        "in": "query",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    }
+                ],
                 "tags": [
                     "learners"
                 ],
@@ -2941,6 +2974,54 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/RecoveryPlan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/search": {
+            "get": {
+                "operationId": "search_list",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "tags": [
+                    "search"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SearchResult"
+                                    }
                                 }
                             }
                         },
@@ -5492,6 +5573,13 @@
                     "phone": {
                         "type": "string"
                     },
+                    "course": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tracks": {
+                        "$ref": "#/components/schemas/Tracks"
+                    },
                     "theory_ready": {
                         "type": "boolean"
                     },
@@ -5500,11 +5588,13 @@
                     }
                 },
                 "required": [
+                    "course",
                     "id",
                     "licence_dates",
                     "name",
                     "phone",
-                    "theory_ready"
+                    "theory_ready",
+                    "tracks"
                 ]
             },
             "LearnerSchedule": {
@@ -6820,6 +6910,29 @@
                 "type": "string",
                 "description": "* `learner` - Learner\n* `instructor` - Instructor\n* `office` - Office"
             },
+            "SearchResult": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "enrolled": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "enrolled",
+                    "id",
+                    "name",
+                    "phone"
+                ]
+            },
             "SeededLogin": {
                 "type": "object",
                 "properties": {
@@ -7159,6 +7272,25 @@
                 },
                 "required": [
                     "result"
+                ]
+            },
+            "Tracks": {
+                "type": "object",
+                "properties": {
+                    "training": {
+                        "type": "string"
+                    },
+                    "licence": {
+                        "type": "string"
+                    },
+                    "payment": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "licence",
+                    "payment",
+                    "training"
                 ]
             },
             "UnplacedLesson": {

@@ -871,6 +871,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/set-password": {
         parameters: {
             query?: never;
@@ -1584,6 +1600,8 @@ export interface components {
             id: string;
             name: string;
             phone: string;
+            course: string | null;
+            tracks: components["schemas"]["Tracks"];
             theory_ready: boolean;
             licence_dates: components["schemas"]["LicenceSummary"];
         };
@@ -1994,6 +2012,12 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "learner" | "instructor" | "office";
+        SearchResult: {
+            id: string;
+            name: string;
+            phone: string;
+            enrolled: boolean;
+        };
         SeededLogin: {
             /** Format: email */
             email: string;
@@ -2101,6 +2125,11 @@ export interface components {
         };
         TestResult: {
             result: components["schemas"]["Result894Enum"];
+        };
+        Tracks: {
+            training: string;
+            licence: string;
+            payment: string;
         };
         UnplacedLesson: {
             id: string;
@@ -2980,7 +3009,17 @@ export interface operations {
     };
     learners_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description * `enquiries` - enquiries
+                 *     * `waiting_for_licence` - waiting_for_licence
+                 *     * `ready_for_test` - ready_for_test
+                 *     * `owes_money` - owes_money
+                 */
+                filter?: "enquiries" | "waiting_for_licence" | "ready_for_test" | "owes_money";
+                learner_id?: number;
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4152,6 +4191,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecoveryPlan"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    search_list: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"][];
                 };
             };
             default: {

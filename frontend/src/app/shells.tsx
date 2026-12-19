@@ -1,3 +1,4 @@
+import { Search } from '@/features/office/Search'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
@@ -75,6 +76,7 @@ export function DesktopShell({ nav, children }: ShellProps) {
             </NavLink>
           ))}
         </nav>
+        <Search />
         <Account />
       </header>
       <main className="p-6">

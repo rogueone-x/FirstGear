@@ -6,17 +6,18 @@ from rest_framework.views import APIView
 from accounts.models import Role
 from accounts.permissions import only
 from common.errors import ErrorSerializer
-from learners import services, sharing
+from learners import journey, services, sharing
 from learners.models import Person
 from learners.serializers import (
+    DirectoryQuerySerializer,
     LearnerListSerializer,
     ProfileInputSerializer,
     ProfileSerializer,
+    SearchQuerySerializer,
+    SearchResultSerializer,
     SharedProgressSerializer,
     ShareLinkSerializer,
 )
-from learning.practice import theory_ready
-from licensing.services import licence_summary
 
 
 class ShareLinkView(APIView):
@@ -63,16 +64,20 @@ class ProfileView(APIView):
 class LearnerListView(APIView):
     permission_classes = [only(Role.OFFICE)]
 
-    @extend_schema(responses=LearnerListSerializer(many=True))
+    @extend_schema(parameters=[DirectoryQuerySerializer], responses=LearnerListSerializer(many=True))
     def get(self, request):
-        rows = [
-            {
-                "id": person.pk,
-                "name": person.name,
-                "phone": person.phone,
-                "licence_dates": licence_summary(person),
-                "theory_ready": theory_ready(person.pk),
-            }
-            for person in Person.objects.order_by("name", "pk")
-        ]
+        query = DirectoryQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        rows = journey.directory(**query.validated_data)
         return Response(LearnerListSerializer(rows, many=True).data)
+
+
+class SearchView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(parameters=[SearchQuerySerializer], responses=SearchResultSerializer(many=True))
+    def get(self, request):
+        query = SearchQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        rows = journey.search(query.validated_data.get("q", ""))
+        return Response(SearchResultSerializer(rows, many=True).data)

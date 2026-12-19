@@ -82,6 +82,7 @@ Bottom tabs: **Today · My hours**
 ## Office (desktop)
 
 Top navigation: **Today · Learners · Instructors · Vehicles · Business**, with search always visible.
+Search by part of a name or phone. Results open the Enquiry or Learner; no matches offer a new Enquiry.
 
 ### Today
 Based on prototype variant C, with parts of B.

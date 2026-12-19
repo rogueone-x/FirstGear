@@ -406,7 +406,12 @@ removes the item on the next read.
 
 ### Licence dates (ticket 18)
 
-`GET /learners` is the basic Office learner list. Each row has `id`, `name`,
+Office `GET /search?q=` matches partial names (case insensitive) or phone digits
+and returns `[{id,name,phone,enrolled}]`, or `[]` to offer a new Enquiry.
+`GET /learners` accepts the same `q`, optional `learner_id` and optional `filter`
+(`enquiries`, `waiting_for_licence`, `ready_for_test` for instructor-confirmed
+Test-Ready, or `owes_money` for positive balances). Each row has nullable `course`
+(null for enquiries), `tracks: {training,licence,payment}` in plain words, `theory_ready`, `id`, `name`,
 `phone`, and `licence_dates` with the same shape as `GET /learners/{id}/licence`:
 
 ```ts

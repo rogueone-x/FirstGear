@@ -64,6 +64,29 @@ class ProfileSerializer(LearnerIdentitySerializer, ProfileInputSerializer):
     lesson_warnings = LessonNeedWarningSerializer(many=True)
 
 
+class TracksSerializer(serializers.Serializer):
+    training = serializers.CharField()
+    licence = serializers.CharField()
+    payment = serializers.CharField()
+
+
+class SearchQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100)
+
+
+class DirectoryQuerySerializer(SearchQuerySerializer):
+    learner_id = serializers.IntegerField(required=False, min_value=1)
+    filter = serializers.ChoiceField(required=False, source="filter_by", choices=[
+        "enquiries", "waiting_for_licence", "ready_for_test", "owes_money",
+    ])
+
+
+class SearchResultSerializer(LearnerIdentitySerializer):
+    enrolled = serializers.BooleanField()
+
+
 class LearnerListSerializer(LearnerIdentitySerializer):
+    course = serializers.CharField(allow_null=True)
+    tracks = TracksSerializer()
     theory_ready = serializers.BooleanField()
     licence_dates = LicenceSummarySerializer()
