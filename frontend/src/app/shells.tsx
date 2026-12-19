@@ -29,7 +29,7 @@ const isHome = (nav: NavItem[], item: NavItem) => item === nav[0]
 export function PhoneShell({ nav, children }: ShellProps) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
-      <header className="flex h-14 items-center border-b pr-1 pl-4">
+      <header className="flex h-14 items-center border-b pr-1 pl-4 print:hidden">
         <b>FirstGear</b>
         <Account />
       </header>
@@ -38,7 +38,7 @@ export function PhoneShell({ nav, children }: ShellProps) {
       </main>
       <nav
         aria-label="Main"
-        className="sticky bottom-0 flex border-t bg-background pb-[env(safe-area-inset-bottom)]"
+        className="sticky bottom-0 flex border-t bg-background pb-[env(safe-area-inset-bottom)] print:hidden"
       >
         {nav.map((item) => (
           <NavLink
@@ -60,7 +60,7 @@ export function PhoneShell({ nav, children }: ShellProps) {
 export function DesktopShell({ nav, children }: ShellProps) {
   return (
     <div className="min-h-dvh">
-      <header className="flex min-h-14 flex-wrap items-center gap-x-6 border-b px-6">
+      <header className="flex min-h-14 flex-wrap items-center gap-x-6 border-b px-6 print:hidden">
         <b>FirstGear</b>
         <nav aria-label="Main" className="flex flex-wrap gap-1">
           {nav.map((item) => (

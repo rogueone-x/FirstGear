@@ -12,6 +12,7 @@ from automation import recovery
 from automation.models import RecoveryItem, RecoveryPlan
 from common import clock
 from config.school import VEHICLE_NOTICE_DAYS
+from finance import services as finance
 from fleet.models import Vehicle, VehicleDueDate
 from fleet.services import affected_lessons, latest_dates
 from instructors.models import Leave
@@ -145,6 +146,28 @@ def driving_test_open():
         )
         for licence in licences
     ]
+
+
+@attention_rule
+def unpaid_balances():
+    today = local_today()
+    tests = {}
+    for test in finance.pending_payment_tests(today):
+        tests.setdefault(test.person_id, test)
+    items = []
+    for person in finance.bill_people(Person.objects.filter(pk__in=tests)):
+        test = tests[person.pk]
+        balance = finance.bill(person)["balance_paise"]
+        if balance > 0:
+            items.append(AttentionItem(
+                key=f"unpaid-balance:{person.pk}", kind="unpaid-balance",
+                urgency="now" if test.test_on == today else "soon",
+                title=f"{person.name} has {finance.rupees(balance)} unpaid",
+                detail=f"Driving test on {test.test_on:%d %B %Y}.",
+                due_at=datetime.combine(test.test_on, time.max, IST),
+                action={"label": "Open bill and send reminder", "target": f"/office/learners/{person.pk}/bill"},
+            ))
+    return items
 
 
 def open_plans(cause):

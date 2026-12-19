@@ -318,7 +318,15 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /tests/{id}/result` | O | Passed or failed |
 | `POST /learners/{id}/payments` | O | |
 | `POST /learners/{id}/charges` | O | Government fees and licence services |
-| `POST /learners/{id}/payment-reminder` | O | |
+| `POST /learners/{id}/payment-reminder` | O | Email a balance reminder for a pending driving test within seven days |
+
+Payments take `{ amount_paise, method }` with `cash`, `card`, or `upi`. Charges take
+`{ amount_paise, kind, description }` with `licence_service` or `government_fee`.
+Amounts are positive whole paise. Both return the updated bill with status 201.
+The bill contains `school_charges` (inclusive amounts with GST broken out),
+`government_fees` (zero GST), `payments`, and `total_paise`, `paid_paise`, and
+`balance_paise`. A negative balance is credit. `reminder_due_on` is the test date
+when a reminder is due; a successful reminder returns 204.
 
 ### RTO tests
 

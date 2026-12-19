@@ -30,6 +30,7 @@ export function Learner() {
     <div className="mx-auto grid max-w-4xl gap-4">
       <Link className="justify-self-start py-2 text-primary underline" to="/office/learners">Back to learners</Link>
       <h1 className="text-2xl font-semibold">{profile.data?.name ?? 'Learner'}</h1>
+      {learnerId && <Link className="justify-self-start py-2 text-primary underline" to={`/office/learners/${learnerId}/bill`}>View bill and payments</Link>}
       {profile.data && <p className="text-muted-foreground">{profile.data.phone}</p>}
       {(profile.isPending || licence.isPending) && <p role="status">Loading learner…</p>}
       {profile.isError && <LicenceLoadError message={profile.error.message} retry={() => void profile.refetch()} />}

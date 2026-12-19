@@ -978,6 +978,106 @@
                 }
             }
         },
+        "/api/learners/{learner_id}/bill": {
+            "get": {
+                "operationId": "learners_bill_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Bill"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/charges": {
+            "post": {
+                "operationId": "learners_charges_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChargeInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Bill"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/draft": {
             "get": {
                 "operationId": "learners_draft_retrieve",
@@ -1224,6 +1324,99 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Licence"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/payment-reminder": {
+            "post": {
+                "operationId": "learners_payment_reminder_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/payments": {
+            "post": {
+                "operationId": "learners_payments_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PaymentInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Bill"
                                 }
                             }
                         },
@@ -2690,6 +2883,101 @@
                     "urgency"
                 ]
             },
+            "Bill": {
+                "type": "object",
+                "properties": {
+                    "learner": {
+                        "type": "string"
+                    },
+                    "school_charges": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BillLine"
+                        }
+                    },
+                    "government_fees": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BillLine"
+                        }
+                    },
+                    "payments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BillPayment"
+                        }
+                    },
+                    "total_paise": {
+                        "type": "integer"
+                    },
+                    "paid_paise": {
+                        "type": "integer"
+                    },
+                    "balance_paise": {
+                        "type": "integer"
+                    },
+                    "reminder_due_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "balance_paise",
+                    "government_fees",
+                    "learner",
+                    "paid_paise",
+                    "payments",
+                    "reminder_due_on",
+                    "school_charges",
+                    "total_paise"
+                ]
+            },
+            "BillLine": {
+                "type": "object",
+                "properties": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "amount_paise": {
+                        "type": "integer"
+                    },
+                    "gst_paise": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "description",
+                    "gst_paise"
+                ]
+            },
+            "BillPayment": {
+                "type": "object",
+                "properties": {
+                    "amount_paise": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 1
+                    },
+                    "method": {
+                        "$ref": "#/components/schemas/MethodEnum"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "received_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "id",
+                    "method",
+                    "received_at"
+                ]
+            },
             "BookLesson": {
                 "type": "object",
                 "properties": {
@@ -2804,6 +3092,36 @@
                     "starts_at",
                     "vehicle"
                 ]
+            },
+            "ChargeInput": {
+                "type": "object",
+                "properties": {
+                    "amount_paise": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 1
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ChargeInputKindEnum"
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 120
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "description",
+                    "kind"
+                ]
+            },
+            "ChargeInputKindEnum": {
+                "enum": [
+                    "licence_service",
+                    "government_fee"
+                ],
+                "type": "string",
+                "description": "* `licence_service` - Licence service\n* `government_fee` - Government fee"
             },
             "ChooseFix": {
                 "type": "object",
@@ -4481,6 +4799,15 @@
                     "role"
                 ]
             },
+            "MethodEnum": {
+                "enum": [
+                    "cash",
+                    "card",
+                    "upi"
+                ],
+                "type": "string",
+                "description": "* `cash` - Cash\n* `card` - Card\n* `upi` - UPI"
+            },
             "MoveLesson": {
                 "type": "object",
                 "properties": {
@@ -4674,6 +5001,23 @@
                 ],
                 "type": "string",
                 "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `ONE_A_DAY` - ONE_A_DAY\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR"
+            },
+            "PaymentInput": {
+                "type": "object",
+                "properties": {
+                    "amount_paise": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 1
+                    },
+                    "method": {
+                        "$ref": "#/components/schemas/MethodEnum"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "method"
+                ]
             },
             "Profile": {
                 "type": "object",
