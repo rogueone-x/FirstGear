@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -5,14 +8,20 @@ from rest_framework.views import APIView
 from accounts.models import Role
 from accounts.permissions import only
 from common import clock
-from common.errors import not_allowed
-from scheduling import services
+from common.errors import ApiError, ErrorSerializer, not_allowed
+from learners.models import Person
+from scheduling import lessons, services
 from scheduling.models import LessonStatus
 from scheduling.serializers import (
+    BookLessonSerializer,
     CompleteLessonSerializer,
     DayQuerySerializer,
     DaySerializer,
+    LearnerHomeSerializer,
+    LearnerLessonSerializer,
+    LearnerScheduleSerializer,
     LessonMarkedSerializer,
+    OptionSerializer,
     SlotsQuerySerializer,
     SlotsSerializer,
 )
@@ -70,3 +79,51 @@ class SlotsView(APIView):
             asked["learner_id"], asked["from"], asked["to"], asked.get("replacing")
         )
         return Response(SlotsSerializer({"options": options}).data)
+
+
+class BookLessonView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(
+        request=BookLessonSerializer, responses={201: LearnerLessonSerializer, 409: ErrorSerializer}
+    )
+    def post(self, request):
+        data = BookLessonSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        asked = data.validated_data
+        learner_id = asked["learner_id"]
+        if request.user.role == Role.LEARNER and learner_id != request.user.person_id:
+            raise not_allowed()
+        try:
+            lesson = lessons.book_course_lesson(
+                learner_id, asked["instructor_id"], asked["vehicle_id"], asked["starts_at"]
+            )
+        except lessons.SlotTaken:
+            day = max(asked["starts_at"], clock.now()).astimezone(IST).date()
+            fresh = services.free_times(learner_id, day, day + timedelta(days=6))
+            raise ApiError(
+                409,
+                "SLOT_TAKEN",
+                "That time is no longer available.",
+                options=OptionSerializer(fresh, many=True).data,
+            ) from None
+        return Response(LearnerLessonSerializer(lesson).data, status=201)
+
+
+class LearnerScheduleView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(responses=LearnerScheduleSerializer)
+    def get(self, request, learner_id):
+        person = get_object_or_404(Person, pk=learner_id)
+        schedule = lessons.learner_schedule(person, clock.now())
+        return Response(LearnerScheduleSerializer(schedule).data)
+
+
+class LearnerHomeView(APIView):
+    permission_classes = [only(Role.LEARNER)]
+
+    @extend_schema(responses=LearnerHomeSerializer)
+    def get(self, request):
+        home = lessons.learner_home(request.user.person, clock.now())
+        return Response(LearnerHomeSerializer(home).data)

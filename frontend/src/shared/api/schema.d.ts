@@ -180,6 +180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_lessons_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/licence": {
         parameters: {
             query?: never;
@@ -222,6 +238,38 @@ export interface paths {
         get: operations["learners_profile_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/me/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_me_home_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lessons_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -334,6 +382,19 @@ export interface components {
             due_at: string | null;
             action: components["schemas"]["Action"];
         };
+        BookLesson: {
+            kind: components["schemas"]["BookLessonKindEnum"];
+            learner_id: string;
+            instructor_id: string;
+            vehicle_id: string;
+            /** Format: date-time */
+            starts_at: string;
+        };
+        /**
+         * @description * `course` - course
+         * @enum {string}
+         */
+        BookLessonKindEnum: "course";
         Clock: {
             /** Format: date-time */
             now: string;
@@ -442,18 +503,10 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
             status: components["schemas"]["StatusEnum"];
-            kind: components["schemas"]["InstructorLessonKindEnum"];
+            kind: components["schemas"]["LessonKindEnum"];
             phone: string;
             pickup_address: string | null;
         };
-        /**
-         * @description * `trial` - Trial
-         *     * `course` - Course
-         *     * `extra` - Extra
-         *     * `test` - Test
-         * @enum {string}
-         */
-        InstructorLessonKindEnum: "trial" | "course" | "extra" | "test";
         InstructorToday: {
             /** Format: date */
             date: string;
@@ -463,11 +516,39 @@ export interface components {
             next_working_day: string | null;
             lessons: components["schemas"]["InstructorLesson"][];
         };
+        LearnerHome: {
+            next_lesson: components["schemas"]["LearnerLesson"] | null;
+            lessons_left: number;
+        };
+        LearnerLesson: {
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            id: string;
+            kind: components["schemas"]["LessonKindEnum"];
+            status: components["schemas"]["StatusEnum"];
+            learner: components["schemas"]["Ref"];
+            pickup_address: string | null;
+            number: number | null;
+            can_move: boolean;
+            cancel_uses_lesson: boolean;
+            changed_by_school: boolean;
+        };
         LearnerList: {
             id: string;
             name: string;
             phone: string;
             licence_dates: components["schemas"]["LicenceSummary"];
+        };
+        LearnerSchedule: {
+            upcoming: components["schemas"]["LearnerLesson"][];
+            past: components["schemas"]["LearnerLesson"][];
+            /** Format: date */
+            today: string;
+            still_to_schedule: number | null;
         };
         Leave: {
             /** Format: date-time */
@@ -484,6 +565,14 @@ export interface components {
             ends_at: string;
             reason?: string;
         };
+        /**
+         * @description * `trial` - Trial
+         *     * `course` - Course
+         *     * `extra` - Extra
+         *     * `test` - Test
+         * @enum {string}
+         */
+        LessonKindEnum: "trial" | "course" | "extra" | "test";
         LessonMarked: {
             id: string;
             status: string;
@@ -1049,6 +1138,35 @@ export interface operations {
             };
         };
     };
+    learners_lessons_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerSchedule"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_licence_retrieve: {
         parameters: {
             query?: never;
@@ -1136,6 +1254,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_me_home_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerHome"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lessons_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookLesson"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerLesson"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {

@@ -5,6 +5,9 @@ from scheduling import views
 urlpatterns = [
     path("slots", views.SlotsView.as_view()),
     path("day", views.DayView.as_view()),
+    path("lessons", views.BookLessonView.as_view()),
+    path("learners/<int:learner_id>/lessons", views.LearnerScheduleView.as_view()),
+    path("learners/me/home", views.LearnerHomeView.as_view()),
     path("lessons/<int:lesson_id>/complete", views.CompleteLessonView.as_view()),
     path("lessons/<int:lesson_id>/no-show", views.NoShowLessonView.as_view()),
 ]

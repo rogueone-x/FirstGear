@@ -4,6 +4,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.serializers import RefSerializer
+from scheduling.models import LessonKind, LessonStatus
 
 
 class CompleteLessonSerializer(serializers.Serializer):
@@ -57,6 +58,38 @@ class OptionSerializer(serializers.Serializer):
 
 class SlotsSerializer(serializers.Serializer):
     options = OptionSerializer(many=True)
+
+
+class BookLessonSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
+    learner_id = IdField()
+    instructor_id = IdField()
+    vehicle_id = IdField()
+    starts_at = serializers.DateTimeField()
+
+
+class LearnerLessonSerializer(OptionSerializer):
+    id = serializers.CharField()
+    kind = serializers.ChoiceField(choices=LessonKind.choices)
+    status = serializers.ChoiceField(choices=LessonStatus.choices)
+    learner = RefSerializer()
+    pickup_address = serializers.CharField(allow_null=True)
+    number = serializers.IntegerField(allow_null=True)
+    can_move = serializers.BooleanField()
+    cancel_uses_lesson = serializers.BooleanField()
+    changed_by_school = serializers.BooleanField()
+
+
+class LearnerScheduleSerializer(serializers.Serializer):
+    upcoming = LearnerLessonSerializer(many=True)
+    past = LearnerLessonSerializer(many=True)
+    today = serializers.DateField()
+    still_to_schedule = serializers.IntegerField(allow_null=True)
+
+
+class LearnerHomeSerializer(serializers.Serializer):
+    next_lesson = LearnerLessonSerializer(allow_null=True)
+    lessons_left = serializers.IntegerField()
 
 
 class DayQuerySerializer(serializers.Serializer):

@@ -83,6 +83,8 @@ The server decides `can_move` and `cancel_uses_lesson`. Screens never work out t
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
 
+Ticket 05 supplies `next_lesson` (a Lesson or null) and `lessons_left` on Home. The remaining Home fields below are added in later tickets.
+
 ```json
 GET /learners/me/home
 {
@@ -99,7 +101,7 @@ GET /learners/me/home
 | Method and path | Who | Does |
 |---|---|---|
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
-| `POST /lessons` | L O | Book a lesson of kind `trial`, `course` or `extra` |
+| `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `POST /lessons/{id}/move` | L O | Move to a chosen option |
 | `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
 | `POST /lessons/{id}/complete` | I | Complete own lesson; optional note. Ratings are added in ticket 22 |
@@ -125,6 +127,8 @@ ticket 06 supplies its screen and behavior.
 - With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.
 - A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
+- To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
+- The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
 
 ```json

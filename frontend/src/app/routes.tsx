@@ -16,6 +16,7 @@ import { LoginPage } from '@/app/LoginPage'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
 import { Today as InstructorToday } from '@/features/instructor/Today'
 import { Home as LearnerHome } from '@/features/learner/Home'
+import { Lessons as LearnerLessons } from '@/features/learner/Lessons'
 import { Licence as LearnerLicence } from '@/features/learner/Licence'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
@@ -53,14 +54,7 @@ export const router = createBrowserRouter([
     element: <RoleSection role="learner" shell={PhoneShell} nav={learnerNav} />,
     children: [
       { index: true, element: <LearnerHome /> },
-      {
-        path: 'lessons',
-        element: (
-          <EmptyScreen title="Lessons">
-            Your lessons will appear here once Office has scheduled them.
-          </EmptyScreen>
-        ),
-      },
+      { path: 'lessons', element: <LearnerLessons /> },
       {
         path: 'progress',
         element: (

@@ -153,17 +153,10 @@ def build_request(learner_id, first_day, last_day, replacing=None):
     """What to search for: the learner's current course, or the lesson being moved as it is."""
     person = get_object_or_404(Person, pk=learner_id)
     if replacing is None:
-        enrolment = (
-            person.enrolments.filter(completed_at=None)
-            .select_related("course")
-            .order_by("-created_at", "-id")
-            .first()
-        )
+        enrolment = active_enrolment(person)
         if enrolment is None:
             raise not_found()
-        vehicle_type = enrolment.course.vehicle_type
-        minutes = enrolment.course.lesson_minutes
-        has_pickup = bool(person.pickup_address)
+        return course_request(person, enrolment, first_day, last_day)
     else:
         lesson = get_object_or_404(
             person.lessons.select_related("enrolment__course", "vehicle"),
@@ -183,6 +176,27 @@ def build_request(learner_id, first_day, last_day, replacing=None):
         first_day=first_day,
         last_day=last_day,
         replacing=replacing,
+    )
+
+
+def active_enrolment(person):
+    return (
+        person.enrolments.filter(completed_at=None)
+        .select_related("course")
+        .order_by("-created_at", "-id")
+        .first()
+    )
+
+
+def course_request(person, enrolment, first_day, last_day):
+    return engine.Request(
+        learner=_learner(person, replacing=None),
+        vehicle_type=enrolment.course.vehicle_type,
+        licence_kind="full" if enrolment.course.is_refresher else "learners",
+        minutes=enrolment.course.lesson_minutes,
+        has_pickup=bool(person.pickup_address),
+        first_day=first_day,
+        last_day=last_day,
     )
 
 

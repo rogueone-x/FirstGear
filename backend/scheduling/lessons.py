@@ -1,0 +1,168 @@
+"""Course booking and the lesson projections learners see."""
+
+from dataclasses import replace
+from datetime import timedelta
+
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
+
+from common.errors import ApiError, not_found
+from learners.models import Person
+from scheduling import engine, services
+from scheduling.models import Lesson, LessonKind, LessonStatus
+
+CUTOFF = timedelta(hours=3)
+OVERLAP_CONSTRAINTS = ("no_instructor_overlap", "no_vehicle_overlap", "no_person_overlap")
+BOOKING_LOCK = 1
+
+
+class SlotTaken(Exception):
+    pass
+
+
+def _lock_day(day):
+    # Namespace the key so other advisory locks can't accidentally share it.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [BOOKING_LOCK, day.toordinal()])
+
+
+def _counts(enrolment, now):
+    if enrolment is None:
+        return 0, None
+    counts = enrolment.lessons.filter(kind=LessonKind.COURSE).aggregate(
+        used=Count("id", filter=Q(uses_lesson=True)),
+        reserved=Count(
+            "id",
+            filter=Q(
+                uses_lesson=False,
+                starts_at__gte=now,
+                status__in=[LessonStatus.DRAFTED, LessonStatus.CONFIRMED],
+            ),
+        ),
+    )
+    left = max(0, enrolment.included_lessons - counts["used"])
+    return left, max(0, left - counts["reserved"])
+
+
+def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
+    day = starts_at.astimezone(services.IST).date()
+    try:
+        with transaction.atomic():
+            # Serialize this learner's allowance across dates, then the day's timetable.
+            person = get_object_or_404(Person.objects.select_for_update(), pk=learner_id)
+            # A valid slot, including any pick-up, always fits on its local date.
+            _lock_day(day)
+            enrolment = services.active_enrolment(person)
+            if enrolment is None:
+                raise not_found()
+            request = services.course_request(person, enrolment, day, day)
+            school = services.load_school(day, day)
+            left, still_to_schedule = _counts(enrolment, school.now)
+            if not still_to_schedule:
+                raise ApiError(
+                    409, "NO_LESSONS_LEFT", "You have no course lessons left to schedule."
+                )
+            if not engine.has_valid_licence(request, day):
+                raise ApiError(
+                    409, "NEEDS_LICENCE", "You need a valid licence to book for this date."
+                )
+            school = replace(
+                school,
+                instructors=[row for row in school.instructors if row.id == instructor_id],
+                vehicles=[row for row in school.vehicles if row.id == vehicle_id],
+            )
+            slots = engine.find_slots(request, school)
+            option = next((slot for slot in slots if slot.starts_at == starts_at), None)
+            if option is None:
+                raise SlotTaken()
+            lesson = Lesson.objects.create(
+                person=person,
+                enrolment=enrolment,
+                instructor_id=instructor_id,
+                vehicle_id=vehicle_id,
+                kind=LessonKind.COURSE,
+                status=LessonStatus.CONFIRMED,
+                starts_at=option.starts_at,
+                ends_at=option.ends_at,
+                has_pickup=request.has_pickup,
+            )
+            return lesson_data(lesson, school.now, enrolment.included_lessons - left + 1)
+    except IntegrityError as exc:
+        diag = getattr(exc.__cause__, "diag", None)
+        if getattr(diag, "constraint_name", None) not in OVERLAP_CONSTRAINTS:
+            raise
+        raise SlotTaken() from exc
+
+
+def lesson_data(lesson, now, number):
+    upcoming = lesson.status == LessonStatus.CONFIRMED and lesson.starts_at >= now
+    before_start = upcoming and lesson.starts_at > now
+    after_cutoff = now > lesson.starts_at - CUTOFF
+    return {
+        "id": str(lesson.pk),
+        "kind": lesson.kind,
+        "status": lesson.status,
+        "learner": services.ref(lesson.person),
+        "instructor": services.ref(lesson.instructor),
+        "vehicle": services.ref(lesson.vehicle),
+        "starts_at": lesson.starts_at,
+        "ends_at": lesson.ends_at,
+        "pickup_address": (lesson.person.pickup_address or None) if lesson.has_pickup else None,
+        "number": number,
+        "can_move": before_start and (lesson.changed_by_school or not after_cutoff),
+        "cancel_uses_lesson": (
+            before_start
+            and after_cutoff
+            and not lesson.changed_by_school
+            and lesson.kind == LessonKind.COURSE
+        ),
+        "changed_by_school": lesson.changed_by_school,
+    }
+
+
+def learner_schedule(person, now):
+    enrolment = services.active_enrolment(person)
+    left, still_to_schedule = _counts(enrolment, now)
+    upcoming, past = [], []
+    lessons = (
+        person.lessons.exclude(status=LessonStatus.DRAFTED)
+        .select_related("person", "instructor", "vehicle")
+        .order_by("starts_at", "pk")
+    )
+    for lesson in lessons:
+        if lesson.status == LessonStatus.CONFIRMED and lesson.starts_at >= now:
+            upcoming.append(lesson_data(lesson, now, _next_number(lesson, enrolment, left)))
+        else:
+            past.append(lesson_data(lesson, now, None))
+    return {
+        "upcoming": upcoming,
+        "past": past[::-1],
+        "today": now.astimezone(services.IST).date(),
+        "still_to_schedule": still_to_schedule,
+    }
+
+
+def learner_home(person, now):
+    enrolment = services.active_enrolment(person)
+    left, _ = _counts(enrolment, now)
+    next_lesson = (
+        person.lessons.filter(status=LessonStatus.CONFIRMED, starts_at__gte=now)
+        .select_related("person", "instructor", "vehicle")
+        .order_by("starts_at", "pk")
+        .first()
+    )
+    return {
+        "next_lesson": (
+            lesson_data(next_lesson, now, _next_number(next_lesson, enrolment, left))
+            if next_lesson
+            else None
+        ),
+        "lessons_left": left,
+    }
+
+
+def _next_number(lesson, enrolment, left):
+    if left and lesson.enrolment_id == enrolment.pk and lesson.kind == LessonKind.COURSE:
+        return enrolment.included_lessons - left + 1
+    return None

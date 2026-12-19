@@ -100,6 +100,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "LicenceKindEnum": ["learners", "full"],
         "LicenceReminderKindEnum": ["eligible", "expiry", "expired"],
+        "LessonKindEnum": "scheduling.models.LessonKind",
     },
 }
 
