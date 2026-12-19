@@ -5,6 +5,51 @@
         "version": "1"
     },
     "paths": {
+        "/api/day": {
+            "get": {
+                "operationId": "day_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "date",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "tags": [
+                    "day"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Day"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/demo/clock": {
             "post": {
                 "operationId": "demo_clock_create",
@@ -273,6 +318,215 @@
                 },
                 "required": [
                     "now"
+                ]
+            },
+            "Day": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "now": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "vehicles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DayVehicle"
+                        }
+                    },
+                    "instructors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DayInstructor"
+                        }
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DayLesson"
+                        }
+                    }
+                },
+                "required": [
+                    "date",
+                    "instructors",
+                    "lessons",
+                    "now",
+                    "vehicles"
+                ]
+            },
+            "DayInstructor": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "shifts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DayShift"
+                        }
+                    },
+                    "leave": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DayInterval"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "leave",
+                    "name",
+                    "shifts"
+                ]
+            },
+            "DayInterval": {
+                "type": "object",
+                "properties": {
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "starts_at"
+                ]
+            },
+            "DayLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/DayRef"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/DayRef"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/DayRef"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "pickup_starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "pickup_address": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "note": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "kind",
+                    "learner",
+                    "note",
+                    "pickup_address",
+                    "pickup_starts_at",
+                    "starts_at",
+                    "status",
+                    "vehicle"
+                ]
+            },
+            "DayRef": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "DayShift": {
+                "type": "object",
+                "properties": {
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "breaks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DayInterval"
+                        }
+                    }
+                },
+                "required": [
+                    "breaks",
+                    "ends_at",
+                    "starts_at"
+                ]
+            },
+            "DayVehicle": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "out_of_service": {
+                        "type": "boolean"
+                    },
+                    "outages": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DayInterval"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "out_of_service",
+                    "outages",
+                    "type"
                 ]
             },
             "Error": {

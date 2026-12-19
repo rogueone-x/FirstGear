@@ -176,6 +176,24 @@ A stale item comes back with new options, and the rest still go through. Approvi
 | `GET /business?period=` | O | `today`, `week` or `month` |
 | `GET /business/export?period=` | O | CSV |
 
+`GET /day` defaults to the date of the replaceable clock in Asia/Kolkata; `date` is an
+optional `YYYY-MM-DD`. The board always covers 6 AM–8 PM local time. The response
+contains `date`, `now` (ISO timestamp with offset), and these arrays:
+
+- `vehicles`: `{ id, name, type, out_of_service, outages: Interval[] }`. An
+  `outage` is the part of a breakdown overlapping the selected date.
+- `instructors`: `{ id, name, shifts: { starts_at, ends_at, breaks: Interval[] }[],
+  leave: Interval[] }`. Shifts and breaks are local to that weekday; leave is
+  clipped to the selected date.
+- `lessons`: `{ id, learner: Ref, instructor: Ref, vehicle: Ref, kind, status,
+  starts_at, ends_at, pickup_starts_at: string | null,
+  pickup_address: string | null, note }[]`. Pick-up begins 15 minutes before
+  the lesson, not during its displayed teaching time. Cancelled lessons are omitted.
+
+`Interval` is `{ starts_at: string, ends_at: string }`, with ISO timestamps and
+offsets. The response includes every vehicle and instructor, even if there are
+no lessons on that date.
+
 ## Practice tests, readiness and sharing
 
 | Method and path | Who | Does |
