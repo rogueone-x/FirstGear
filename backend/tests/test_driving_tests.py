@@ -111,9 +111,40 @@ def test_practised_car_and_instructor_block_other_lessons_without_using_allowanc
         "vehicle_id": other_car.pk,
         "instructor_id": instructor.pk,
     }
-    for actor in (learner, client):
-        assert actor.post(f"/api/lessons/{upcoming['id']}/move", change).status_code == 422
-        assert actor.post(f"/api/lessons/{upcoming['id']}/cancel").status_code == 422
+    assert learner.post(f"/api/lessons/{upcoming['id']}/move", change).status_code == 422
+    assert learner.post(f"/api/lessons/{upcoming['id']}/cancel").status_code == 422
+
+
+def test_office_can_choose_a_different_car_by_hand_but_the_rto_time_stays_fixed(
+    training, office, priya, log_in,
+):
+    replacement = add_vehicle(name="Replacement car")
+    client = log_in(office)
+    response = book(client, priya)  # 10:10 is fixed by the RTO, off the lesson grid.
+    assert response.status_code == 201, response.json()
+    test = response.json()
+    path = f"/api/lessons/{test['lesson']['id']}"
+    (option,) = client.get(f"{path}/move").json()["options"]
+    assert option["vehicle"]["id"] == str(replacement.pk)
+    assert option["starts_at"] == test["lesson"]["starts_at"]
+    change = {
+        "vehicle_id": option["vehicle"]["id"],
+        "instructor_id": option["instructor"]["id"],
+        "starts_at": option["starts_at"],
+    }
+    assert client.post(f"{path}/move", change).json()["field"] == "reason"
+    assert client.post(f"{path}/move", {
+        **change, "starts_at": at("11:15", OPENS).isoformat(), "reason": "Car needed",
+    }).json()["field"] == "starts_at"
+    moved = client.post(f"{path}/move", {**change, "reason": "Car needed"})
+    assert moved.status_code == 200, moved.json()
+    assert moved.json()["vehicle"]["id"] == str(replacement.pk)
+
+    assert client.post(f"{path}/cancel", {"reason": "Learner is bringing a car"}).status_code == 200
+    (appointment,) = client.get(f"/api/learners/{priya.person_id}/licence").json()["tests"]
+    assert appointment["result"] == "pending"
+    assert appointment["test_on"] == test["test_on"]
+    assert appointment["lesson"]["status"] == "cancelled_by_school"
 
 
 def test_recovers_only_after_office_chooses_and_approves_same_time_car(
@@ -166,6 +197,7 @@ def test_results_and_attempts_resolve_or_restore_attention_immediately(
     failed = client.post(result_path, {"result": "failed"})
     assert failed.status_code == 200, failed.json()
     assert failed.json()["result"] == "failed"
+    assert failed.json()["lesson"]["status"] == "completed"
     lesson = Lesson.objects.get(pk=first["lesson"]["id"])
     assert lesson.status == "completed" and not lesson.uses_lesson
     assert key in attention_keys()

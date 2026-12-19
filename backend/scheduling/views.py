@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from accounts.models import Role
 from accounts.permissions import only
 from common import clock
-from common.errors import ApiError, ErrorSerializer, not_allowed
+from common.errors import ApiError, ErrorSerializer, invalid, not_allowed
 from learners.models import Person
 from scheduling import drafts, lessons, services
 from scheduling.models import LessonStatus
@@ -27,6 +27,9 @@ from scheduling.serializers import (
     LessonCancelledSerializer,
     LessonMarkedSerializer,
     MoveLessonSerializer,
+    MoveOptionSerializer,
+    MoveOptionsQuerySerializer,
+    MoveOptionsSerializer,
     OptionSerializer,
     SlotsQuerySerializer,
     SlotsSerializer,
@@ -121,13 +124,27 @@ class BookLessonView(APIView):
         return Response(LearnerLessonSerializer(lesson).data, status=201)
 
 
+def _asking_learner(request):
+    """Whose lesson it has to be. None for Office, who may change anyone's."""
+    return request.user.person_id if request.user.role == Role.LEARNER else None
+
+
 class MoveLessonView(APIView):
     permission_classes = [only(Role.LEARNER, Role.OFFICE)]
 
-    @extend_schema(responses={200: SlotsSerializer, 409: ErrorSerializer, 422: ErrorSerializer})
+    @extend_schema(
+        parameters=[MoveOptionsQuerySerializer],
+        responses={200: MoveOptionsSerializer, 409: ErrorSerializer, 422: ErrorSerializer},
+    )
     def get(self, request, lesson_id):
-        learner_id = request.user.person_id if request.user.role == Role.LEARNER else None
-        return Response(SlotsSerializer(lessons.move_options(lesson_id, learner_id=learner_id)).data)
+        query = MoveOptionsQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        learner_id = _asking_learner(request)
+        if learner_id is None:
+            slots = lessons.office_move_options(lesson_id, query.validated_data.get("day"))
+        else:
+            slots = lessons.move_options(lesson_id, learner_id=learner_id)
+        return Response(MoveOptionsSerializer(slots).data)
 
     @extend_schema(
         request=MoveLessonSerializer,
@@ -136,22 +153,36 @@ class MoveLessonView(APIView):
     def post(self, request, lesson_id):
         data = MoveLessonSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        learner_id = request.user.person_id if request.user.role == Role.LEARNER else None
+        asked = data.validated_data
+        learner_id = _asking_learner(request)
+        if learner_id is None:
+            _require_reason(asked)
         try:
             lesson = lessons.move_lesson(
-                lesson_id, user=request.user, learner_id=learner_id, **data.validated_data,
+                lesson_id, user=request.user, learner_id=learner_id, **asked
             )
         except lessons.SlotTaken:
-            fresh = lessons.move_options(
-                lesson_id, learner_id=learner_id, near=data.validated_data["starts_at"],
-            )
+            if learner_id is None:
+                day = asked["starts_at"].astimezone(IST).date()
+                fresh = lessons.office_move_options(lesson_id, day)
+            else:
+                fresh = lessons.move_options(
+                    lesson_id, learner_id=learner_id, near=asked["starts_at"]
+                )
             raise ApiError(
                 409,
                 "SLOT_TAKEN",
-                "That time is no longer available. Your current lesson is still booked.",
-                options=OptionSerializer(fresh.options, many=True).data,
+                "That time is no longer available. Your current lesson is still booked."
+                if learner_id
+                else "That slot is no longer available. The lesson hasn't moved.",
+                options=MoveOptionSerializer(fresh.options, many=True).data,
             ) from None
         return Response(LearnerLessonSerializer(lesson).data)
+
+
+def _require_reason(asked):
+    if not asked.get("reason"):
+        raise invalid("Say why the school is changing this lesson.", field="reason")
 
 
 class CancelLessonView(APIView):
@@ -164,9 +195,13 @@ class CancelLessonView(APIView):
     def post(self, request, lesson_id):
         data = CancelLessonSerializer(data=request.data, partial=True)
         data.is_valid(raise_exception=True)
+        learner_id = _asking_learner(request)
+        if learner_id is None:
+            _require_reason(data.validated_data)
         lesson = lessons.cancel_lesson(
             lesson_id,
-            learner_id=request.user.person_id if request.user.role == Role.LEARNER else None,
+            learner_id=learner_id,
+            user=request.user,
             **data.validated_data,
         )
         return Response(LessonCancelledSerializer(lesson).data)

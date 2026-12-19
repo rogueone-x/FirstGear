@@ -175,13 +175,15 @@ def client(office, log_in):
 
 
 @pytest.fixture
-def swap(client, priya, rohan):
+def swap(client, priya, rohan, monkeypatch):
     """A plan in which Priya and Rohan, both at 10:00 AM, take each other's cars.
 
     Written by hand, because a breakdown's own fixes never use another lesson's old slot.
     """
     broken = report(client, add_vehicle(name="Car 7").pk)
     plan = RecoveryPlan.objects.get(pk=broken["recovery_plan_id"])
+    # As if both lessons had lost their cars. Otherwise they count as already moved out of Car 7.
+    monkeypatch.setattr(RecoveryPlan, "affects", lambda plan, lesson: True)
     car_1, car_2 = add_vehicle(name="Car 1"), add_vehicle(name="Car 2")
     anil, deepa = add_instructor("Anil", hours=ALL_DAY), add_instructor("Deepa", hours=ALL_DAY)
     for learner, code, instructor, old, new in (

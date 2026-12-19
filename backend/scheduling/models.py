@@ -122,19 +122,24 @@ class Lesson(Record):
 
 
 class LessonChange(Record):
-    """One move of a lesson: what it was, what it became, who moved it and why."""
+    """One change the school made to a lesson: what it was, what it became, who did it and why.
+
+    A cancelled lesson became nothing, so its new place is empty.
+    """
 
     lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name="changes")
     old_instructor = models.ForeignKey(
         "instructors.Instructor", on_delete=models.PROTECT, related_name="+"
     )
     new_instructor = models.ForeignKey(
-        "instructors.Instructor", on_delete=models.PROTECT, related_name="+"
+        "instructors.Instructor", on_delete=models.PROTECT, related_name="+", null=True, blank=True
     )
     old_vehicle = models.ForeignKey("fleet.Vehicle", on_delete=models.PROTECT, related_name="+")
-    new_vehicle = models.ForeignKey("fleet.Vehicle", on_delete=models.PROTECT, related_name="+")
+    new_vehicle = models.ForeignKey(
+        "fleet.Vehicle", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
     old_starts_at = models.DateTimeField()
-    new_starts_at = models.DateTimeField()
+    new_starts_at = models.DateTimeField(null=True, blank=True)
     changed_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
     reason = models.TextField()
 

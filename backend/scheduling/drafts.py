@@ -200,7 +200,9 @@ def accept(learner_id, draft_id=None):
     for lesson, day in zip(scheduled, days, strict=True):
         request = services.replacement_request(lesson, day, day)
         picked = engine.Slot(request, lesson.instructor_id, lesson.vehicle_id, lesson.starts_at)
-        if not engine.check_slot(picked, school):
+        # Office has already agreed with the learner any Need that its own move breaks.
+        agreed = engine.OVERRIDABLE if lesson.changed_by_school else frozenset()
+        if not engine.check_slot(picked, school, agreed):
             raise _slot_taken(lesson, lesson.starts_at)
     draft.lessons.filter(pk__in=[lesson.pk for lesson in scheduled]).update(
         status=LessonStatus.CONFIRMED

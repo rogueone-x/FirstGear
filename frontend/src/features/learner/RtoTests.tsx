@@ -11,6 +11,8 @@ const resultLabel: Record<RtoTest['result'], string> = {
 }
 
 export function TestDetails({ test }: { test: RtoTest }) {
+  const cancelled = test.lesson?.status === 'cancelled_by_school'
+    || test.lesson?.status === 'cancelled_by_learner'
   return (
     <>
       <h3 className="font-semibold">
@@ -19,7 +21,7 @@ export function TestDetails({ test }: { test: RtoTest }) {
       {test.lesson ? (
         <p>
           <time dateTime={test.lesson.starts_at}>{lessonTime(test.lesson.starts_at, test.lesson.ends_at)}</time>
-          {' · '}{test.lesson.vehicle.name}{' · '}{test.lesson.instructor.name}
+          {cancelled ? ' · Car reservation cancelled' : ` · ${test.lesson.vehicle.name} · ${test.lesson.instructor.name}`}
         </p>
       ) : (
         <p>

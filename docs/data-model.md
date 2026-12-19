@@ -77,7 +77,7 @@ The statement doesn't say how many theory classes there are. Three is our defaul
 
 A **driving test** is stored as a lesson of kind `test`, because it also occupies an instructor, a vehicle and a learner. It never uses up a course lesson.
 
-`lesson_changes` keeps each change: lesson_id, old and new instructor, vehicle and start, who made it, and why.
+`lesson_changes` keeps each change the school makes, and each time a learner moves a drafted lesson: lesson_id, old and new instructor, vehicle and start, who made it, and why. The new place is empty when the school cancelled the lesson.
 
 ### Lesson states
 
@@ -87,6 +87,8 @@ A **driving test** is stored as a lesson of kind `test`, because it also occupie
     └─lapse─► (deleted)  ├───────► cancelled_by_learner
                          └───────► cancelled_by_school
 ```
+
+Office can also cancel a drafted lesson.
 
 | Ending | `uses_lesson` |
 |---|---|

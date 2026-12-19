@@ -6,6 +6,7 @@ import type { components } from '@/shared/api/schema'
 import { useToken } from '@/shared/session'
 
 type Vehicle = components['schemas']['Vehicle']
+type Fine = components['schemas']['Fine']
 type Kind = keyof Vehicle['due_dates']
 const kinds: Kind[] = ['insurance', 'rc', 'puc', 'permit', 'service']
 const label = (kind: Kind | ExpenseKind) => kind === 'rc' || kind === 'puc' ? kind.toUpperCase()
@@ -21,6 +22,74 @@ const money = (paise: number) => new Intl.NumberFormat('en-IN', {
 }).format(paise / 100)
 type ExpenseKind = 'fuel' | 'repair' | 'insurance' | 'service'
 const expenseKinds: ExpenseKind[] = ['fuel', 'repair', 'insurance', 'service']
+const paiseFromRupees = (value: string) => {
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value)
+  return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : 0
+}
+
+function FineReview({ fine, vehicle, onSaved }: {
+  fine: Fine, vehicle: Vehicle, onSaved: () => Promise<void>
+}) {
+  const [mode, setMode] = useState<'lesson' | 'note'>(fine.suggested_lesson ? 'lesson' : 'note')
+  const [lessonId, setLessonId] = useState(fine.suggested_lesson?.id ?? '')
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function confirm(event: React.FormEvent) {
+    event.preventDefault()
+    setError('')
+    setSaving(true)
+    try {
+      await unwrap(api.POST('/api/fines/{id}/confirm', {
+        params: { path: { id: fine.id } },
+        body: mode === 'lesson' ? { lesson_id: Number(lessonId) } : { responsible_note: note },
+      }))
+      await onSaved()
+    } catch (failure) {
+      setError(failure instanceof ApiError ? failure.message : 'Could not confirm the fine. Try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const choices = vehicle.lessons
+  return <form onSubmit={(event) => { void confirm(event) }} className="mt-2 space-y-3 border-l-2 pl-4">
+    <p>Not confirmed — nobody is recorded as responsible yet.</p>
+    <p>{fine.suggested_lesson
+      ? <>Suggested: {fine.suggested_lesson.learner.name} with {fine.suggested_lesson.instructor.name},
+        {' '}{time(fine.suggested_lesson.starts_at)}
+        {fine.suggested_lesson.pickup_starts_at
+          ? ` (pick-up from ${time(fine.suggested_lesson.pickup_starts_at)})` : ''}.</>
+      : 'No lesson matches this vehicle and time.'}</p>
+    <label className="block">Who had the vehicle?
+      <select value={mode} onChange={(event) => setMode(event.target.value as 'lesson' | 'note')}
+        className="block w-full rounded-md border bg-background px-3 py-2">
+        <option value="lesson">A lesson (confirm or correct)</option>
+        <option value="note">Someone else (enter a note)</option>
+      </select>
+    </label>
+    {mode === 'lesson'
+      ? <label className="block">Lesson
+        <select required value={lessonId} onChange={(event) => setLessonId(event.target.value)}
+          className="block w-full rounded-md border bg-background px-3 py-2">
+          <option value="">Choose a lesson</option>
+          {choices.map((lesson) => <option key={lesson.id} value={lesson.id}>
+            {time(lesson.starts_at)} · {lesson.learner.name} with {lesson.instructor.name}
+          </option>)}
+        </select>
+      </label>
+      : <label className="block">Who had the vehicle?
+        <input required value={note} onChange={(event) => setNote(event.target.value)}
+          className="block w-full rounded-md border bg-background px-3 py-2" />
+      </label>}
+    <button disabled={saving || (mode === 'lesson' ? !lessonId : !note.trim())}
+      className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+      Confirm responsibility
+    </button>
+    {error && <p role="alert" className="text-destructive">{error}</p>}
+  </form>
+}
 
 export function Vehicles() {
   const token = useToken()
@@ -62,6 +131,11 @@ export function VehiclePage() {
   const [spentOn, setSpentOn] = useState('')
   const [expenseError, setExpenseError] = useState('')
   const [expenseSaving, setExpenseSaving] = useState(false)
+  const [fineTime, setFineTime] = useState('')
+  const [fineAmount, setFineAmount] = useState('')
+  const [reason, setReason] = useState('')
+  const [fineError, setFineError] = useState('')
+  const [fineSaving, setFineSaving] = useState(false)
   const query = useQuery({
     queryKey: ['vehicle', vehicleId, token],
     queryFn: () => unwrap(api.GET('/api/vehicles/{id}', { params: { path: { id: vehicleId! } } })),
@@ -69,6 +143,41 @@ export function VehiclePage() {
     refetchInterval: 15_000,
   })
   const vehicle = query.data
+
+  async function refreshFines() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['vehicle', vehicleId] }),
+      queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
+    ])
+  }
+
+  async function addFine(event: React.FormEvent) {
+    event.preventDefault()
+    if (!vehicle) return
+    setFineError('')
+    const amountPaise = paiseFromRupees(fineAmount)
+    if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+      setFineError('Enter an amount greater than zero, with at most two decimal places.')
+      return
+    }
+    setFineSaving(true)
+    try {
+      await unwrap(api.POST('/api/fines', {
+        body: {
+          vehicle_id: Number(vehicle.id), happened_at: `${fineTime}:00+05:30`,
+          amount_paise: amountPaise, reason,
+        },
+      }))
+      setFineTime('')
+      setFineAmount('')
+      setReason('')
+      await refreshFines()
+    } catch (failure) {
+      setFineError(failure instanceof ApiError ? failure.message : 'Could not record the fine. Try again.')
+    } finally {
+      setFineSaving(false)
+    }
+  }
 
   async function save(event: React.FormEvent) {
     event.preventDefault()
@@ -100,8 +209,7 @@ export function VehiclePage() {
     if (!vehicle) return
     setExpenseError('')
     // Convert the decimal entered in rupees to whole paise without floating-point rounding.
-    const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount)
-    const paise = match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : 0
+    const paise = paiseFromRupees(amount)
     if (!Number.isSafeInteger(paise) || paise <= 0) {
       setExpenseError('Enter an amount greater than zero, with at most two decimal places.')
       return
@@ -196,6 +304,40 @@ export function VehiclePage() {
             <li key={breakdown.id}>{time(breakdown.reported_at)} ·{' '}
               {breakdown.note || 'No note'} · {breakdown.returned_at
                 ? `Returned ${time(breakdown.returned_at)}` : 'Out of service'}</li>)}</ul>}
+      </section>
+      <section className="rounded-lg border bg-card p-5">
+        <h2 className="text-xl font-semibold">Fines</h2>
+        <form onSubmit={(event) => { void addFine(event) }} className="mt-4 grid gap-3 sm:grid-cols-4">
+          <label>Time (India)
+            <input type="datetime-local" required value={fineTime}
+              onChange={(event) => setFineTime(event.target.value)}
+              className="block w-full rounded-md border bg-background px-3 py-2" />
+          </label>
+          <label>Amount (₹)
+            <input type="text" inputMode="decimal" required value={fineAmount}
+              onChange={(event) => setFineAmount(event.target.value)}
+              className="block w-full rounded-md border bg-background px-3 py-2" />
+          </label>
+          <label>Reason
+            <input required value={reason} onChange={(event) => setReason(event.target.value)}
+              className="block w-full rounded-md border bg-background px-3 py-2" />
+          </label>
+          <button disabled={fineSaving}
+            className="self-end rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+            Add a fine
+          </button>
+          {fineError && <p role="alert" className="text-destructive sm:col-span-4">{fineError}</p>}
+        </form>
+        {vehicle.fines.length === 0
+          ? <p className="mt-3">No fines recorded yet.</p>
+          : <ul className="mt-3 space-y-4">{vehicle.fines.map((fine) => <li key={fine.id} className="border-b pb-3">
+            <p>{time(fine.happened_at)} · {money(fine.amount_paise)} · {fine.reason}</p>
+            {fine.confirmed_at
+              ? <p>Confirmed: {fine.lesson
+                ? `${fine.lesson.learner.name} with ${fine.lesson.instructor.name}`
+                : fine.responsible_note}</p>
+              : <FineReview fine={fine} vehicle={vehicle} onSaved={refreshFines} />}
+          </li>)}</ul>}
       </section>
       <section className="rounded-lg border bg-card p-5">
         <h2 className="text-xl font-semibold">Who used it and when</h2>

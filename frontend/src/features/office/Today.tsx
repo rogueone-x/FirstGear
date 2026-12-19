@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Attention } from '@/features/office/Attention'
+import { ChangeLesson } from '@/features/office/ChangeLesson'
 import { RecoveryPlan } from '@/features/office/RecoveryPlan'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
@@ -191,6 +192,7 @@ export function Today() {
   const [date, setDate] = useState('')
   const [view, setView] = useState<'vehicles' | 'instructors'>('vehicles')
   const [selected, setSelected] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
   const attention = useQuery({
     queryKey: ['attention', token],
@@ -244,8 +246,9 @@ export function Today() {
       {error && <p role="alert">Couldn’t load the Day. {error.message}
         <button type="button" onClick={() => void refetch()}>Try again</button></p>}
       {isPending && <div className="day-loading" role="status">Loading the Day…</div>}
-      {day && <Board day={day} view={view} selected={selected} select={setSelected}
-        plan={recovery.data} />}
+      {day && <Board day={day} view={view} selected={selected}
+        select={(id) => { setSelected(id); setNotice('') }} plan={recovery.data} />}
+      {notice && <p role="status" className="day-notice">{notice}</p>}
       {day && !lesson && <p className="day-footnote">Select a lesson to see its details.
         {day.lessons.length === 0 && ' No lessons on this date.'}</p>}
       {lesson && <section className="day-details" aria-label="Selected lesson">
@@ -259,6 +262,8 @@ export function Today() {
         {lesson.pickup_starts_at && <p>Pick-up buffer: {time(lesson.pickup_starts_at)}
           –{time(lesson.starts_at)}{lesson.pickup_address ? ` · ${lesson.pickup_address}` : ''}</p>}
         {lesson.note && <p>Note: {lesson.note}</p>}
+        {day && <ChangeLesson key={lesson.id} lesson={lesson} now={day.now}
+          onChanged={(changed) => { setSelected(null); setNotice(changed) }} />}
       </section>}
       {planId && <div className="day-docked-plan" aria-label="Recovery Plan below the Day board">
         <RecoveryPlan dockedPlanId={planId} />

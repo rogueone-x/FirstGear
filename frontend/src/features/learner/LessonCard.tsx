@@ -12,6 +12,17 @@ const statusLabel: Record<Lesson['status'], string> = {
   cancelled_by_school: 'Cancelled by the school',
 }
 
+function Details({ title, place }: { title: string; place: NonNullable<Lesson['changed_from']> }) {
+  return (
+    <div className="min-w-0">
+      <p className="font-medium">{title}</p>
+      <p>{lessonTime(place.starts_at, place.ends_at)}</p>
+      <p>{place.instructor.name}</p>
+      <p>{place.vehicle.name}</p>
+    </div>
+  )
+}
+
 export function LessonCard({ lesson }: { lesson: Lesson }) {
   return (
     <article className="grid gap-1 rounded-lg border p-3 text-sm wrap-anywhere">
@@ -24,6 +35,18 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
         {lesson.pickup_address ? `Pick-up: ${lesson.pickup_address}` : 'No home pick-up'}
       </p>
       <p>{statusLabel[lesson.status]}</p>
+      {lesson.changed_by_school && (lesson.can_move || lesson.can_cancel) && (
+        <div className="mt-1 grid gap-2 border-t pt-2">
+          <p className="font-semibold">The school changed this lesson</p>
+          {lesson.changed_from && (
+            <div className="grid grid-cols-2 gap-3">
+              <Details title="Before" place={lesson.changed_from} />
+              <Details title="Now" place={lesson} />
+            </div>
+          )}
+          <p>You can {lesson.can_cancel ? 'move or cancel' : 'move'} this free of charge.</p>
+        </div>
+      )}
     </article>
   )
 }

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from common.serializers import RefSerializer
+from scheduling.models import LessonStatus
 
 
 class LicenceInputSerializer(serializers.Serializer):
@@ -53,6 +54,7 @@ class TestReservationSerializer(serializers.Serializer):
     ends_at = serializers.DateTimeField()
     instructor = RefSerializer()
     vehicle = RefSerializer()
+    status = serializers.ChoiceField(choices=LessonStatus.choices)
 
 
 class RTOTestSerializer(serializers.Serializer):

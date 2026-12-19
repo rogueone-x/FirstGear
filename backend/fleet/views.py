@@ -8,6 +8,9 @@ from accounts.permissions import only
 from fleet import services
 from fleet.models import Vehicle
 from fleet.serializers import (
+    FineConfirmSerializer,
+    FineInputSerializer,
+    FineSerializer,
     VehicleExpenseInputSerializer,
     VehicleExpenseSerializer,
     VehicleInputSerializer,
@@ -51,3 +54,23 @@ class VehicleExpenseView(APIView):
             VehicleExpenseSerializer(services.record_expense(id, form.validated_data)).data,
             status=201,
         )
+
+
+class FineView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=FineInputSerializer, responses={201: FineSerializer})
+    def post(self, request):
+        form = FineInputSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        return Response(FineSerializer(services.record_fine(form.validated_data)).data, status=201)
+
+
+class FineConfirmView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=FineConfirmSerializer, responses=FineSerializer)
+    def post(self, request, id):
+        form = FineConfirmSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        return Response(FineSerializer(services.confirm_fine(id, **form.validated_data)).data)

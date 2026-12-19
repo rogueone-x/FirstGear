@@ -106,5 +106,6 @@ def _save_result(test, result):
         raise invalid("The test has not taken place yet.", "result")
     if test.lesson_id:
         lessons.complete_test_lesson(test.lesson_id)
+        test.lesson.refresh_from_db(fields=["status"])
     test.result = result
     test.save(update_fields=["result"])
