@@ -1,3 +1,4 @@
+import { Card } from '@/shared/ui/card'
 import { lessonTime } from '@/features/learner/lessonTime'
 import { plainDate } from '@/features/learner/licenceDates'
 import type { components } from '@/shared/api/schema'
@@ -36,10 +37,10 @@ export function TestDetails({ test }: { test: RtoTest }) {
 
 export function RtoTests({ tests }: { tests: RtoTest[] }) {
   return (
-    <section className="grid gap-3 rounded-lg border p-4">
+    <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
       <h2 className="text-lg font-semibold">Tests</h2>
       {tests.length === 0 && <p className="text-muted-foreground">No tests recorded yet.</p>}
       {tests.map((test) => <div key={test.id} className="grid gap-1"><TestDetails test={test} /></div>)}
-    </section>
+    </section></Card>
   )
 }

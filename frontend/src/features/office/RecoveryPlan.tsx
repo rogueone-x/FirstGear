@@ -1,3 +1,5 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -59,7 +61,7 @@ function AffectedLesson({ item, onChoose, disabled }: {
   const { lesson, options, chosen } = item
   if (!item.is_open) {
     return (
-      <li className="space-y-2 rounded-lg border bg-card p-4">
+      <Card asChild className="grid gap-3 p-4 sm:p-5"><li>
         <h2 className="font-semibold">{lesson.learner.name}</h2>
         {item.told
           ? (
@@ -76,13 +78,13 @@ function AffectedLesson({ item, onChoose, disabled }: {
                 </p>
               )
             : <p>Nothing to fix: this lesson is {lesson.status.replaceAll('_', ' ')}.</p>}
-      </li>
+      </li></Card>
     )
   }
   const fix = chosen === null ? null : options[chosen]
   const others = options.map((option, index) => ({ option, index })).filter(({ index }) => index !== chosen)
   return (
-    <li className="space-y-2 rounded-lg border bg-card p-4">
+    <Card asChild className="grid gap-3 p-4 sm:p-5"><li>
       <h2 className="font-semibold">
         {timeFormat.format(new Date(lesson.starts_at))} · {lesson.learner.name}
         {lesson.kind === 'test' && ' · Driving test'}
@@ -113,7 +115,7 @@ function AffectedLesson({ item, onChoose, disabled }: {
           </ul>
         </div>
       )}
-    </li>
+    </li></Card>
   )
 }
 
@@ -165,7 +167,7 @@ export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
     ]),
   })
 
-  if (plan.isPending) return <p role="status">Loading the Recovery Plan…</p>
+  if (plan.isPending) return <Loading>Loading the Recovery Plan…</Loading>
   if (plan.isError) {
     return (
       <div role="alert">
@@ -184,12 +186,12 @@ export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
   return (
     <section className="max-w-3xl space-y-4" aria-labelledby="plan-title">
       {!dockedPlanId && <Link className="text-primary underline" to="/office">Back to Today</Link>}
-      <h1 id="plan-title" className="text-2xl font-semibold">Recovery Plan: {cause.title}</h1>
+      <h1 id="plan-title">Recovery Plan: {cause.title}</h1>
       {closed_at
         ? <p role="status">This plan is closed.</p>
         : <p>Lessons move only when you approve. Learners get an email and a Home message when their lesson moves.</p>}
       {unreached.length > 0 && (
-        <section className="space-y-2 rounded-lg border p-4" aria-label="Learners to call">
+        <Card asChild className="grid gap-3 p-4 sm:p-5"><section aria-label="Learners to call">
           <h2 className="font-semibold">Couldn’t reach these learners by email</h2>
           <ul className="space-y-2">
             {unreached.map(({ learner, phone }) => (
@@ -199,7 +201,7 @@ export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
               </li>
             ))}
           </ul>
-        </section>
+        </section></Card>
       )}
       {waiting && (
         <p className="rounded-lg border p-4">
@@ -221,8 +223,8 @@ export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
       {choose.isSuccess && affected.length > 0 && (
         <p role="status">That choice also changed the fix for {affected.join(', ')}. Check before approving.</p>
       )}
-      {choose.isError && <p role="alert">{choose.error.message}</p>}
-      {approve.isError && <p role="alert">{approve.error.message}</p>}
+      {choose.isError && <ErrorMessage>{choose.error.message}</ErrorMessage>}
+      {approve.isError && <ErrorMessage>{approve.error.message}</ErrorMessage>}
       {approve.isSuccess && <p role="status">{outcome(approve.data)}</p>}
       {!closed_at && ready > 0 && (
         <Button className="h-11" disabled={busy} onClick={() => approve.mutate()}>
@@ -238,7 +240,7 @@ export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
           <p className="text-sm text-muted-foreground">
             Use this once it is fixed. Lessons that haven’t moved go ahead in it, and this plan closes.
           </p>
-          {returnVehicle.isError && <p role="alert">{returnVehicle.error.message}</p>}
+          {returnVehicle.isError && <ErrorMessage>{returnVehicle.error.message}</ErrorMessage>}
         </div>
       )}
       {!closed_at && instructor && (

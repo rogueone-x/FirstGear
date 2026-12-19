@@ -1,3 +1,11 @@
+import { Card } from '@/shared/ui/card'
+import { Badge } from '@/shared/ui/badge'
+import { CarFront, ChevronRight } from 'lucide-react'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Button } from '@/shared/ui/button'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { Input } from '@/shared/ui/input'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -62,32 +70,29 @@ function FineReview({ fine, vehicle, onSaved }: {
         {fine.suggested_lesson.pickup_starts_at
           ? ` (pick-up from ${time(fine.suggested_lesson.pickup_starts_at)})` : ''}.</>
       : 'No lesson matches this vehicle and time.'}</p>
-    <label className="block">Who had the vehicle?
-      <select value={mode} onChange={(event) => setMode(event.target.value as 'lesson' | 'note')}
-        className="block w-full rounded-md border bg-background px-3 py-2">
+    <Label>Who had the vehicle?
+      <NativeSelect value={mode} onChange={(event) => setMode(event.target.value as 'lesson' | 'note')}>
         <option value="lesson">A lesson (confirm or correct)</option>
         <option value="note">Someone else (enter a note)</option>
-      </select>
-    </label>
+      </NativeSelect>
+    </Label>
     {mode === 'lesson'
-      ? <label className="block">Lesson
-        <select required value={lessonId} onChange={(event) => setLessonId(event.target.value)}
-          className="block w-full rounded-md border bg-background px-3 py-2">
+      ? <Label>Lesson
+        <NativeSelect required value={lessonId} onChange={(event) => setLessonId(event.target.value)}>
           <option value="">Choose a lesson</option>
           {choices.map((lesson) => <option key={lesson.id} value={lesson.id}>
             {time(lesson.starts_at)} · {lesson.learner.name} with {lesson.instructor.name}
           </option>)}
-        </select>
-      </label>
-      : <label className="block">Who had the vehicle?
-        <input required value={note} onChange={(event) => setNote(event.target.value)}
-          className="block w-full rounded-md border bg-background px-3 py-2" />
-      </label>}
-    <button disabled={saving || (mode === 'lesson' ? !lessonId : !note.trim())}
-      className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+        </NativeSelect>
+      </Label>
+      : <Label>Who had the vehicle?
+        <Input required value={note} onChange={(event) => setNote(event.target.value)} />
+      </Label>}
+    <Button disabled={saving || (mode === 'lesson' ? !lessonId : !note.trim())}
+      type="submit">
       Confirm responsibility
-    </button>
-    {error && <p role="alert" className="text-destructive">{error}</p>}
+    </Button>
+    {error && <ErrorMessage className="text-destructive">{error}</ErrorMessage>}
   </form>
 }
 
@@ -99,24 +104,24 @@ export function Vehicles() {
     enabled: token !== null,
     refetchInterval: 15_000,
   })
-  return <main className="mx-auto max-w-5xl space-y-5 p-6">
-    <h1 className="text-2xl font-bold">Vehicles</h1>
-    {query.isPending && <p role="status">Loading vehicles…</p>}
-    {query.isError && <p role="alert">Could not load vehicles. Try again.</p>}
+  return <div className="mx-auto max-w-5xl space-y-5">
+    <h1>Vehicles</h1>
+    {query.isPending && <Loading>Loading vehicles…</Loading>}
+    {query.isError && <ErrorMessage>Could not load vehicles. Try again.</ErrorMessage>}
     {query.data?.length === 0 && <p>No vehicles recorded yet.</p>}
     <ul className="grid gap-3 md:grid-cols-2">
-      {query.data?.map((vehicle) => <li key={vehicle.id} className="rounded-lg border bg-card p-4">
-        <Link className="font-semibold underline" to={`/office/vehicles/${vehicle.id}`}>
-          {vehicle.name}
+      {query.data?.map((vehicle) => <Card asChild key={vehicle.id} className="grid gap-3 p-4 sm:p-5"><li>
+        <Link className="flex min-h-11 items-center gap-2 text-base font-semibold hover:underline" to={`/office/vehicles/${vehicle.id}`}>
+          <CarFront className="size-4" />{vehicle.name}<ChevronRight className="ml-auto size-4" />
         </Link>
         <p>{vehicle.type === 'car' ? 'Car' : 'Scooter'} · {vehicle.registration}</p>
-        <p>{vehicle.out_of_service ? 'Out of service' : 'In service'}</p>
+        <Badge variant={vehicle.out_of_service ? 'destructive' : 'secondary'}>{vehicle.out_of_service ? 'Out of service' : 'In service'}</Badge>
         <p>Next due: {vehicle.next_due ? date(vehicle.next_due) : 'No dates recorded'}</p>
         <p>Cost this month: {money(vehicle.cost_this_month_paise)}</p>
         <p>Breakdowns: {vehicle.breakdown_count}</p>
-      </li>)}
+      </li></Card>)}
     </ul>
-  </main>
+  </div>
 }
 
 export function VehiclePage() {
@@ -235,68 +240,68 @@ export function VehiclePage() {
     }
   }
 
-  return <main className="mx-auto max-w-5xl space-y-6 p-6">
+  return <div className="mx-auto max-w-5xl space-y-6">
     <Link to="/office/vehicles" className="underline">← All vehicles</Link>
-    {query.isPending && <p role="status">Loading vehicle…</p>}
-    {query.isError && <p role="alert">Could not load vehicle. Try again.</p>}
+    {query.isPending && <Loading>Loading vehicle…</Loading>}
+    {query.isError && <ErrorMessage>Could not load vehicle. Try again.</ErrorMessage>}
     {vehicle && <>
       <header>
-        <h1 className="text-2xl font-bold">{vehicle.name}</h1>
+        <h1>{vehicle.name}</h1>
         <p>{vehicle.model} · {vehicle.registration} · {vehicle.out_of_service
           ? 'Out of service' : 'In service'}</p>
       </header>
-      <section className="rounded-lg border bg-card p-5">
+      <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
         <h2 className="text-xl font-semibold">Papers and service</h2>
         <form onSubmit={(event) => { void save(event) }} className="mt-4 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            {kinds.map((kind) => <label key={kind} className="block">
+            {kinds.map((kind) => <Label key={kind} className="block">
               <span className="font-medium">{label(kind)}</span>
               <span className="block text-sm">Current: {vehicle.due_dates[kind]
                 ? date(vehicle.due_dates[kind]) : 'Not recorded'}</span>
-              <input type="date" className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+              <Input type="date"
                 aria-label={`Renew ${label(kind)}`} value={edits[kind] ?? ''}
                 onChange={(event) => setEdits({ ...edits, [kind]: event.target.value })} />
-            </label>)}
+            </Label>)}
           </div>
-          <button disabled={saving || !Object.values(edits).some(Boolean)}
-            className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+          <Button disabled={saving || !Object.values(edits).some(Boolean)}
+            type="submit">
             Save renewed dates
-          </button>
-          {error && <p role="alert" className="text-destructive">{error}</p>}
+          </Button>
+          {error && <ErrorMessage className="text-destructive">{error}</ErrorMessage>}
         </form>
-      </section>
-      <section className="rounded-lg border bg-card p-5">
+      </section></Card>
+      <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
         <h2 className="text-xl font-semibold">Expenses</h2>
         <form onSubmit={(event) => { void addExpense(event) }} className="mt-4 grid gap-3 sm:grid-cols-4">
-          <label>Type
-            <select className="block w-full rounded-md border bg-background px-3 py-2"
+          <Label>Type
+            <NativeSelect
               value={expenseKind} onChange={(event) => setExpenseKind(event.target.value as ExpenseKind)}>
               {expenseKinds.map((kind) => <option key={kind} value={kind}>{label(kind)}</option>)}
-            </select>
-          </label>
-          <label>Amount (₹)
-            <input className="block w-full rounded-md border bg-background px-3 py-2"
+            </NativeSelect>
+          </Label>
+          <Label>Amount (₹)
+            <Input
               type="text" inputMode="decimal" required value={amount}
               onChange={(event) => setAmount(event.target.value)} />
-          </label>
-          <label>Date
-            <input className="block w-full rounded-md border bg-background px-3 py-2"
+          </Label>
+          <Label>Date
+            <Input
               type="date" required value={spentOn}
               onChange={(event) => setSpentOn(event.target.value)} />
-          </label>
-          <button disabled={expenseSaving}
-            className="self-end rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+          </Label>
+          <Button disabled={expenseSaving}
+            className="self-end">
             Record expense
-          </button>
-          {expenseError && <p role="alert" className="text-destructive sm:col-span-4">{expenseError}</p>}
+          </Button>
+          {expenseError && <ErrorMessage className="text-destructive sm:col-span-4">{expenseError}</ErrorMessage>}
         </form>
         {vehicle.expenses.length === 0
           ? <p className="mt-3">No expenses recorded yet.</p>
           : <ul className="mt-3 space-y-2">{vehicle.expenses.map((expense) =>
             <li key={expense.id}>{date(expense.spent_on)} · {label(expense.kind)} ·{' '}
               {money(expense.amount_paise)}</li>)}</ul>}
-      </section>
-      <section className="rounded-lg border bg-card p-5">
+      </section></Card>
+      <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
         <h2 className="text-xl font-semibold">Breakdowns</h2>
         {vehicle.breakdowns.length === 0
           ? <p className="mt-3">No breakdowns recorded yet.</p>
@@ -304,29 +309,26 @@ export function VehiclePage() {
             <li key={breakdown.id}>{time(breakdown.reported_at)} ·{' '}
               {breakdown.note || 'No note'} · {breakdown.returned_at
                 ? `Returned ${time(breakdown.returned_at)}` : 'Out of service'}</li>)}</ul>}
-      </section>
-      <section className="rounded-lg border bg-card p-5">
+      </section></Card>
+      <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
         <h2 className="text-xl font-semibold">Fines</h2>
         <form onSubmit={(event) => { void addFine(event) }} className="mt-4 grid gap-3 sm:grid-cols-4">
-          <label>Time (India)
-            <input type="datetime-local" required value={fineTime}
-              onChange={(event) => setFineTime(event.target.value)}
-              className="block w-full rounded-md border bg-background px-3 py-2" />
-          </label>
-          <label>Amount (₹)
-            <input type="text" inputMode="decimal" required value={fineAmount}
-              onChange={(event) => setFineAmount(event.target.value)}
-              className="block w-full rounded-md border bg-background px-3 py-2" />
-          </label>
-          <label>Reason
-            <input required value={reason} onChange={(event) => setReason(event.target.value)}
-              className="block w-full rounded-md border bg-background px-3 py-2" />
-          </label>
-          <button disabled={fineSaving}
-            className="self-end rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">
+          <Label>Time (India)
+            <Input type="datetime-local" required value={fineTime}
+              onChange={(event) => setFineTime(event.target.value)} />
+          </Label>
+          <Label>Amount (₹)
+            <Input type="text" inputMode="decimal" required value={fineAmount}
+              onChange={(event) => setFineAmount(event.target.value)} />
+          </Label>
+          <Label>Reason
+            <Input required value={reason} onChange={(event) => setReason(event.target.value)} />
+          </Label>
+          <Button disabled={fineSaving}
+            className="self-end">
             Add a fine
-          </button>
-          {fineError && <p role="alert" className="text-destructive sm:col-span-4">{fineError}</p>}
+          </Button>
+          {fineError && <ErrorMessage className="text-destructive sm:col-span-4">{fineError}</ErrorMessage>}
         </form>
         {vehicle.fines.length === 0
           ? <p className="mt-3">No fines recorded yet.</p>
@@ -338,8 +340,8 @@ export function VehiclePage() {
                 : fine.responsible_note}</p>
               : <FineReview fine={fine} vehicle={vehicle} onSaved={refreshFines} />}
           </li>)}</ul>}
-      </section>
-      <section className="rounded-lg border bg-card p-5">
+      </section></Card>
+      <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
         <h2 className="text-xl font-semibold">Who used it and when</h2>
         {vehicle.lessons.length === 0
           ? <p className="mt-3">No lessons in this vehicle yet.</p>
@@ -348,7 +350,7 @@ export function VehiclePage() {
               {time(lesson.starts_at)}–{time(lesson.ends_at)} · {lesson.learner.name} with{' '}
               {lesson.instructor.name}
             </li>)}</ul>}
-      </section>
+      </section></Card>
     </>}
-  </main>
+  </div>
 }

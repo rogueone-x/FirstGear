@@ -1,3 +1,5 @@
+import { Card } from '@/shared/ui/card'
+import { NativeSelect } from '@/shared/ui/native-select'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import type { LicenceDates } from '@/features/learner/licenceDates'
@@ -61,10 +63,10 @@ export function LearnerTests({ learnerId, dates }: { learnerId: string; dates: L
   }
 
   return (
-    <section className="grid gap-4 rounded-lg border p-4">
+    <Card asChild className="grid gap-4 p-4 sm:p-5"><section>
       <h2 className="text-lg font-semibold">Tests</h2>
       {dates.tests.map((test) => (
-        <article key={test.id} className="grid gap-1 rounded-lg border p-3">
+        <Card asChild key={test.id} className="grid gap-3 p-4 sm:p-5"><article>
           <TestDetails test={test} />
           {test.result === 'pending' && (
             <div className="mt-2 flex flex-wrap gap-2">
@@ -76,13 +78,13 @@ export function LearnerTests({ learnerId, dates }: { learnerId: string; dates: L
               </Button>
             </div>
           )}
-        </article>
+        </article></Card>
       ))}
       {dates.tests.length === 0 && <p className="text-muted-foreground">No tests recorded yet.</p>}
       <div className="grid items-start gap-4 md:grid-cols-2">
         {dates.licence && dates.earliest_driving_test_on && !passed && !pending?.lesson && (
           <StepTarget id="book-test">
-          <form key={pending?.id} className="grid gap-2 rounded-lg border p-3" onSubmit={bookDrivingTest}>
+          <Card asChild key={pending?.id} className="grid gap-3 p-4 sm:p-5"><form onSubmit={bookDrivingTest}>
             <h3 className="font-semibold">{pending ? 'Reserve a car for the driving test' : 'Book a driving test'}</h3>
             <p className="text-sm text-muted-foreground">
               Enter the RTO appointment in India time. The practised car and an instructor are reserved for one hour.
@@ -94,28 +96,27 @@ export function LearnerTests({ learnerId, dates }: { learnerId: string; dates: L
             <Label htmlFor="driving-test-time">Start time (IST)</Label>
             <Input id="driving-test-time" name="time" type="time" required />
             <Button type="submit" disabled={busy} className="justify-self-start">Book driving test</Button>
-          </form>
+          </form></Card>
           </StepTarget>
         )}
-        <form className="grid gap-2 rounded-lg border p-3" onSubmit={recordOnlineTest}>
+        <Card asChild className="grid gap-3 p-4 sm:p-5"><form onSubmit={recordOnlineTest}>
           <h3 className="font-semibold">Record an online Learner’s Licence test</h3>
           <Label htmlFor="online-test-date">Test date</Label>
           <Input id="online-test-date" name="date" type="date" required />
           <Label htmlFor="online-test-result">Result</Label>
-          <select id="online-test-result" name="result" defaultValue="" required
-            className="h-10 rounded-md border bg-background px-3 text-sm">
+          <NativeSelect id="online-test-result" name="result" defaultValue="" required>
             <option value="" disabled>Select a result</option>
             <option value="passed">Passed</option>
             <option value="failed">Failed</option>
-          </select>
+          </NativeSelect>
           <Button type="submit" disabled={busy} className="justify-self-start">Save online test</Button>
-        </form>
+        </form></Card>
       </div>
       {(book.isError || record.isError) && (
         <p role="alert" className="text-sm text-destructive">
           {book.isError ? book.error.message : record.error?.message}
         </p>
       )}
-    </section>
+    </section></Card>
   )
 }

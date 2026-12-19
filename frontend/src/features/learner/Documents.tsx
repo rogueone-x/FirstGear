@@ -1,3 +1,7 @@
+import { Badge } from '@/shared/ui/badge'
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage } from '@/shared/ui/feedback'
+import { Input } from '@/shared/ui/input'
 import { StepTarget } from './StepTarget'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type PointerEvent } from 'react'
@@ -65,27 +69,27 @@ export function Documents({ id, office = false }: { id: string; office?: boolean
       params: { path: { learner_id: id, kind } }, parseAs: 'blob',
     })),
   })
-  if (joining.isError) return <p role="alert">{joining.error.message}</p>
+  if (joining.isError) return <ErrorMessage>{joining.error.message}</ErrorMessage>
   if (!joining.data?.course) return null
   const { documents, signed_at, course } = joining.data
-  return <StepTarget id="joining"><fieldset disabled={change.isPending} className="grid min-w-0 gap-3 rounded-lg border p-3">
-    <legend>Joining · {course}</legend>
+  return <StepTarget id="joining"><Card asChild className="grid min-w-0 gap-3 p-4 sm:p-5"><fieldset disabled={change.isPending}>
+    <legend className="float-left w-full text-lg font-semibold tracking-tight">Joining · {course}</legend>
     {documents.length < 3 && <p>JPEG or PNG, up to 5 MB and 30 megapixels.</p>}
     {(Object.keys(labels) as Kind[]).map(kind => {
       const doc = documents.find(d => d.kind === kind)
       const signed = kind === 'signature' && signed_at
-      return <div key={kind} className="grid min-w-0 gap-1">
+      return <div key={kind} className="grid min-w-0 gap-2 border-t pt-4">
         <b>{labels[kind]}</b>
         {doc || signed ? <>
-          <span className="break-words">{signed ? 'Signed' : doc?.checked_at
+          <span className="text-muted-foreground">{signed ? 'Signed' : doc?.checked_at
             ? `Checked by ${doc.checked_by} · ${new Date(doc.checked_at).toLocaleString()}` : 'Waiting for Office'}</span>
           <Button className="h-11" variant="outline" onClick={() => open.mutate(kind)}>Open {labels[kind]}</Button>
           {open.variables === kind && open.data && <Preview file={open.data} />}
           {office && doc && !doc.checked_at && <Button className="h-11" onClick={() => change.mutate({ check: doc.id })}>Mark checked</Button>}
         </> : <>
-          <span>Missing</span>
+          <Badge variant="outline">Missing</Badge>
           {kind === 'signature' ? !office && <Signature save={file => change.mutate({ kind, file })} />
-            : <input className="min-h-11 w-full min-w-0" aria-label={labels[kind]} type="file" accept="image/jpeg,image/png"
+            : <Input className="min-h-11 cursor-pointer py-2 file:mr-2 file:cursor-pointer file:rounded file:bg-muted file:px-2" aria-label={labels[kind]} type="file" accept="image/jpeg,image/png"
               onChange={event => {
                 const file = event.target.files?.[0]
                 if (file) change.mutate({ kind, file })
@@ -94,8 +98,8 @@ export function Documents({ id, office = false }: { id: string; office?: boolean
         </>}
       </div>
     })}
-    {(change.error || open.error) && <p role="alert">{(change.error || open.error)?.message}</p>}
-  </fieldset></StepTarget>
+    {(change.error || open.error) && <ErrorMessage>{(change.error || open.error)?.message}</ErrorMessage>}
+  </fieldset></Card></StepTarget>
 }
 
 function Preview({ file }: { file: Blob }) {

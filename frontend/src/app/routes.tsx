@@ -34,7 +34,7 @@ import { RecoveryPlan as OfficeRecoveryPlan } from '@/features/office/RecoveryPl
 import { Today as OfficeToday } from '@/features/office/Today'
 import { VehiclePage, Vehicles as OfficeVehicles } from '@/features/office/Vehicles'
 import { Button } from '@/shared/ui/button'
-import { EmptyScreen } from '@/shared/ui/empty-screen'
+import { EmptyScreen } from '@/shared/ui/feedback'
 
 const learnerNav: NavItem[] = [
   { to: '/learner', label: 'Home', icon: House },
@@ -56,7 +56,6 @@ const officeNav: NavItem[] = [
   { to: '/office/business', label: 'Business', icon: ChartColumn },
 ]
 
-// Replace an EmptyScreen below with the real one from features/ when its ticket is built.
 export const router = createBrowserRouter([
   { path: '/', element: <GoHome /> },
   { path: '/login', element: <LoginPage /> },
@@ -111,7 +110,7 @@ export const router = createBrowserRouter([
   {
     path: '*',
     element: (
-      <main className="mx-auto max-w-sm p-4">
+      <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-5 [&>[data-slot=empty]]:flex-none">
         <EmptyScreen title="Page not found">
           There is nothing at this address.
         </EmptyScreen>

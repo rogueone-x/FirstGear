@@ -1,3 +1,8 @@
+import { Card } from '@/shared/ui/card'
+import { Badge } from '@/shared/ui/badge'
+import { CircleCheck } from 'lucide-react'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Button } from '@/shared/ui/button'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -23,17 +28,18 @@ export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) 
   return (
     <section className="space-y-5" aria-labelledby="attention-title">
       <h2 id="attention-title" className="text-lg font-semibold">Needs attention</h2>
-      {attention.isPending && <p role="status">Loading attention items…</p>}
+      {attention.isPending && <Loading>Loading attention items…</Loading>}
       {attention.isError && (
-        <p role="alert">Could not load attention items. Please try again.</p>
+        <ErrorMessage>Could not load attention items. Please try again.</ErrorMessage>
       )}
-      {attention.isSuccess && items.length === 0 && <p>Nothing needs fixing</p>}
+      {attention.isSuccess && items.length === 0 && <p className="flex items-center gap-2 text-muted-foreground"><CircleCheck className="size-4" />Nothing needs fixing</p>}
       {items.length > 0 && (
         <div className="flex gap-3 overflow-x-auto pb-2" aria-label="Attention items">
           {items.map((item) => (
-            <button
+            <Button
               key={item.key}
               type="button"
+              variant="outline"
                aria-pressed={selected?.key === item.key}
                onClick={() => {
                  setSelectedKey(item.key)
@@ -41,17 +47,17 @@ export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) 
                  onPlan?.(item.kind === 'breakdown'
                    ? item.action.target.split('/').at(-1) ?? null : null)
                }}
-              className="min-w-56 rounded-lg border bg-card p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              className="grid w-56 justify-items-start rounded-lg p-4 text-left aria-pressed:border-primary aria-pressed:bg-muted"
             >
-              <span className="block text-sm font-medium uppercase">{item.urgency}</span>
-              <span className="mt-1 block font-semibold">{item.title}</span>
-            </button>
+              <Badge variant="secondary" className="uppercase">{item.urgency}</Badge>
+              <span className="font-semibold">{item.title}</span>
+            </Button>
           ))}
         </div>
       )}
       {placed && <p role="status" className="rounded-lg border bg-card p-4">{placed}</p>}
        {selected && selected.kind !== 'breakdown' && (
-        <article className="space-y-2 rounded-lg border bg-card p-4">
+        <Card asChild className="grid gap-3 p-4 sm:p-5"><article>
           <h3 className="font-semibold">{selected.title}</h3>
           <p>{selected.detail}</p>
           {selected.due_at && (
@@ -70,7 +76,7 @@ export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) 
                   {selected.action.label}
                 </Link>
               )}
-        </article>
+        </article></Card>
       )}
     </section>
   )

@@ -8,6 +8,7 @@ import { setToken, useToken } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { AuthPage } from './Brand'
 
 const schema = z.object({
   email: z.string().trim().pipe(z.email('Enter your email, like name@example.com.')),
@@ -30,11 +31,11 @@ export function LoginPage() {
   if (token) return <Navigate to="/" replace />
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-4">
+    <AuthPage>
       <h1 className="text-2xl font-semibold">Log in to FirstGear</h1>
       <form
         noValidate
-        className="mt-6 grid gap-4"
+        className="grid gap-5"
         onSubmit={handleSubmit((values) => login.mutate(values))}
       >
         <div className="grid gap-2">
@@ -74,6 +75,6 @@ export function LoginPage() {
           {login.isPending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
-    </main>
+    </AuthPage>
   )
 }

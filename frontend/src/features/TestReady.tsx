@@ -1,3 +1,6 @@
+import { Badge } from '@/shared/ui/badge'
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage } from '@/shared/ui/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useProgress } from './learner/useProgress'
 import { api, unwrap } from '@/shared/api/client'
@@ -13,17 +16,17 @@ export function TestReady({ id }: { id: string }) {
     })),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['progress', id] }),
   })
-  if (progress.isError) return <p role="alert">{progress.error.message}</p>
+  if (progress.isError) return <ErrorMessage>{progress.error.message}</ErrorMessage>
   if (!status) return null
-  return <section className="grid gap-2 rounded-lg border p-3">
+  return <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
     <h2 className="font-semibold">Test-Ready · RTO driving test</h2>
-    <p>{status.confirmed_by ? `Confirmed by ${status.confirmed_by}` : 'Not confirmed'}</p>
+    <Badge variant={status.confirmed_by ? "default" : "secondary"}>{status.confirmed_by ? `Confirmed by ${status.confirmed_by}` : 'Not confirmed'}</Badge>
     {status.can_change && <>
       {status.suggested && <p>All driving skills are rated Getting there or Confident. Consider confirming Test-Ready.</p>}
       <Button className="min-h-11" disabled={change.isPending} onClick={() => change.mutate(!status.confirmed_by)}>
         {status.confirmed_by ? 'Withdraw Test-Ready' : 'Confirm Test-Ready'}
       </Button>
-      {change.isError && <p role="alert">{change.error.message}</p>}
+      {change.isError && <ErrorMessage>{change.error.message}</ErrorMessage>}
     </>}
-  </section>
+  </section></Card>
 }

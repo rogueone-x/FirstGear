@@ -1,3 +1,7 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage } from '@/shared/ui/feedback'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -31,9 +35,9 @@ export function Enrol({ person }: { person: components['schemas']['Enquiry'] }) 
     },
   })
   if (courses.isPending) return <p>Loading courses…</p>
-  if (courses.isError) return <p role="alert">{courses.error.message}</p>
+  if (courses.isError) return <ErrorMessage>{courses.error.message}</ErrorMessage>
   if (!courses.data.length) return <p>No courses available.</p>
-  return <section className="grid gap-3 rounded-lg border p-4">
+  return <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
     <h2 className="text-lg font-semibold">Enrol in a course</h2>
     <form className="grid gap-3" onSubmit={event => {
       event.preventDefault()
@@ -42,26 +46,26 @@ export function Enrol({ person }: { person: components['schemas']['Enquiry'] }) 
       enrol.mutate({ course: code, ...(!person.email && { email: String(form.get('email')) }),
         ...(refresher && { lessons: Number(count) }), ...(method && { payment_method: method }) })
     }}>
-      {!person.email && <label>Email<Input name="email" type="email" required /></label>}
-      <label>Course
-        <select className="block h-11 w-full rounded border" required value={code} onChange={e => setCode(e.target.value)}>
+      {!person.email && <Label>Email<Input name="email" type="email" required /></Label>}
+      <Label>Course
+        <NativeSelect required value={code} onChange={e => setCode(e.target.value)}>
           <option value="">Select course</option>
           {courses.data.map(row => <option key={row.code} value={row.code}>{row.name} · ₹{row.price_paise / 100}
             {row.included_lessons ? ` for ${row.included_lessons} lessons` : ' per lesson'}</option>)}
-        </select>
-      </label>
-      {refresher && <label>Number of lessons<Input type="number" required min={1} value={count} onChange={e => setCount(e.target.value)} /></label>}
-      <label>First half received {selected && `· ₹${Math.floor(selected.price_paise * (refresher ? Number(count) : 1) / 2) / 100}`}
-        <select className="block h-11 w-full rounded border" name="method">
+        </NativeSelect>
+      </Label>
+      {refresher && <Label>Number of lessons<Input type="number" required min={1} value={count} onChange={e => setCount(e.target.value)} /></Label>}
+      <Label>First half received {selected && `· ₹${Math.floor(selected.price_paise * (refresher ? Number(count) : 1) / 2) / 100}`}
+        <NativeSelect name="method">
           <option value="">No payment</option><option value="cash">Cash</option>
           <option value="card">Card</option><option value="upi">UPI</option>
-        </select>
-      </label>
-      {enrol.isError && <p role="alert">{enrol.error.message}</p>}
+        </NativeSelect>
+      </Label>
+      {enrol.isError && <ErrorMessage>{enrol.error.message}</ErrorMessage>}
       <Button disabled={needsFull || enrol.isPending}>Enrol and email password link</Button>
     </form>
     {needsFull && (dates.data
       ? <RecordLicence learnerId={person.id} dates={{ ...dates.data, has_licence_track: false, licence: null }} />
       : <p>{dates.error?.message ?? 'Checking full licence…'}</p>)}
-  </section>
+  </section></Card>
 }

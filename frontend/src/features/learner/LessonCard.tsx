@@ -1,3 +1,6 @@
+import { CalendarDays } from 'lucide-react'
+import { Badge } from '@/shared/ui/badge'
+import { Card } from '@/shared/ui/card'
 import { lessonTime } from '@/features/learner/lessonTime'
 import type { components } from '@/shared/api/schema'
 
@@ -25,18 +28,18 @@ function Details({ title, place }: { title: string; place: NonNullable<Lesson['c
 
 export function LessonCard({ lesson }: { lesson: Lesson }) {
   return (
-    <article className="grid gap-1 rounded-lg border p-3 text-sm wrap-anywhere">
+    <Card asChild className="grid gap-2 p-4 wrap-anywhere sm:p-5"><article>
       {lesson.kind === 'test' && <p className="font-semibold">Driving test</p>}
       {lesson.kind === 'trial' && <p className="font-semibold">Trial Lesson</p>}
       {lesson.kind === 'extra' && <p className="font-semibold">Extra Lesson</p>}
-      <time dateTime={lesson.starts_at} className="font-semibold">
-        {lessonTime(lesson.starts_at, lesson.ends_at)}
+      <time dateTime={lesson.starts_at} className="flex items-center gap-2 font-semibold">
+        <CalendarDays className="size-4 shrink-0" />{lessonTime(lesson.starts_at, lesson.ends_at)}
       </time>
       <p>{lesson.instructor.name} · {lesson.vehicle.name}</p>
       <p className="text-muted-foreground">
         {lesson.pickup_address ? `Pick-up: ${lesson.pickup_address}` : 'No home pick-up'}
       </p>
-      <p>{statusLabel[lesson.status]}</p>
+      <Badge variant={lesson.status === 'confirmed' ? 'default' : 'secondary'}>{statusLabel[lesson.status]}</Badge>
       {lesson.changed_by_school && (lesson.can_move || lesson.can_cancel) && (
         <div className="mt-1 grid gap-2 border-t pt-2">
           <p className="font-semibold">The school changed this lesson</p>
@@ -49,6 +52,6 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
           <p>You can {lesson.can_cancel ? 'move or cancel' : 'move'} this free of charge.</p>
         </div>
       )}
-    </article>
+    </article></Card>
   )
 }

@@ -1,3 +1,6 @@
+import { Progress as ProgressBar } from '@/shared/ui/progress'
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage } from '@/shared/ui/feedback'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap } from '@/shared/api/client'
@@ -12,12 +15,13 @@ export function Practice() {
   const test = start.data
   const question = test?.questions[answers.length]
   const result = submit.data
-  return <section className="grid gap-3 rounded-lg border p-4">
+  return <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
     <h2 className="font-semibold">Learner’s Licence practice test</h2>
-    {(start.error || submit.error) && <p role="alert">{start.error?.message ?? submit.error?.message}</p>}
+    {(start.error || submit.error) && <ErrorMessage>{start.error?.message ?? submit.error?.message}</ErrorMessage>}
+    {question && <ProgressBar aria-label="Questions answered" value={answers.length * 10} />}
     {question && <fieldset className="grid gap-2" key={answers.length}>
       <legend className="mb-3">{answers.length + 1} of 10 · {question.text}</legend>
-      {question.options.map((option, i) => <Button className="min-h-11 h-auto whitespace-normal"
+      {question.options.map((option, i) => <Button className="h-auto min-h-11 justify-start whitespace-normal text-left"
         variant="outline" key={i} onClick={() => setAnswers([...answers, i])}>{option}</Button>)}
     </fieldset>}
     {test && !result && <p>Pass mark: {test.pass_mark}/10. Pass three in a row for Theory-Ready.</p>}
@@ -36,5 +40,5 @@ export function Practice() {
       setAnswers([])
       start.mutate()
     }}>{start.isPending ? 'Loading…' : 'Start practice test'}</Button>}
-  </section>
+  </section></Card>
 }

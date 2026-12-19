@@ -1,3 +1,5 @@
+import { Empty, EmptyDescription } from '@/shared/ui/empty'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
@@ -91,25 +93,25 @@ export function Lessons() {
 
   return (
     <div className="grid gap-4">
-      <h1 className="text-2xl font-semibold">Lessons</h1>
+      <h1>Lessons</h1>
       {draft.data?.road_lesson_notice && <p>{draft.data.road_lesson_notice}</p>}
       {learnerId && <DraftedSchedule key={learnerId} learnerId={learnerId} draft={draft} />}
-      {schedule.isPending && <p role="status">Loading your lessons…</p>}
+      {schedule.isPending && <Loading>Loading your lessons…</Loading>}
       {schedule.isError && (
         <>
-          <p role="alert">{schedule.error.message}</p>
+          <ErrorMessage>{schedule.error.message}</ErrorMessage>
           <Button variant="outline" className="h-11" onClick={() => void schedule.refetch()}>Try again</Button>
         </>
       )}
       {notice && <p role="status">{notice}</p>}
-      {cancellation.isError && <p role="alert">{cancellation.error.message}</p>}
+      {cancellation.isError && <ErrorMessage>{cancellation.error.message}</ErrorMessage>}
       {schedule.data && (
         <>
-          <section className="grid gap-2" aria-labelledby="upcoming-lessons">
+          <section className="grid gap-4" aria-labelledby="upcoming-lessons">
             <h2 id="upcoming-lessons" className="font-semibold">Upcoming</h2>
-            {schedule.data.upcoming.length === 0 && <p className="text-muted-foreground">No upcoming lessons.</p>}
+            {schedule.data.upcoming.length === 0 && <Empty className="border p-6"><EmptyDescription>No upcoming lessons.</EmptyDescription></Empty>}
             {schedule.data.upcoming.map((lesson) => (
-              <div key={lesson.id} id={`lesson-${lesson.id}`} tabIndex={-1} className="grid gap-2">
+              <div key={lesson.id} id={`lesson-${lesson.id}`} tabIndex={-1} className="grid scroll-mt-4 gap-2 rounded-xl target:ring-2">
                 <LessonCard lesson={lesson} />
                 {moving === lesson.id ? (
                   <MoveLesson lessonId={lesson.id} onMoved={onMoved} onClose={() => setMoving(null)} />
@@ -137,7 +139,7 @@ export function Lessons() {
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="outline" className="h-11" disabled={cancellation.isPending || moving !== null}
+                  <Button variant="ghost" className="h-11" disabled={cancellation.isPending || moving !== null}
                     onClick={() => { setCancelling(lesson.id); setNotice(''); cancellation.reset() }}>
                     Cancel lesson
                   </Button>
@@ -159,9 +161,9 @@ export function Lessons() {
               </StepTarget>
             )}
           </section>
-          <section className="grid gap-2" aria-labelledby="past-lessons">
+          <section className="grid gap-4" aria-labelledby="past-lessons">
             <h2 id="past-lessons" className="font-semibold">Past</h2>
-            {schedule.data.past.length === 0 && <p className="text-muted-foreground">No lesson history yet.</p>}
+            {schedule.data.past.length === 0 && <Empty className="border p-6"><EmptyDescription>No lesson history yet.</EmptyDescription></Empty>}
             {schedule.data.past.map((lesson) => (
               <div key={lesson.id} id={`lesson-${lesson.id}`} tabIndex={-1}><LessonCard lesson={lesson} /></div>
             ))}

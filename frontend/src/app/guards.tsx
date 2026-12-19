@@ -5,6 +5,7 @@ import type { Role } from '@/shared/api/client'
 import { setToken, useToken } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
 import { useMe } from '@/shared/useMe'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
 
 const HOME: Record<Role, string> = {
   learner: '/learner',
@@ -16,15 +17,11 @@ const HOME: Record<Role, string> = {
 function FindingYou() {
   const me = useMe()
   if (!me.isError || me.isFetching) {
-    return (
-      <p role="status" className="text-muted-foreground">
-        Loading…
-      </p>
-    )
+    return <Loading>Loading…</Loading>
   }
   return (
     <div className="grid gap-4">
-      <p role="alert">{me.error.message}</p>
+      <ErrorMessage>{me.error.message}</ErrorMessage>
       <Button className="h-11" onClick={() => me.refetch()}>
         Try again
       </Button>

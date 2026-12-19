@@ -1,3 +1,11 @@
+import { Card } from '@/shared/ui/card'
+import { Badge } from '@/shared/ui/badge'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Button } from '@/shared/ui/button'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { Input } from '@/shared/ui/input'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -77,9 +85,8 @@ function Editor({ instructor, onSaved }: {
     }
   }
 
-  const fields = 'w-full rounded-md border bg-background px-3 py-2'
   return (
-    <section className="space-y-6 rounded-lg border bg-card p-5" aria-label={instructor?.name ?? 'New instructor'}>
+    <Card asChild className="grid gap-6 p-4 sm:p-5"><section aria-label={instructor?.name ?? 'New instructor'}>
       <h2 className="text-xl font-semibold">{instructor?.name ?? 'New instructor'}</h2>
       {instructor && (
         <div>
@@ -104,51 +111,51 @@ function Editor({ instructor, onSaved }: {
           ? unwrap(api.PUT('/api/instructors/{id}', { params: { path: { id: instructor.id } }, body }))
           : unwrap(api.POST('/api/instructors', { body })))
       }}>
-        <label className="block">Name<input className={fields} required value={name}
-          onChange={(event) => setName(event.target.value)} /></label>
-        <label className="block">Phone<input className={fields} value={phone}
-          onChange={(event) => setPhone(event.target.value)} /></label>
-        <label className="block">Hourly rate (paise)<input className={fields} type="number" min="0"
-          value={rate} onChange={(event) => setRate(Number(event.target.value))} /></label>
-        <label className="flex gap-2"><input type="checkbox" checked={isWoman}
-          onChange={(event) => setIsWoman(event.target.checked)} /> Woman instructor</label>
+        <Label>Name<Input required value={name}
+          onChange={(event) => setName(event.target.value)} /></Label>
+        <Label>Phone<Input value={phone}
+          onChange={(event) => setPhone(event.target.value)} /></Label>
+        <Label>Hourly rate (paise)<Input type="number" min="0"
+          value={rate} onChange={(event) => setRate(Number(event.target.value))} /></Label>
+        <Label className="flex gap-2"><Checkbox checked={isWoman}
+          onCheckedChange={(checked) => setIsWoman(checked === true)} /> Woman instructor</Label>
         <fieldset>
           <legend className="font-semibold">Vehicle types taught</legend>
           {(['car', 'scooter'] as const).map((type) => (
-            <label key={type} className="mr-4 inline-flex gap-2">
-              <input type="checkbox" checked={types.includes(type)} onChange={(event) =>
-                setTypes(event.target.checked ? [...types, type] : types.filter((item) => item !== type))} />
+            <Label key={type} className="mr-4 inline-flex gap-2">
+              <Checkbox checked={types.includes(type)} onCheckedChange={(checked) =>
+                setTypes(checked === true ? [...types, type] : types.filter((item) => item !== type))} />
               {type}
-            </label>
+            </Label>
           ))}
         </fieldset>
         <fieldset className="space-y-3">
           <legend className="font-semibold">Weekly shifts and breaks (local time)</legend>
           {shifts.map((shift, index) => (
             <div key={index} className="flex flex-wrap items-end gap-2 rounded-md border p-3">
-              <label>Day<select className={fields} value={shift.weekday} onChange={(event) =>
+              <Label>Day<NativeSelect value={shift.weekday} onChange={(event) =>
                 setShifts(shifts.map((item, i) => i === index
                   ? { ...item, weekday: Number(event.target.value) } : item))}>
                 {days.map((day, i) => <option key={day} value={i}>{day}</option>)}
-              </select></label>
+              </NativeSelect></Label>
               {(['start_time', 'end_time', 'break_start', 'break_end'] as const).map((field) =>
-                <label key={field}>{field.replace('_', ' ')}<input className={fields}
+                <Label key={field}>{field.replace('_', ' ')}<Input
                   type="time" required={field === 'start_time' || field === 'end_time'}
                   value={shift[field] ?? ''} onChange={(event) =>
                     setShifts(shifts.map((item, i) => i === index
-                      ? { ...item, [field]: event.target.value || null } : item))} /></label>)}
-              <button type="button" className="underline" onClick={() =>
-                setShifts(shifts.filter((_, i) => i !== index))}>Remove shift</button>
+                      ? { ...item, [field]: event.target.value || null } : item))} /></Label>)}
+              <Button type="button" variant="link" onClick={() =>
+                setShifts(shifts.filter((_, i) => i !== index))}>Remove shift</Button>
             </div>
           ))}
-          <button type="button" className="rounded-md border px-3 py-2" onClick={() =>
+          <Button type="button" variant="outline" onClick={() =>
             setShifts([...shifts, { weekday: 0, start_time: '06:00', end_time: '14:00' }])}>
             Add shift
-          </button>
+          </Button>
         </fieldset>
-        <button disabled={busy} className="rounded-md bg-primary px-4 py-2 text-primary-foreground">
+        <Button disabled={busy} type="submit">
           Save instructor
-        </button>
+        </Button>
       </form>
       {instructor && <form className="space-y-3 border-t pt-4" onSubmit={(event) => {
         event.preventDefault()
@@ -166,38 +173,38 @@ function Editor({ instructor, onSaved }: {
         <h3 className="font-semibold">Leave</h3>
         {instructor.leave.length ? <ul>{instructor.leave.map((item) =>
           <li key={item.id}>{time(item.starts_at)}–{time(item.ends_at)} · {item.reason}{' '}
-            <button className="underline" type="button" onClick={() => {
+            <Button variant="link" type="button" onClick={() => {
               setEditingLeave(item.id)
               setLeaveStart(localInput(item.starts_at))
               setLeaveEnd(localInput(item.ends_at))
               setReason(item.reason ?? '')
-            }}>Edit</button>
+            }}>Edit</Button>
           </li>)}</ul>
           : <p>No leave recorded.</p>}
-        {editingLeave && <button type="button" className="underline" onClick={() => {
+        {editingLeave && <Button type="button" variant="link" onClick={() => {
           setEditingLeave(null); setLeaveStart(''); setLeaveEnd(''); setReason('')
-        }}>Add new leave instead</button>}
+        }}>Add new leave instead</Button>}
         <div className="flex flex-wrap gap-3">
-          <label>From<input className={fields} type="datetime-local" required value={leaveStart}
-            onChange={(event) => setLeaveStart(event.target.value)} /></label>
-          <label>To<input className={fields} type="datetime-local" required value={leaveEnd}
-            onChange={(event) => setLeaveEnd(event.target.value)} /></label>
-          <label>Reason<input className={fields} value={reason}
-            onChange={(event) => setReason(event.target.value)} /></label>
+          <Label>From<Input type="datetime-local" required value={leaveStart}
+            onChange={(event) => setLeaveStart(event.target.value)} /></Label>
+          <Label>To<Input type="datetime-local" required value={leaveEnd}
+            onChange={(event) => setLeaveEnd(event.target.value)} /></Label>
+          <Label>Reason<Input value={reason}
+            onChange={(event) => setReason(event.target.value)} /></Label>
         </div>
-        <button disabled={busy} className="rounded-md border px-4 py-2">
+        <Button disabled={busy} variant="outline">
           {editingLeave ? 'Save leave' : 'Add leave'}
-        </button>
+        </Button>
       </form>}
-      {error && <p role="alert" className="text-destructive">{error}</p>}
-      {affected.length > 0 && <div role="alert" className="rounded-md border border-amber-500 p-4">
+      {error && <ErrorMessage className="text-destructive">{error}</ErrorMessage>}
+      {affected.length > 0 && <div role="alert" className="rounded-md border border-destructive p-4">
         <h3 className="font-semibold">Warning: confirmed lessons clash with this change</h3>
         <p>These lessons remain confirmed. Please arrange them with the learners.</p>
         <ul>{affected.map((lesson) => <li key={lesson.id}>
           {lesson.learner.name} · {time(lesson.starts_at)}–{time(lesson.ends_at)}
         </li>)}</ul>
       </div>}
-    </section>
+    </section></Card>
   )
 }
 
@@ -221,30 +228,31 @@ export function Instructors() {
   })
   const chosen = instructors.find((item) => item.id === selected)
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Instructors</h1>
-      <label className="block">Hours for month
-        <input className="ml-2 rounded-md border bg-background p-2" type="month"
+    <div className="mx-auto max-w-6xl space-y-6">
+      <h1>Instructors</h1>
+      <Label>Hours for month
+        <Input type="month"
           value={month || hours.data?.month || ''}
           onChange={(event) => setMonth(event.target.value)} />
-      </label>
-      {hours.isPending && <p role="status">Loading instructor hours…</p>}
-      {hours.isError && <p role="alert">Could not load instructor hours.</p>}
-      {query.isPending && <p role="status">Loading instructors…</p>}
-      {query.isError && <p role="alert">Could not load instructors.</p>}
-      <div className="grid gap-6 md:grid-cols-[minmax(15rem,1fr)_2fr]">
+      </Label>
+      {hours.isPending && <Loading>Loading instructor hours…</Loading>}
+      {hours.isError && <ErrorMessage>Could not load instructor hours.</ErrorMessage>}
+      {query.isPending && <Loading>Loading instructors…</Loading>}
+      {query.isError && <ErrorMessage>Could not load instructors.</ErrorMessage>}
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(14rem,1fr)_2fr]">
         <nav className="space-y-2" aria-label="Instructors">
-          {instructors.map((instructor) => <button key={instructor.id} type="button"
+          {instructors.map((instructor) => <Button key={instructor.id} type="button"
             onClick={() => setSelected(instructor.id)}
-            className="block w-full rounded-md border bg-card p-3 text-left">
-            <strong>{instructor.name}</strong> · {instructor.on_shift_now ? 'On shift' : 'Off shift'}
+            variant="outline" aria-pressed={selected === instructor.id}
+            className="grid w-full justify-items-start p-3 text-left aria-pressed:border-primary">
+            <span className="flex flex-wrap items-center gap-2"><strong>{instructor.name}</strong><Badge variant="secondary">{instructor.on_shift_now ? 'On shift' : 'Off shift'}</Badge></span>
             <small className="block">{instructor.todays_lessons.length} lessons today</small>
             <small className="block">Hours this month: {
               (hours.data?.instructors.find((row) => row.instructor.id === instructor.id)?.minutes ?? 0) / 60
             }</small>
-          </button>)}
-          <button type="button" className="rounded-md border px-3 py-2"
-            onClick={() => setSelected(null)}>Add instructor</button>
+          </Button>)}
+          <Button type="button" variant="outline"
+            onClick={() => setSelected(null)}>Add instructor</Button>
         </nav>
         <Editor key={selected ?? 'new'} instructor={chosen} onSaved={(result) => setSelected(result.id)} />
       </div>
@@ -252,6 +260,6 @@ export function Instructors() {
         <h2 className="text-xl font-semibold">Monthly hours and pay</h2>
         {hours.data.instructors.map((row) => <HoursSummary key={row.instructor.id} data={row} />)}
       </section>}
-    </main>
+    </div>
   )
 }

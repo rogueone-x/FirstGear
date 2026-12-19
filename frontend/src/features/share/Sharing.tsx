@@ -1,3 +1,8 @@
+import { Badge } from '@/shared/ui/badge'
+import { Brand } from '@/app/Brand'
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Input } from '@/shared/ui/input'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { money } from '../learner/bill'
@@ -7,19 +12,19 @@ import type { components } from '@/shared/api/schema'
 import { Button } from '@/shared/ui/button'
 
 function Summary({ data }: { data: components['schemas']['SharedProgress'] }) {
-  return <div className="grid gap-3 rounded-lg border p-4">
+  return <Card className="gap-3 p-5 wrap-anywhere">
     <h2 className="break-words text-lg font-semibold">{data.first_name} · Progress</h2>
     <p>Next step: {data.next_step}</p>
     <p>Lessons left: {data.lessons_left}</p>
     <p>Balance due: {money(data.balance_due_paise)}</p>
-    <h3 className="font-semibold">Skills</h3>
+    <h3 className="border-t pt-4">Skills</h3>
     {!data.skills.length && <p>No skills rated yet.</p>}
     <ul className="divide-y">
       {data.skills.map((skill, index) => <li className="py-2" key={index}>
-        {skill.name} · {labels[skill.rating]}
+        {skill.name} · <Badge variant="secondary">{labels[skill.rating]}</Badge>
       </li>)}
     </ul>
-  </div>
+  </Card>
 }
 
 export function Sharing({ data }: { data: components['schemas']['Sharing'] }) {
@@ -36,21 +41,21 @@ export function Sharing({ data }: { data: components['schemas']['Sharing'] }) {
       await cache.invalidateQueries({ queryKey: ['progress'] })
     },
   })
-  return <section className="grid min-w-0 gap-3">
+  return <Card asChild className="grid min-w-0 gap-3 p-4 sm:p-5"><section>
     <h2 className="font-semibold">Share progress</h2>
     <p>Anyone with the link can see your first name, next step, skill ratings, lessons left and balance due without logging in. Here’s what they’ll see:</p>
     <Summary data={data.preview} />
     {data.url && <>
-      <input className="min-h-11 w-full min-w-0 rounded border p-2" readOnly value={data.url}
+      <Input readOnly value={data.url}
         aria-label="Progress link" onFocus={event => event.target.select()} />
       <Button className="min-h-11" onClick={() => copy.mutate(data.url!)}>{copy.isSuccess ? 'Copied' : 'Copy link'}</Button>
-      {copy.isError && <p role="alert">Select the link and copy it manually.</p>}
+      {copy.isError && <ErrorMessage>Select the link and copy it manually.</ErrorMessage>}
     </>}
-    <Button className="min-h-11" disabled={change.isPending} onClick={() => change.mutate()}>
+    <Button variant={data.url ? "outline" : "default"} className="min-h-11" disabled={change.isPending} onClick={() => change.mutate()}>
       {data.url ? 'Turn off link' : 'Create link'}
     </Button>
-    {change.isError && <p role="alert">{change.error.message}</p>}
-  </section>
+    {change.isError && <ErrorMessage>{change.error.message}</ErrorMessage>}
+  </section></Card>
 }
 
 export function SharedProgress() {
@@ -60,9 +65,9 @@ export function SharedProgress() {
     queryFn: () => unwrap(api.GET('/api/shared/{token}', { params: { path: { token } } })),
     retry: false, gcTime: 0, refetchInterval: 15_000,
   })
-  return <main className="mx-auto max-w-md p-4">
-    <h1 className="mb-4 text-xl font-semibold">FirstGear</h1>
-    {shared.isPending ? <p>Loading progress…</p> : shared.isError
-      ? <p role="alert">{shared.error.message}</p> : <Summary data={shared.data} />}
+  return <main className="mx-auto grid max-w-md gap-6 px-4 py-8">
+    <h1><Brand /></h1>
+    {shared.isPending ? <Loading>Loading progress…</Loading> : shared.isError
+      ? <ErrorMessage>{shared.error.message}</ErrorMessage> : <Summary data={shared.data} />}
   </main>
 }

@@ -1,4 +1,13 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { Tracks } from '../Tracks'
+import { UserPlus } from 'lucide-react'
+import { Badge } from '@/shared/ui/badge'
+import { Empty, EmptyDescription } from '@/shared/ui/empty'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -30,23 +39,23 @@ export function Learners() {
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Learners</h1>
-        <Link className="inline-block py-2 font-medium text-primary underline" to="/office/learners/enquiries/new">
-          New enquiry
-        </Link>
+        <h1>Learners</h1>
+        <Button asChild>
+          <Link to="/office/learners/enquiries/new"><UserPlus />New enquiry</Link>
+        </Button>
       </div>
-      <label>Show <select aria-label="Filter learners" className="h-11 rounded border bg-background px-3" value={filter ?? ''}
+      <Label className="max-w-xs">Show <NativeSelect aria-label="Filter learners" value={filter ?? ''}
         onChange={event => {
           setSelected([])
           setFilter(event.target.value as keyof typeof filters || undefined)
         }}>
         <option value="">All learners and enquiries</option>
         {Object.entries(filters).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-      </select></label>
-      {learners.isPending && <p role="status">Loading learners…</p>}
+      </NativeSelect></Label>
+      {learners.isPending && <Loading>Loading learners…</Loading>}
       {learners.isError && <LicenceLoadError message={learners.error.message} retry={() => void learners.refetch()} />}
       {expiring && expiring.length > 0 && (
-        <section className="rounded-lg border p-4" aria-labelledby="expiry-heading">
+        <Card asChild className="grid gap-3 p-4 sm:p-5"><section aria-labelledby="expiry-heading">
           <h2 id="expiry-heading" className="text-lg font-semibold">Licence expirations needing attention</h2>
           <ul className="mt-2 grid gap-2">
             {expiring.map(({ id, name, licence_dates: dates }) => (
@@ -57,12 +66,12 @@ export function Learners() {
               </li>
             ))}
           </ul>
-        </section>
+        </section></Card>
       )}
-      {learners.data?.length === 0 && <p>No matching records.</p>}
-      {draft.isError && <p role="alert">{draft.error.message}</p>}
+      {learners.data?.length === 0 && <Empty className="border bg-card p-6"><EmptyDescription>No matching records.</EmptyDescription></Empty>}
+      {draft.isError && <ErrorMessage>{draft.error.message}</ErrorMessage>}
       {draft.data && (
-        <section className="grid gap-2 rounded-lg border p-4" aria-labelledby="draft-results">
+        <Card asChild className="grid gap-3 p-4 sm:p-5"><section aria-labelledby="draft-results">
           <h2 id="draft-results" className="font-semibold">Draft results</h2>
           <ul>
             {draft.data.map((result) => (
@@ -78,7 +87,7 @@ export function Learners() {
               </li>
             ))}
           </ul>
-        </section>
+        </section></Card>
       )}
       {learners.data && learners.data.length > 0 && (
         <section className="grid gap-3">
@@ -86,29 +95,46 @@ export function Learners() {
             onClick={() => draft.mutate(selected)}>
             {draft.isPending ? 'Drafting…' : `Draft selected courses${selected.length ? ` (${selected.length})` : ''}`}
           </Button>
-          <ul className="divide-y rounded-lg border">
+          <Card className="py-0">
+            <Table>
+              <TableHeader className="bg-muted/60">
+                <TableRow>
+                  <TableHead className="w-12"><span className="sr-only">Select for drafting</span></TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Tracks</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
             {learners.data.map((learner) => (
-              <li key={learner.id} className="flex min-h-16 items-center gap-3 px-3">
+              <TableRow key={learner.id}>
+                <TableCell>
                 {learner.course && learner.licence_dates.road_lessons_bookable && (
-                  <label className="grid size-11 shrink-0 place-items-center">
-                    <input type="checkbox" aria-label={`Select ${learner.name} for drafting`}
+                  <Label className="grid size-11 shrink-0 place-items-center">
+                    <Checkbox aria-label={`Select ${learner.name} for drafting`}
                       checked={selected.includes(learner.id)} disabled={draft.isPending}
-                      onChange={(event) => {
-                        setSelected(event.target.checked
+                      onCheckedChange={(checked) => {
+                        setSelected(checked === true
                           ? [...selected, learner.id] : selected.filter((id) => id !== learner.id))
                       }} />
-                  </label>
+                  </Label>
                 )}
-                <Link to={`/office/learners/${learner.course ? '' : 'enquiries/'}${learner.id}`} className="flex min-h-16 flex-1 flex-wrap items-center justify-between gap-2 p-2 hover:bg-muted">
-                  <span className="font-semibold text-primary">{learner.name}</span>
-                  {learner.theory_ready && <span>Theory-Ready · online test</span>}
-                  <span className="text-sm text-muted-foreground">{learner.phone}</span>
-                  <span>{learner.course ?? 'Enquiry'}</span>
-                  <Tracks tracks={learner.tracks} />
-                </Link>
-              </li>
+                </TableCell>
+                <TableCell>
+                  <Link to={`/office/learners/${learner.course ? '' : 'enquiries/'}${learner.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
+                    {learner.name}
+                  </Link>
+                  {learner.theory_ready && <div><Badge variant="secondary">Theory-Ready · online test</Badge></div>}
+                </TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">{learner.phone}</TableCell>
+                <TableCell><Badge variant="outline">{learner.course ?? 'Enquiry'}</Badge></TableCell>
+                <TableCell><Tracks tracks={learner.tracks} /></TableCell>
+              </TableRow>
             ))}
-          </ul>
+              </TableBody>
+            </Table>
+          </Card>
         </section>
       )}
     </div>
