@@ -43,6 +43,56 @@
                 }
             }
         },
+        "/api/business": {
+            "get": {
+                "operationId": "business_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "period",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "month",
+                                "today",
+                                "week"
+                            ]
+                        },
+                        "description": "Defaults to today."
+                    }
+                ],
+                "tags": [
+                    "business"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Business"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/day": {
             "get": {
                 "operationId": "day_retrieve",
@@ -3196,6 +3246,114 @@
                     "text"
                 ]
             },
+            "Business": {
+                "type": "object",
+                "properties": {
+                    "period": {
+                        "$ref": "#/components/schemas/PeriodEnum"
+                    },
+                    "from_date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "to_date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "has_data": {
+                        "type": "boolean"
+                    },
+                    "courses": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BusinessCourse"
+                        }
+                    },
+                    "extra_lessons_paise": {
+                        "type": "integer"
+                    },
+                    "licence_services_paise": {
+                        "type": "integer"
+                    },
+                    "refresher_lessons_paise": {
+                        "type": "integer"
+                    },
+                    "school_charges_paise": {
+                        "type": "integer"
+                    },
+                    "government_fees_paise": {
+                        "type": "integer"
+                    },
+                    "receipts_by_method_paise": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer"
+                        }
+                    },
+                    "receipts_paise": {
+                        "type": "integer"
+                    },
+                    "dues": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BusinessDue"
+                        }
+                    }
+                },
+                "required": [
+                    "courses",
+                    "dues",
+                    "extra_lessons_paise",
+                    "from_date",
+                    "government_fees_paise",
+                    "has_data",
+                    "licence_services_paise",
+                    "period",
+                    "receipts_by_method_paise",
+                    "receipts_paise",
+                    "refresher_lessons_paise",
+                    "school_charges_paise",
+                    "to_date"
+                ]
+            },
+            "BusinessCourse": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "amount_paise": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "code",
+                    "name"
+                ]
+            },
+            "BusinessDue": {
+                "type": "object",
+                "properties": {
+                    "learner_id": {
+                        "type": "integer"
+                    },
+                    "learner": {
+                        "type": "string"
+                    },
+                    "balance_paise": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "balance_paise",
+                    "learner",
+                    "learner_id"
+                ]
+            },
             "CancelLesson": {
                 "type": "object",
                 "properties": {
@@ -3259,10 +3417,11 @@
             "ChargeInputKindEnum": {
                 "enum": [
                     "licence_service",
-                    "government_fee"
+                    "government_fee",
+                    "extra_lesson"
                 ],
                 "type": "string",
-                "description": "* `licence_service` - Licence service\n* `government_fee` - Government fee"
+                "description": "* `licence_service` - Licence service\n* `government_fee` - Government fee\n* `extra_lesson` - Extra lesson"
             },
             "ChooseFix": {
                 "type": "object",
@@ -5159,6 +5318,15 @@
                     "amount_paise",
                     "method"
                 ]
+            },
+            "PeriodEnum": {
+                "enum": [
+                    "today",
+                    "week",
+                    "month"
+                ],
+                "type": "string",
+                "description": "* `today` - today\n* `week` - week\n* `month` - month"
             },
             "PlaceLesson": {
                 "type": "object",

@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/business": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["business_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/day": {
         parameters: {
             query?: never;
@@ -917,6 +933,35 @@ export interface components {
             /** @description Whether Office may break it, once agreed with the learner. */
             can_override: boolean;
         };
+        Business: {
+            period: components["schemas"]["PeriodEnum"];
+            /** Format: date */
+            from_date: string;
+            /** Format: date */
+            to_date: string;
+            has_data: boolean;
+            courses: components["schemas"]["BusinessCourse"][];
+            extra_lessons_paise: number;
+            licence_services_paise: number;
+            refresher_lessons_paise: number;
+            school_charges_paise: number;
+            government_fees_paise: number;
+            receipts_by_method_paise: {
+                [key: string]: number;
+            };
+            receipts_paise: number;
+            dues: components["schemas"]["BusinessDue"][];
+        };
+        BusinessCourse: {
+            code: string;
+            name: string;
+            amount_paise: number;
+        };
+        BusinessDue: {
+            learner_id: number;
+            learner: string;
+            balance_paise: number;
+        };
         CancelLesson: {
             /** @description Why the school is changing the lesson. Required from Office. */
             reason?: string;
@@ -938,9 +983,10 @@ export interface components {
         /**
          * @description * `licence_service` - Licence service
          *     * `government_fee` - Government fee
+         *     * `extra_lesson` - Extra lesson
          * @enum {string}
          */
-        ChargeInputKindEnum: "licence_service" | "government_fee";
+        ChargeInputKindEnum: "licence_service" | "government_fee" | "extra_lesson";
         ChooseFix: {
             /** @description Index into the item's options. */
             chosen: number;
@@ -1504,6 +1550,13 @@ export interface components {
             amount_paise: number;
             method: components["schemas"]["MethodEnum"];
         };
+        /**
+         * @description * `today` - today
+         *     * `week` - week
+         *     * `month` - month
+         * @enum {string}
+         */
+        PeriodEnum: "today" | "week" | "month";
         PlaceLesson: {
             instructor_id: string;
             vehicle_id: string;
@@ -1825,6 +1878,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttentionItem"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    business_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Defaults to today. */
+                period?: "month" | "today" | "week";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
                 };
             };
             default: {
