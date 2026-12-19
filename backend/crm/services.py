@@ -3,9 +3,13 @@ import re
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 
+from common import clock
 from common.errors import ApiError, invalid
 from crm.models import FollowUp
 from learners.models import Person
+from scheduling.lessons import lesson_data
+from scheduling.models import LessonKind
+from scheduling.services import IST
 
 
 def normalise_phone(phone):
@@ -27,6 +31,13 @@ def normalise_phone(phone):
 
 
 def person_details(person):
+    now = clock.now()
+    trial = (
+        person.lessons.filter(kind=LessonKind.TRIAL)
+        .select_related("person", "instructor", "vehicle")
+        .order_by("pk")
+        .first()
+    )
     return {
         "id": str(person.pk),
         "name": person.name,
@@ -38,6 +49,8 @@ def person_details(person):
         "pickup_address": person.pickup_address,
         "is_enquiry": not person.enrolments.exists(),
         "created_at": person.created_at,
+        "today": now.astimezone(IST).date(),
+        "trial_lesson": lesson_data(trial, now, None) if trial else None,
         "follow_ups": [
             follow_up_details(row)
             for row in person.follow_ups.select_related("by_user").order_by("created_at", "pk")

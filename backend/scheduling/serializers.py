@@ -31,10 +31,12 @@ class LessonMarkedSerializer(serializers.Serializer):
 
 
 LONGEST_SEARCH = timedelta(days=14)  # A week either side of a day
+BOOKABLE_KINDS = [LessonKind.COURSE, LessonKind.TRIAL]
 
 
 class SlotsQuerySerializer(serializers.Serializer):
     learner_id = IdField()
+    kind = serializers.ChoiceField(choices=BOOKABLE_KINDS, required=False, default=LessonKind.COURSE)
     to = serializers.DateField(help_text="Included. At most 14 days after `from`.")
     replacing = IdField(required=False, help_text="The learner's lesson that is being moved.")
     near = OffsetDateTimeField(
@@ -48,6 +50,8 @@ class SlotsQuerySerializer(serializers.Serializer):
         return {**super().get_fields(), "from": serializers.DateField()}
 
     def validate(self, asked):
+        if asked["kind"] == LessonKind.TRIAL and "replacing" in asked:
+            raise serializers.ValidationError({"replacing": "Omit kind when moving a lesson."})
         if asked["to"] < asked["from"]:
             raise serializers.ValidationError(
                 {"to": "The end date can't be before the start date."}
@@ -121,7 +125,7 @@ class MoveOptionsSerializer(serializers.Serializer):
 
 
 class BookLessonSerializer(ChosenSlotSerializer):
-    kind = serializers.ChoiceField(choices=[LessonKind.COURSE])
+    kind = serializers.ChoiceField(choices=BOOKABLE_KINDS)
     learner_id = IdField()
 
 
