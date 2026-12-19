@@ -1002,6 +1002,142 @@
                     }
                 }
             }
+        },
+        "/api/vehicles": {
+            "get": {
+                "operationId": "vehicles_list",
+                "tags": [
+                    "vehicles"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Vehicle"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/vehicles/{id}": {
+            "get": {
+                "operationId": "vehicles_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "vehicles"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Vehicle"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "put": {
+                "operationId": "vehicles_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "vehicles"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VehicleInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Vehicle"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1328,6 +1464,31 @@
                     "outages",
                     "type"
                 ]
+            },
+            "DueDates": {
+                "type": "object",
+                "properties": {
+                    "insurance": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "rc": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "puc": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "permit": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "service": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                }
             },
             "Error": {
                 "type": "object",
@@ -2140,6 +2301,14 @@
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
             },
+            "TypeEnum": {
+                "enum": [
+                    "car",
+                    "scooter"
+                ],
+                "type": "string",
+                "description": "* `car` - Car\n* `scooter` - Scooter"
+            },
             "UrgencyEnum": {
                 "enum": [
                     "now",
@@ -2147,6 +2316,94 @@
                 ],
                 "type": "string",
                 "description": "* `now` - now\n* `soon` - soon"
+            },
+            "Vehicle": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/TypeEnum"
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "registration": {
+                        "type": "string"
+                    },
+                    "due_dates": {
+                        "$ref": "#/components/schemas/DueDates"
+                    },
+                    "out_of_service": {
+                        "type": "boolean"
+                    },
+                    "next_due": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleLesson"
+                        }
+                    }
+                },
+                "required": [
+                    "due_dates",
+                    "id",
+                    "lessons",
+                    "model",
+                    "name",
+                    "next_due",
+                    "out_of_service",
+                    "registration",
+                    "type"
+                ]
+            },
+            "VehicleInput": {
+                "type": "object",
+                "properties": {
+                    "due_dates": {
+                        "$ref": "#/components/schemas/DueDates"
+                    }
+                },
+                "required": [
+                    "due_dates"
+                ]
+            },
+            "VehicleLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "learner",
+                    "starts_at"
+                ]
             },
             "VehicleTypesEnum": {
                 "enum": [
