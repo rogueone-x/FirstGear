@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BookLesson } from '@/features/learner/BookLesson'
+import { billKey, money } from './bill'
 import { useDraft } from '@/features/learner/courseDraft'
 import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
 import { LessonCard } from '@/features/learner/LessonCard'
@@ -26,7 +27,8 @@ export function Lessons() {
     enabled: learnerId !== undefined,
   })
   const remaining = draft.data ? draft.data.still_to_schedule : schedule.data?.still_to_schedule
-  const canBook = draft.data && !draft.data.road_lesson_notice && (remaining ?? 0) > 0
+  const price = remaining === 0 ? schedule.data?.extra_price_paise : null
+  const canBook = draft.data && !draft.data.road_lesson_notice && ((remaining ?? 0) > 0 || Boolean(price))
 
   async function refreshLessons() {
     await Promise.all([
@@ -34,6 +36,8 @@ export function Lessons() {
       client.invalidateQueries({ queryKey: ['course-draft', learnerId] }),
       client.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
       client.invalidateQueries({ queryKey: ['course-slots', learnerId] }),
+      client.invalidateQueries({ queryKey: ['extra-slots', learnerId] }),
+      client.invalidateQueries({ queryKey: billKey(learnerId) }),
       client.invalidateQueries({ queryKey: ['move-slots'], refetchType: 'none' }),
     ])
   }
@@ -51,10 +55,10 @@ export function Lessons() {
   }
 
   const cancellation = useMutation({
-    mutationFn: ({ id, usesLesson }: { id: string; usesLesson: boolean }) => unwrap(
+    mutationFn: ({ id, usesLesson, keeps }: { id: string; usesLesson: boolean; keeps: boolean }) => unwrap(
       api.POST('/api/lessons/{lesson_id}/cancel', {
         params: { path: { lesson_id: id } },
-        body: { expected_uses_lesson: usesLesson },
+        body: { expected_uses_lesson: usesLesson, expected_keeps_charge: keeps },
       }),
     ),
     async onSuccess(result) {
@@ -105,8 +109,10 @@ export function Lessons() {
                   <div className="grid gap-2">
                     <Button variant="destructive" className="min-h-11 whitespace-normal"
                       disabled={cancellation.isPending || schedule.isError}
-                      onClick={() => cancellation.mutate({ id: lesson.id, usesLesson: lesson.cancel_uses_lesson })}>
-                      {cancellation.isPending ? 'Cancelling…' : lesson.cancel_uses_lesson
+                      onClick={() => cancellation.mutate({ id: lesson.id, usesLesson: lesson.cancel_uses_lesson, keeps: lesson.cancel_keeps_charge })}>
+                      {cancellation.isPending ? 'Cancelling…' : lesson.kind === 'extra'
+                        ? lesson.cancel_keeps_charge ? 'Cancel and keep charge' : 'Cancel and remove charge'
+                        : lesson.cancel_uses_lesson
                         ? 'Cancel lesson, uses 1 lesson' : 'Cancel lesson, no lesson used'}
                     </Button>
                     <Button variant="outline" className="h-11" disabled={cancellation.isPending}
@@ -126,11 +132,12 @@ export function Lessons() {
             {remaining === 0 && <p>No course lessons left to schedule.</p>}
             {!booking && canBook && (
               <Button className="h-11" disabled={moving !== null} onClick={() => { setBooking(true); setNotice('') }}>
-                Find free times
+                {price ? `Extra Lesson · ${money(price)} including GST` : 'Find free times'}
               </Button>
             )}
             {booking && moving === null && learnerId && canBook && (
-              <BookLesson learnerId={learnerId} today={schedule.data.today} onBooked={onBooked} />
+              <BookLesson key={price ?? 'course'} kind={price ? 'extra' : 'course'} price={price}
+                learnerId={learnerId} today={schedule.data.today} onBooked={onBooked} />
             )}
           </section>
           <section className="grid gap-2" aria-labelledby="past-lessons">

@@ -166,7 +166,7 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 
 | Table | Main columns |
 |---|---|
-| `charges` | person_id, kind (`licence_service`, `government_fee`, `extra_lesson`), description, amount_paise |
+| `charges` | person_id, lesson_id (unique, nullable; set for booked extras), kind (`licence_service`, `government_fee`, `extra_lesson`), description, amount_paise |
 | `payments` | person_id, amount_paise, method (`cash`, `card`, `upi`), received_at, received_by |
 
 - **Balance** = enrolment prices + additional charges − payments. Course charges use the price saved on each enrolment, not the current catalogue price.

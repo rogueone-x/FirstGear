@@ -35,6 +35,9 @@ Bottom tabs: **Home · Lessons · Progress · Licence & Bill**
 If several apply, show the highest in this order: pay before test, test booked, finish joining, schedule waiting, then the rest.
 
 ### Lessons
+
+When no included lessons remain to schedule, show Extra Lesson with the
+GST-inclusive price before confirmation. Cancellation states whether the charge stays.
 - **Shows:** upcoming, then past. Each has the date, time, instructor, vehicle and pick-up.
 - **Drafted schedule:** a full list with **Accept all 20**. A drafted lesson can be changed first. It shows when the draft lapses and how many lessons are still unscheduled. After lapse, ask Office for a fresh draft.
 - **Move:** the best slot is selected, with its reason. **See other free times** opens the list.

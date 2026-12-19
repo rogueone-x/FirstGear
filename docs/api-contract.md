@@ -695,6 +695,20 @@ total once. The current rate on the instructor profile is used for every
 month, including past months; changing it through Office's existing
 `PUT /instructors/{id}` recalculates past reports (there is no rate history).
 
+### Extra Lessons
+
+The lesson list offers `extra_price_paise: 45000` (GST included) exactly when
+`still_to_schedule` is zero on an active enrolment: included less used course
+lessons and upcoming confirmed or live drafted course reservations, floored at
+zero. Otherwise null. `GET /slots` and `POST /lessons` accept `kind: "extra"`,
+rejecting premature requests with 422 on `kind`. Booking rechecks under lock
+and charges once. Usual licence, duration, Needs and movement rules apply.
+Lesson responses include `cancel_keeps_charge`; send `expected_keeps_charge`
+on cancellation to detect a changed Cutoff (409 CANCELLATION_CHANGED).
+Late learner cancellations and no-shows retain the charge. Cancellation at
+or before Cutoff, school changes with free cancellation, and school cancellations
+remove it. Extras never use or reserve a course lesson.
+
 ### Joining
 
 Enquiry details include `has_full_licence` (valid today). Office posts

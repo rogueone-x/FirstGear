@@ -2548,13 +2548,14 @@
                         "schema": {
                             "enum": [
                                 "course",
-                                "trial"
+                                "trial",
+                                "extra"
                             ],
                             "type": "string",
                             "default": "course",
                             "minLength": 1
                         },
-                        "description": "* `course` - course\n* `trial` - trial"
+                        "description": "* `course` - course\n* `trial` - trial\n* `extra` - extra"
                     },
                     {
                         "in": "query",
@@ -3355,10 +3356,11 @@
             "BookLessonKindEnum": {
                 "enum": [
                     "course",
-                    "trial"
+                    "trial",
+                    "extra"
                 ],
                 "type": "string",
-                "description": "* `course` - course\n* `trial` - trial"
+                "description": "* `course` - course\n* `trial` - trial\n* `extra` - extra"
             },
             "BookTest": {
                 "type": "object",
@@ -3559,6 +3561,9 @@
                         "type": "string",
                         "description": "Why the school is changing the lesson. Required from Office.",
                         "maxLength": 500
+                    },
+                    "expected_keeps_charge": {
+                        "type": "boolean"
                     },
                     "expected_uses_lesson": {
                         "type": "boolean"
@@ -4775,6 +4780,9 @@
                     "cancel_uses_lesson": {
                         "type": "boolean"
                     },
+                    "cancel_keeps_charge": {
+                        "type": "boolean"
+                    },
                     "changed_by_school": {
                         "type": "boolean"
                     },
@@ -4791,6 +4799,7 @@
                 "required": [
                     "can_cancel",
                     "can_move",
+                    "cancel_keeps_charge",
                     "cancel_uses_lesson",
                     "changed_by_school",
                     "changed_from",
@@ -4832,6 +4841,10 @@
             "LearnerSchedule": {
                 "type": "object",
                 "properties": {
+                    "extra_price_paise": {
+                        "type": "integer",
+                        "nullable": true
+                    },
                     "upcoming": {
                         "type": "array",
                         "items": {
@@ -4854,6 +4867,7 @@
                     }
                 },
                 "required": [
+                    "extra_price_paise",
                     "past",
                     "still_to_schedule",
                     "today",

@@ -28,6 +28,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
     <article className="grid gap-1 rounded-lg border p-3 text-sm wrap-anywhere">
       {lesson.kind === 'test' && <p className="font-semibold">Driving test</p>}
       {lesson.kind === 'trial' && <p className="font-semibold">Trial Lesson</p>}
+      {lesson.kind === 'extra' && <p className="font-semibold">Extra Lesson</p>}
       <time dateTime={lesson.starts_at} className="font-semibold">
         {lessonTime(lesson.starts_at, lesson.ends_at)}
       </time>

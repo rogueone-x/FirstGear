@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 PICKUP_BUFFER = timedelta(minutes=15)
+EXTRA_LESSON_PAISE = 45_000
 
 
 @dataclass(frozen=True)

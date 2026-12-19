@@ -974,9 +974,10 @@ export interface components {
         /**
          * @description * `course` - course
          *     * `trial` - trial
+         *     * `extra` - extra
          * @enum {string}
          */
-        BookLessonKindEnum: "course" | "trial";
+        BookLessonKindEnum: "course" | "trial" | "extra";
         BookTest: {
             kind: components["schemas"]["Kind46fEnum"];
             /** Format: date-time */
@@ -1033,6 +1034,7 @@ export interface components {
         CancelLesson: {
             /** @description Why the school is changing the lesson. Required from Office. */
             reason?: string;
+            expected_keeps_charge?: boolean;
             expected_uses_lesson?: boolean;
         };
         ChangedFrom: {
@@ -1390,6 +1392,7 @@ export interface components {
             can_move: boolean;
             can_cancel: boolean;
             cancel_uses_lesson: boolean;
+            cancel_keeps_charge: boolean;
             changed_by_school: boolean;
             /** @description Where it was before the school moved it. Null if it has moved again since. */
             changed_from: components["schemas"]["ChangedFrom"] | null;
@@ -1401,6 +1404,7 @@ export interface components {
             licence_dates: components["schemas"]["LicenceSummary"];
         };
         LearnerSchedule: {
+            extra_price_paise: number | null;
             upcoming: components["schemas"]["LearnerLesson"][];
             past: components["schemas"]["LearnerLesson"][];
             /** Format: date */
@@ -3634,8 +3638,9 @@ export interface operations {
                 /**
                  * @description * `course` - course
                  *     * `trial` - trial
+                 *     * `extra` - extra
                  */
-                kind?: "course" | "trial";
+                kind?: "course" | "trial" | "extra";
                 learner_id: string;
                 /** @description Put the times closest to this one first, whatever times the learner prefers. */
                 near?: string;
