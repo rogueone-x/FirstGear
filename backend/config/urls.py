@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/", include("fleet.urls")),
     path("api/", include("instructors.urls")),
     path("api/", include("learners.urls")),
+    path("api/", include("learning.urls")),
     path("api/", include("licensing.urls")),
     path("api/", include("scheduling.urls")),
 ]

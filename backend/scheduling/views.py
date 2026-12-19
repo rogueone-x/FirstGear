@@ -40,6 +40,7 @@ class CompleteLessonView(APIView):
             request.user.instructor_id,
             LessonStatus.COMPLETED,
             data.validated_data.get("note"),
+            ratings=data.validated_data.get("ratings", []),
         )
         return Response(LessonMarkedSerializer(lesson).data)
 

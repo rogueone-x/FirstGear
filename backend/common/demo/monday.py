@@ -14,6 +14,8 @@ from courses.models import Course, Enrolment
 from fleet.models import Breakdown, Vehicle, VehicleDueDate
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Availability, Person
+from learning.catalog import initial_skills
+from learning.models import Level, Skill, SkillRating
 from licensing.models import Licence, RTOTest
 from scheduling.models import Lesson, LessonKind, LessonStatus
 
@@ -265,7 +267,7 @@ def seed_lessons(instructors, vehicles, enrolments):
             lesson(name, instructor, "Car 7", on_day(start), minutes)
     for name, start, count in (("Priya", "07:15", 11), ("Neha", "08:30", 3)):
         for days_ago in range(1, count + 1):
-            lesson(
+            past = lesson(
                 name,
                 "Suresh",
                 "Car 7",
@@ -273,6 +275,19 @@ def seed_lessons(instructors, vehicles, enrolments):
                 45,
                 used=True,
             )
+            if name == "Priya" and days_ago == 1:
+                past.note = "Practise reverse parking and holding the car steady on hill starts."
+                past.save(update_fields=["note"])
+                for skill in Skill.objects.filter(
+                    vehicle_type="car", name__in=["Reverse parking", "Hill start", "Steering"]
+                ):
+                    create(
+                        SkillRating,
+                        lesson=past,
+                        skill=skill,
+                        created_at=past.ends_at,
+                        rating=Level.CONFIDENT if skill.name == "Steering" else Level.NEEDS_WORK,
+                    )
     # Their last lessons, which decide who and which car suits them best once Car 7 fails.
     saturday = DAY - timedelta(days=2)
     lesson("Rohan", "Anil", "Car 9", on_day("06:15", saturday), 45, used=True)
@@ -294,6 +309,7 @@ def load_monday():
         names = ", ".join(connection.ops.quote_name(table) for table in sorted(tables))
         cursor.execute(f"TRUNCATE TABLE {names}")
     office = create_login(OFFICE_EMAIL, Role.OFFICE)
+    Skill.objects.bulk_create(initial_skills(Skill))
     instructors = seed_instructors()
     vehicles = seed_vehicles(office)
     enrolments = seed_people(seed_courses())

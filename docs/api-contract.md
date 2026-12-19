@@ -84,10 +84,17 @@ The server decides `can_move` and `cancel_uses_lesson`. Screens never work out t
 | `GET /learners/{id}/draft` | L O | Drafted schedule and any unplaced lessons |
 | `POST /learners/{id}/draft/accept` | L O | Confirm every drafted lesson |
 | `POST /drafts` | O | Draft for several learners, in Priority order |
-| `GET /learners/{id}/progress` | L I O | Skills, weakest first, checklist and notes |
+| `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, and instructor notes. Checklist comes later |
 | `GET /learners/{id}/licence` | L O | Licence dates, tests and documents |
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
+
+Progress returns `{ skills, notes }`. Learners see their own progress, Office can
+see any learner, and instructors need a confirmed or completed lesson with that
+learner. Each skill is `{ id, name, vehicle_type, rating }`, with its latest
+rating. Order is `needs_work`, `getting_there`, `confident`, then vehicle type
+and curriculum position within a level. Non-empty notes from completed lessons
+are `{ instructor, starts_at, note }`, newest lesson first.
 
 Ticket 05 supplies `next_lesson` (a Lesson or null) and `lessons_left` on Home. The remaining Home fields below are added in later tickets.
 
@@ -110,21 +117,28 @@ GET /learners/me/home
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `POST /lessons/{id}/move` | L O | Move to a chosen option |
 | `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
-| `POST /lessons/{id}/complete` | I | Complete own lesson; optional note. Ratings are added in ticket 22 |
+| `POST /lessons/{id}/complete` | I | Complete own lesson with optional ratings and a lesson note |
 | `POST /lessons/{id}/no-show` | I | |
-| `GET /instructors/me/today` | I | Today's lessons in order and next working day. Weakest skills are added in ticket 22 |
+| `GET /instructors/me/today` | I | Today's lessons with skill ratings and handover, and next working day |
 
 Instructor Today returns `{ "date", "now", "lessons", "next_working_day" }`, where
 `next_working_day` is a local date or null if no shift has available time outside
 leave within one year. Lessons include `id`, `learner` and `vehicle` references,
 `starts_at`, `ends_at`, `status`, `kind`, `phone`, and `pickup_address` (null when
-there is no pick-up).
+there is no pick-up). Each lesson also includes `skills` in Progress order for
+that vehicle type, with unrated skills (`rating: null`) last. Today highlights
+and preselects up to three `needs_work` or `getting_there` skills. `new_to_you`
+means no earlier completed lesson together. `last_note` is the latest non-empty
+note from an earlier completed lesson with any instructor, or null.
 
-Complete accepts `{ "note": "..." }` or `{}`; No-show accepts `{}`. Both return
+Complete accepts optional `ratings` and `note` (see example below). Each rating
+has a `skill_id` from the vehicle's curriculum and one of the three Progress
+levels. Invalid, duplicate or wrong-vehicle ratings return 422 and leave the
+lesson unchanged. The note is visible to the learner. No-show accepts `{}`. Both return
 `{ "id", "status", "uses_lesson" }`. Only the assigned instructor can change a
 confirmed lesson, and neither action is permitted before the start. A test never
 uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
-Ticket 22 adds ratings and weakest skills. Report breakdown calls
+Report breakdown calls
 `POST /vehicles/{id}/breakdown`.
 
 - `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first. `closest` is filled only when there are no options, and each entry lists the Needs it `breaks`.

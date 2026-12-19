@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learners_progress_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/me/home": {
         parameters: {
             query?: never;
@@ -549,6 +565,7 @@ export interface components {
         };
         CompleteLesson: {
             note?: string;
+            ratings?: components["schemas"]["SkillRatingInput"][];
         };
         Day: {
             /** Format: date */
@@ -636,7 +653,7 @@ export interface components {
             phone: string;
             email?: string;
             source: components["schemas"]["SourceEnum"];
-            wants: components["schemas"]["TypeEnum"];
+            wants: components["schemas"]["VehicleTypeEnum"];
             self_reported_licence_status: components["schemas"]["EnquiryInputSelfReportedLicenceStatusEnum"];
             pickup_address?: string;
         };
@@ -703,7 +720,7 @@ export interface components {
             name: string;
             phone?: string;
             is_woman?: boolean;
-            vehicle_types: components["schemas"]["TypeEnum"][];
+            vehicle_types: components["schemas"]["VehicleTypeEnum"][];
             hourly_rate_paise?: number;
             shifts: components["schemas"]["ShiftInput"][];
         };
@@ -719,6 +736,9 @@ export interface components {
             kind: components["schemas"]["LessonKindEnum"];
             phone: string;
             pickup_address: string | null;
+            skills: components["schemas"]["SkillLevel"][];
+            new_to_you: boolean;
+            last_note: string | null;
         };
         InstructorToday: {
             /** Format: date */
@@ -790,6 +810,12 @@ export interface components {
             id: string;
             status: string;
             uses_lesson: boolean;
+        };
+        LessonNote: {
+            instructor: string;
+            /** Format: date-time */
+            starts_at: string;
+            note: string;
         };
         Licence: {
             id: string;
@@ -891,6 +917,17 @@ export interface components {
             name: string;
             phone: string;
         };
+        Progress: {
+            skills: components["schemas"]["SkillLevel"][];
+            notes: components["schemas"]["LessonNote"][];
+        };
+        /**
+         * @description * `needs_work` - Needs work
+         *     * `getting_there` - Getting there
+         *     * `confident` - Confident
+         * @enum {string}
+         */
+        RatingEnum: "needs_work" | "getting_there" | "confident";
         RecoveryCause: {
             kind: components["schemas"]["RecoveryCauseKindEnum"];
             title: string;
@@ -958,6 +995,16 @@ export interface components {
             /** Format: time */
             break_end?: string | null;
         };
+        SkillLevel: {
+            id: string;
+            name: string;
+            vehicle_type: components["schemas"]["VehicleTypeEnum"];
+            rating: (components["schemas"]["RatingEnum"] | components["schemas"]["NullEnum"]) | null;
+        };
+        SkillRatingInput: {
+            skill_id: string;
+            rating: components["schemas"]["RatingEnum"];
+        };
         Slots: {
             /** @description Best first. */
             options: components["schemas"]["Option"][];
@@ -990,12 +1037,6 @@ export interface components {
          */
         StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
         /**
-         * @description * `car` - Car
-         *     * `scooter` - Scooter
-         * @enum {string}
-         */
-        TypeEnum: "car" | "scooter";
-        /**
          * @description * `now` - now
          *     * `soon` - soon
          * @enum {string}
@@ -1004,7 +1045,7 @@ export interface components {
         Vehicle: {
             id: string;
             name: string;
-            type: components["schemas"]["TypeEnum"];
+            type: components["schemas"]["VehicleTypeEnum"];
             model: string;
             registration: string;
             due_dates: components["schemas"]["DueDates"];
@@ -1025,6 +1066,12 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
         };
+        /**
+         * @description * `car` - Car
+         *     * `scooter` - Scooter
+         * @enum {string}
+         */
+        VehicleTypeEnum: "car" | "scooter";
         WaitingLearner: {
             learner: components["schemas"]["Ref"];
             phone: string;
@@ -1637,6 +1684,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_progress_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Progress"];
                 };
             };
             default: {

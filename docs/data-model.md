@@ -133,7 +133,11 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 | `questions` | topic, text, image, options, answer |
 | `practice_attempts` | person_id, score, passed, taken_at |
 
-- A learner's current level for a skill is their latest rating.
+- A skill's name and curriculum position are each unique within its vehicle type.
+- A completed lesson has at most one rating per skill and one optional `lessons.note`
+  shared with the learner and instructors. Completion and ratings save together.
+- A learner's current level for a skill is their latest rating by `created_at`,
+  breaking ties with the larger rating ID. Skipping a skill leaves its level unchanged.
 - A learner's licence expires six calendar months after issue. The driving test opens 30 days after issue.
 
 **Car skills:** steering, clutch and gears, braking, mirrors and signals, lane discipline, hill start, reverse parking, parallel parking, traffic junctions.

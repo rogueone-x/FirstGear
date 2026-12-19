@@ -175,8 +175,16 @@ def test_sneha_enquiry_attention_after_loading_monday(demo_office):
 
 
 def test_priya_progress_is_derived_from_lessons(demo_office):
-    load_snapshot(demo_office)
+    client = load_snapshot(demo_office)
     enrolment = Enrolment.objects.get(person__name="Priya")
+    token = client.post("/api/demo/login-as", {"email": "learner@example.com"}).json()["token"]
+    progress = client_for(token).get(f"/api/learners/{enrolment.person_id}/progress").json()
+    assert [(s["name"], s["rating"]) for s in progress["skills"]] == [
+        ("Hill start", "needs_work"),
+        ("Reverse parking", "needs_work"),
+        ("Steering", "confident"),
+    ]
+    assert progress["notes"][0]["instructor"] == "Suresh"
     assert enrolment.included_lessons == 20
     assert enrolment.lessons_left == 9
     assert enrolment.next_lesson_number == 12

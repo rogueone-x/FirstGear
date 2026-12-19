@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ReportBreakdown } from '@/features/instructor/ReportBreakdown'
+import { RateLesson } from '@/features/instructor/RateLesson'
+import { labels, weakest } from '@/features/skillLevels'
 import { api, unwrap } from '@/shared/api/client'
+import type { components } from '@/shared/api/schema'
 import { useToken } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
 
@@ -18,6 +21,7 @@ export function Today() {
   const queryClient = useQueryClient()
   const [selection, setSelection] = useState<{ next: string | null; id: string | null } | null>(null)
   const [message, setMessage] = useState('')
+  const [ratingLesson, setRatingLesson] = useState<components['schemas']['InstructorLesson'] | null>(null)
   const today = useQuery({
     queryKey: ['instructor-today', token],
     queryFn: () => unwrap(api.GET('/api/instructors/me/today')),
@@ -29,19 +33,26 @@ export function Today() {
   const nextId = next?.id ?? null
   const expanded = selection?.next === nextId ? selection.id : nextId
   const mark = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'complete' | 'no-show' }) =>
+    mutationFn: ({ id, action, body }: {
+      id: string
+      action: 'complete' | 'no-show'
+      body?: components['schemas']['CompleteLesson']
+    }) =>
       action === 'complete'
         ? unwrap(api.POST('/api/lessons/{lesson_id}/complete', {
-            params: { path: { lesson_id: id } }, body: {},
+            params: { path: { lesson_id: id } }, body: body ?? {},
           }))
         : unwrap(api.POST('/api/lessons/{lesson_id}/no-show', {
             params: { path: { lesson_id: id } },
           })),
     onSuccess: async (_, variables) => {
+      setRatingLesson(null)
       setMessage(variables.action === 'complete' ? 'Lesson completed.' : 'No-show recorded.')
       await queryClient.invalidateQueries({ queryKey: ['instructor-today', token] })
     },
-    onError: (error) => setMessage(error.message),
+    onError: (error, variables) => {
+      if (variables.action === 'no-show') setMessage(error.message)
+    },
   })
 
   return (
@@ -57,6 +68,9 @@ export function Today() {
         </div>
       )}
       {message && <p role="status">{message}</p>}
+      {ratingLesson && <RateLesson lesson={ratingLesson} pending={mark.isPending} error={mark.error?.message}
+        cancel={() => setRatingLesson(null)}
+        save={body => mark.mutate({ id: ratingLesson.id, action: 'complete', body })} />}
       {today.isSuccess && lessons.length === 0 && (
         <div className="space-y-2 rounded-lg border p-4">
           <p>No lessons today</p>
@@ -70,6 +84,7 @@ export function Today() {
       <div className="space-y-3">
         {lessons.map((lesson) => {
           const isOpen = expanded === lesson.id
+          const focus = weakest(lesson.skills)
           const canMark = lesson.status === 'confirmed' && today.data !== undefined &&
             new Date(lesson.starts_at).getTime() <= new Date(today.data.now).getTime()
           return (
@@ -88,6 +103,14 @@ export function Today() {
               {isOpen && (
                 <div className="space-y-3 border-t p-4">
                   <p>{time(lesson.starts_at)}–{time(lesson.ends_at)} · {lesson.vehicle.name}</p>
+                  {lesson.new_to_you && <p className="font-semibold">New to you</p>}
+                  {lesson.last_note && <p className="break-words">Last note: {lesson.last_note}</p>}
+                  {focus.length > 0 && (
+                    <div className="rounded-lg bg-muted p-3 text-sm">
+                      <h2 className="mb-1 font-semibold">Skills to practise</h2>
+                      {focus.map(skill => <p key={skill.id}>{skill.name} · {labels[skill.rating!]}</p>)}
+                    </div>
+                  )}
                   <p className="break-words">Pick-up: {lesson.pickup_address || 'No pick-up'}</p>
                   <p className="break-all">
                     Phone: <a className="text-primary underline" href={`tel:${lesson.phone}`}>{lesson.phone}</a>
@@ -97,7 +120,7 @@ export function Today() {
                       {!canMark && <p className="text-sm text-muted-foreground">Available once the lesson starts.</p>}
                       <div className="flex flex-wrap gap-2">
                         <Button className="min-h-11" disabled={!canMark || mark.isPending}
-                          onClick={() => mark.mutate({ id: lesson.id, action: 'complete' })}>
+                          onClick={() => { mark.reset(); setMessage(''); setRatingLesson(lesson) }}>
                           Complete lesson
                         </Button>
                         <Button variant="outline" className="min-h-11" disabled={!canMark || mark.isPending}

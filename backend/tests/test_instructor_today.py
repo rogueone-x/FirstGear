@@ -6,6 +6,7 @@ from courses.models import Course, Enrolment
 from fleet.models import Vehicle
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Person
+from learning.models import SkillRating
 from scheduling.models import Lesson, LessonKind, LessonStatus
 
 from .conftest import IST
@@ -115,16 +116,97 @@ def test_driving_test_does_not_use_course_lesson(log_in, suresh, lesson_factory)
     assert lesson.enrolment.lessons_left == 20
 
 
-def test_ratings_are_not_silently_discarded(log_in, suresh, lesson_factory):
+@pytest.mark.parametrize("bad", ["unknown", "duplicate", "wrong_vehicle", "bad_level"])
+def test_invalid_ratings_refuse_entire_completion(log_in, suresh, lesson_factory, bad):
     lesson = lesson_factory(suresh.instructor)
-    response = log_in(suresh).post(
-        f"/api/lessons/{lesson.pk}/complete",
-        {"ratings": [{"skill_id": "7", "rating": "needs_work"}]},
+    scooter = lesson_factory(suresh.instructor, offset=90)
+    scooter.vehicle.type = "scooter"
+    scooter.vehicle.save()
+    client = log_in(suresh)
+    car, scooter = client.get("/api/instructors/me/today").json()["lessons"]
+    assert len(car["skills"]) == 9 and len(scooter["skills"]) == 7
+    assert {s["vehicle_type"] for s in scooter["skills"]} == {"scooter"}
+    first = {"skill_id": car["skills"][0]["id"], "rating": "needs_work"}
+    second = {
+        "unknown": {**first, "skill_id": "999999"},
+        "duplicate": first,
+        "wrong_vehicle": {**first, "skill_id": scooter["skills"][0]["id"]},
+        "bad_level": {**first, "rating": "excellent"},
+    }[bad]
+    response = client.post(
+        f"/api/lessons/{lesson.pk}/complete", {"ratings": [first, second], "note": "Do not save"}
     )
     assert response.status_code == 422
-    assert response.json()["field"] == "ratings"
+    assert response.json()["field"].split(".")[0] == "ratings"
     lesson.refresh_from_db()
     assert lesson.status == LessonStatus.CONFIRMED
+    assert not lesson.uses_lesson and not lesson.note and not SkillRating.objects.exists()
+
+
+def test_latest_skills_handover_and_progress(log_in, suresh, lesson_factory, clock, mailoutbox):
+    first = lesson_factory(suresh.instructor)
+    second = lesson_factory(suresh.instructor, offset=90)
+    third = lesson_factory(Instructor.objects.create(name="Deepa"), offset=180)
+    for lesson in (second, third):
+        lesson.person = first.person
+        lesson.enrolment = first.enrolment
+        lesson.save()
+    client = log_in(suresh)
+    today = "/api/instructors/me/today"
+    url = f"/api/learners/{first.person_id}/progress"
+    initial = client.get(today).json()["lessons"][0]
+    assert initial["new_to_you"] and initial["last_note"] is None
+    assert client.get(url).json() == {"skills": [], "notes": []}
+    skills = initial["skills"]
+    ratings = [
+        {"skill_id": skill["id"], "rating": rating}
+        for skill, rating in zip(
+            skills, ["confident", "getting_there", "needs_work", "needs_work", "needs_work"]
+        )
+    ]
+    path = f"/api/lessons/{first.pk}/complete"
+    assert client.post(path, {"ratings": ratings, "note": "Brake earlier"}).status_code == 200
+    assert client.post(path, {"ratings": ratings}).status_code == 422
+    next_lesson = client.get(today).json()["lessons"][1]
+    assert not next_lesson["new_to_you"]
+    assert [s["name"] for s in next_lesson["skills"][:3]] == [
+        "Braking",
+        "Mirrors and signals",
+        "Lane discipline",
+    ]
+    clock.advance(minutes=90)
+    updated = {**ratings[2], "rating": "confident"}
+    assert (
+        client.post(
+            f"/api/lessons/{second.pk}/complete", {"ratings": [updated], "note": "Much better"}
+        ).status_code
+        == 200
+    )
+    data = client.get(url).json()
+    assert [s["rating"] for s in data["skills"]] == [
+        "needs_work",
+        "needs_work",
+        "getting_there",
+        "confident",
+        "confident",
+    ]
+    assert [n["note"] for n in data["notes"]] == ["Much better", "Brake earlier"]
+    suresh.instructor = third.instructor
+    suresh.save()
+    handover = log_in(suresh).get(today).json()["lessons"][0]
+    assert handover["new_to_you"] and handover["last_note"] == "Much better"
+    assert handover["skills"][:5] == data["skills"]
+    assert mailoutbox == []
+
+
+def test_progress_is_private(api, log_in, priya, rohan, office, suresh):
+    path = f"/api/learners/{priya.person_id}/progress"
+    assert api.get(path).status_code == 401
+    assert log_in(rohan).get(path).status_code == 403
+    assert log_in(suresh).get(path).status_code == 403
+    assert log_in(priya).get(path).status_code == 200
+    assert log_in(office).get(path).status_code == 200
+    assert log_in(office).get("/api/learners/999999/progress").status_code == 404
 
 
 def test_next_working_day_skips_full_leave_and_accepts_partial_leave(log_in, suresh):
@@ -154,13 +236,17 @@ def test_office_leave_update_changes_instructor_next_working_day(log_in, office,
             instructor=instructor, weekday=weekday, start_time=time(6), end_time=time(14)
         )
     instructor_api = log_in(suresh)
-    assert instructor_api.get("/api/instructors/me/today").json()["next_working_day"] == "2027-01-12"
+    assert (
+        instructor_api.get("/api/instructors/me/today").json()["next_working_day"] == "2027-01-12"
+    )
     response = log_in(office).post(
         f"/api/instructors/{instructor.pk}/leave",
         {"starts_at": "2027-01-12T06:00:00+05:30", "ends_at": "2027-01-12T14:00:00+05:30"},
     )
     assert response.status_code == 201
-    assert instructor_api.get("/api/instructors/me/today").json()["next_working_day"] == "2027-01-13"
+    assert (
+        instructor_api.get("/api/instructors/me/today").json()["next_working_day"] == "2027-01-13"
+    )
 
 
 def test_transition_rejects_cancelled_and_other_roles(api, log_in, office, suresh, lesson_factory):

@@ -13,6 +13,7 @@ from common.errors import invalid, not_allowed, not_found
 from fleet.models import Breakdown, Vehicle
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Person
+from learning.services import record_ratings
 from scheduling import engine
 from scheduling.models import (
     HOLDS_SLOT,
@@ -27,7 +28,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 
 @transaction.atomic
-def mark_lesson(lesson_id, instructor_id, status, note=None):
+def mark_lesson(lesson_id, instructor_id, status, note=None, *, ratings=()):
     lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
     if lesson.instructor_id != instructor_id:
         raise not_allowed()
@@ -42,6 +43,8 @@ def mark_lesson(lesson_id, instructor_id, status, note=None):
         lesson.note = note
         fields.append("note")
     lesson.save(update_fields=fields)
+    if status == LessonStatus.COMPLETED:
+        record_ratings(lesson, ratings)
     return lesson
 
 

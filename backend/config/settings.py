@@ -98,6 +98,7 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": "/api",
     "PATH_CONVERTER_OVERRIDES": {"int": str},  # Ids are strings everywhere in the JSON
     "ENUM_NAME_OVERRIDES": {
+        "VehicleTypeEnum": "common.models.VehicleType",
         "LicenceKindEnum": ["learners", "full"],
         "LicenceReminderKindEnum": ["eligible", "expiry", "expired"],
         "LessonKindEnum": "scheduling.models.LessonKind",

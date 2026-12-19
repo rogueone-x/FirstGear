@@ -4,17 +4,24 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.serializers import OffsetDateTimeField, RefSerializer
+from learning.models import Level
 from scheduling.engine import Need
 from scheduling.models import LessonKind, LessonStatus
 
 
+@extend_schema_field(str)
+class IdField(serializers.IntegerField):
+    pass
+
+
+class SkillRatingInputSerializer(serializers.Serializer):
+    skill_id = IdField(min_value=1, max_value=2**63 - 1)
+    rating = serializers.ChoiceField(choices=Level.choices)
+
+
 class CompleteLessonSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, max_length=10000)
-
-    def to_internal_value(self, data):
-        if isinstance(data, dict) and "ratings" in data:
-            raise serializers.ValidationError({"ratings": "Skill ratings are not available yet."})
-        return super().to_internal_value(data)
+    ratings = SkillRatingInputSerializer(many=True, required=False)
 
 
 class LessonMarkedSerializer(serializers.Serializer):
@@ -24,11 +31,6 @@ class LessonMarkedSerializer(serializers.Serializer):
 
 
 LONGEST_SEARCH = timedelta(days=14)  # A week either side of a day
-
-
-@extend_schema_field(str)  # Ids are strings everywhere in the JSON
-class IdField(serializers.IntegerField):
-    pass
 
 
 class SlotsQuerySerializer(serializers.Serializer):

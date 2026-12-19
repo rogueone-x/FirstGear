@@ -938,6 +938,51 @@
                 }
             }
         },
+        "/api/learners/{learner_id}/progress": {
+            "get": {
+                "operationId": "learners_progress_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Progress"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/me/home": {
             "get": {
                 "operationId": "learners_me_home_retrieve",
@@ -1733,6 +1778,12 @@
                     "note": {
                         "type": "string",
                         "maxLength": 10000
+                    },
+                    "ratings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SkillRatingInput"
+                        }
                     }
                 }
             },
@@ -2052,7 +2103,7 @@
                         "$ref": "#/components/schemas/SourceEnum"
                     },
                     "wants": {
-                        "$ref": "#/components/schemas/TypeEnum"
+                        "$ref": "#/components/schemas/VehicleTypeEnum"
                     },
                     "self_reported_licence_status": {
                         "$ref": "#/components/schemas/EnquiryInputSelfReportedLicenceStatusEnum"
@@ -2258,7 +2309,7 @@
                     "vehicle_types": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/TypeEnum"
+                            "$ref": "#/components/schemas/VehicleTypeEnum"
                         }
                     },
                     "hourly_rate_paise": {
@@ -2310,15 +2361,31 @@
                     "pickup_address": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "skills": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SkillLevel"
+                        }
+                    },
+                    "new_to_you": {
+                        "type": "boolean"
+                    },
+                    "last_note": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "required": [
                     "ends_at",
                     "id",
                     "kind",
+                    "last_note",
                     "learner",
+                    "new_to_you",
                     "phone",
                     "pickup_address",
+                    "skills",
                     "starts_at",
                     "status",
                     "vehicle"
@@ -2563,6 +2630,26 @@
                     "id",
                     "status",
                     "uses_lesson"
+                ]
+            },
+            "LessonNote": {
+                "type": "object",
+                "properties": {
+                    "instructor": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "note": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "instructor",
+                    "note",
+                    "starts_at"
                 ]
             },
             "Licence": {
@@ -2903,6 +2990,36 @@
                     "phone"
                 ]
             },
+            "Progress": {
+                "type": "object",
+                "properties": {
+                    "skills": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SkillLevel"
+                        }
+                    },
+                    "notes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LessonNote"
+                        }
+                    }
+                },
+                "required": [
+                    "notes",
+                    "skills"
+                ]
+            },
+            "RatingEnum": {
+                "enum": [
+                    "needs_work",
+                    "getting_there",
+                    "confident"
+                ],
+                "type": "string",
+                "description": "* `needs_work` - Needs work\n* `getting_there` - Getting there\n* `confident` - Confident"
+            },
             "RecoveryCause": {
                 "type": "object",
                 "properties": {
@@ -3112,6 +3229,52 @@
                     "weekday"
                 ]
             },
+            "SkillLevel": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "vehicle_type": {
+                        "$ref": "#/components/schemas/VehicleTypeEnum"
+                    },
+                    "rating": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/RatingEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "rating",
+                    "vehicle_type"
+                ]
+            },
+            "SkillRatingInput": {
+                "type": "object",
+                "properties": {
+                    "skill_id": {
+                        "type": "string"
+                    },
+                    "rating": {
+                        "$ref": "#/components/schemas/RatingEnum"
+                    }
+                },
+                "required": [
+                    "rating",
+                    "skill_id"
+                ]
+            },
             "Slots": {
                 "type": "object",
                 "properties": {
@@ -3174,14 +3337,6 @@
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
             },
-            "TypeEnum": {
-                "enum": [
-                    "car",
-                    "scooter"
-                ],
-                "type": "string",
-                "description": "* `car` - Car\n* `scooter` - Scooter"
-            },
             "UrgencyEnum": {
                 "enum": [
                     "now",
@@ -3200,7 +3355,7 @@
                         "type": "string"
                     },
                     "type": {
-                        "$ref": "#/components/schemas/TypeEnum"
+                        "$ref": "#/components/schemas/VehicleTypeEnum"
                     },
                     "model": {
                         "type": "string"
@@ -3277,6 +3432,14 @@
                     "learner",
                     "starts_at"
                 ]
+            },
+            "VehicleTypeEnum": {
+                "enum": [
+                    "car",
+                    "scooter"
+                ],
+                "type": "string",
+                "description": "* `car` - Car\n* `scooter` - Scooter"
             },
             "WaitingLearner": {
                 "type": "object",

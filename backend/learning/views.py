@@ -1,3 +1,30 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from accounts.models import Role
+from accounts.permissions import only
+from common.errors import not_allowed
+from learners.models import Person
+from learning.serializers import ProgressSerializer
+from learning.services import progress
+from scheduling.models import Lesson, LessonStatus
+
+
+class ProgressView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.INSTRUCTOR, Role.OFFICE)]
+
+    @extend_schema(responses=ProgressSerializer)
+    def get(self, request, learner_id):
+        if (
+            request.user.role == Role.INSTRUCTOR
+            and not Lesson.objects.filter(
+                person_id=learner_id,
+                instructor_id=request.user.instructor_id,
+                status__in=[LessonStatus.CONFIRMED, LessonStatus.COMPLETED],
+            ).exists()
+        ):
+            raise not_allowed()
+        person = get_object_or_404(Person, pk=learner_id)
+        return Response(ProgressSerializer(progress(person.pk)).data)

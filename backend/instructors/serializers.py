@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from common.models import VehicleType
 from common.serializers import RefSerializer
+from learning.serializers import SkillLevelSerializer
 from scheduling.models import LessonKind, LessonStatus
 
 
@@ -15,6 +16,9 @@ class InstructorLessonSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=LessonKind.choices)
     phone = serializers.CharField()
     pickup_address = serializers.CharField(allow_null=True)
+    skills = SkillLevelSerializer(many=True)
+    new_to_you = serializers.BooleanField()
+    last_note = serializers.CharField(allow_null=True)
 
 
 class InstructorTodaySerializer(serializers.Serializer):

@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404
 
 from common import clock
 from instructors.models import Instructor, Leave, Shift
+from learning.services import lesson_skills, with_handover
 from scheduling import engine
 from scheduling.models import Lesson, LessonStatus
 from scheduling.services import _instructor, ref
@@ -61,6 +62,8 @@ def today(instructor_id):
         .select_related("person", "vehicle")
         .order_by("starts_at", "pk")
     )
+    lessons = with_handover(lessons)
+    skills = lesson_skills(lessons)
     return {
         "date": date,
         "now": now,
@@ -75,6 +78,9 @@ def today(instructor_id):
                 "status": lesson.status,
                 "kind": lesson.kind,
                 "phone": lesson.person.phone,
+                "skills": skills[lesson.pk],
+                "new_to_you": lesson.new_to_you,
+                "last_note": lesson.last_note,
                 "pickup_address": lesson.person.pickup_address or None
                 if lesson.has_pickup
                 else None,
