@@ -1,0 +1,63 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { api, unwrap } from '@/shared/api/client'
+import { useToken } from '@/shared/session'
+
+export function Attention() {
+  const token = useToken()
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const attention = useQuery({
+    queryKey: ['attention', token],
+    queryFn: () => unwrap(api.GET('/api/attention')),
+    enabled: token !== null,
+    refetchInterval: 5000,
+  })
+  const items = attention.data ?? []
+  const selected = items.find((item) => item.key === selectedKey)
+
+  return (
+    <section className="space-y-5" aria-labelledby="attention-title">
+      <h2 id="attention-title" className="text-lg font-semibold">Needs attention</h2>
+      {attention.isPending && <p role="status">Loading attention items…</p>}
+      {attention.isError && (
+        <p role="alert">Could not load attention items. Please try again.</p>
+      )}
+      {attention.isSuccess && items.length === 0 && <p>Nothing needs fixing</p>}
+      {items.length > 0 && (
+        <div className="flex gap-3 overflow-x-auto pb-2" aria-label="Attention items">
+          {items.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={selectedKey === item.key}
+              onClick={() => setSelectedKey(item.key)}
+              className="min-w-56 rounded-lg border bg-card p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span className="block text-sm font-medium uppercase">{item.urgency}</span>
+              <span className="mt-1 block font-semibold">{item.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {selected && (
+        <article className="space-y-2 rounded-lg border bg-card p-4">
+          <h3 className="font-semibold">{selected.title}</h3>
+          <p>{selected.detail}</p>
+          {selected.due_at && (
+            <p>
+              Deadline:{' '}
+              {new Intl.DateTimeFormat('en-IN', {
+                dateStyle: 'medium',
+                timeZone: 'Asia/Kolkata',
+              }).format(new Date(selected.due_at))}
+            </p>
+          )}
+          <Link className="inline-block font-medium text-primary underline" to={selected.action.target}>
+            {selected.action.label}
+          </Link>
+        </article>
+      )}
+    </section>
+  )
+}

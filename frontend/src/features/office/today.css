@@ -1,0 +1,45 @@
+.office-day { max-width: 1800px; margin: 0 auto; }
+.day-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 1.5rem; }
+.day-heading h1 { font-size: 2rem; font-weight: 700; letter-spacing: -.03em; }
+.day-heading p, .day-section-heading p, .day-footnote { color: var(--muted-foreground); }
+.day-eyebrow { text-transform: uppercase; letter-spacing: .13em; font-size: .72rem; font-weight: 700; color: var(--primary) !important; }
+.day-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; font-size: .875rem; }
+.day-controls input, .day-switch { min-height: 44px; border: 1px solid var(--border); border-radius: .5rem; background: var(--background); }
+.day-controls input { padding: .5rem; }
+.day-switch { display: flex; padding: 3px; }
+.day-switch button { padding: .4rem .85rem; border-radius: .35rem; }
+.day-switch button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.day-section-heading { display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: baseline; justify-content: space-between; margin-bottom: .6rem; }
+.day-section-heading h2 { font-weight: 700; font-size: 1.15rem; }
+.day-section-heading p { font-size: .8rem; }
+.day-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: .65rem; background: var(--card); }
+.day-grid { min-width: 1360px; }
+.day-axis, .day-row { display: grid; grid-template-columns: 165px minmax(0, 1fr); }
+.day-axis { height: 39px; align-items: center; color: var(--muted-foreground); font-size: .75rem; background: var(--muted); }
+.day-axis strong { padding-left: .9rem; }
+.day-axis-track { position: relative; height: 100%; margin-right: 2.5rem; }
+.day-axis-track span { position: absolute; top: 11px; transform: translateX(-50%); white-space: nowrap; }
+.day-axis-track span:first-child { transform: none; }
+.day-row { min-height: 64px; border-top: 1px solid var(--border); }
+.day-row-label { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: .35rem .85rem; border-right: 1px solid var(--border); font-size: .82rem; }
+.day-row-label small { font-size: .69rem; color: var(--muted-foreground); }
+.day-row-label.day-down { background: #fce9e6; color: #8f1f16; }
+.day-row-label.day-down small { color: #8f1f16; font-weight: 650; }
+.day-track { position: relative; background: repeating-linear-gradient(90deg, #e4e9ee 0 1px, transparent 1px calc(100% / 14)); margin-right: 2.5rem; }
+.day-overlay, .day-pickup, .day-lesson, .day-now { position: absolute; }
+.day-overlay { top: 0; height: 100%; pointer-events: none; }
+.day-outage, .day-leave { background: repeating-linear-gradient(135deg, #f7d6d1 0 5px, #fce9e6 5px 10px); }
+.day-off { background: #f1f3f5; }
+.day-shift { background: #e9f3ee; }
+.day-break { background: repeating-linear-gradient(135deg, #d1d9e6 0 5px, #e7ebf2 5px 10px); }
+.day-pickup { top: 8px; bottom: 8px; background: repeating-linear-gradient(135deg, #eed49b 0 4px, #fff1cf 4px 8px); border: 1px solid #9c6711; border-right: none; border-radius: 4px 0 0 4px; }
+.day-break, .day-leave { display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-size: .65rem; font-weight: 700; color: #36445a; }
+.day-lesson { top: 7px; bottom: 7px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; white-space: nowrap; text-align: left; padding: 2px 5px; border: 1px solid #a3b8d1; border-radius: 4px; background: #dceaf8; color: #122e4b; font-size: .69rem; line-height: 1.22; cursor: pointer; z-index: 1; }
+.day-lesson span { overflow: hidden; text-overflow: ellipsis; }
+.day-lesson.day-selected { outline: 3px solid var(--primary); outline-offset: 1px; }
+.day-lesson:focus-visible { outline: 3px solid #b26a00; z-index: 3; }
+.day-now { top: 0; bottom: 0; width: 2px; background: #b3261e; z-index: 2; pointer-events: none; }
+.day-loading, .day-footnote { padding: 1.25rem; }
+.day-details { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-top: 3px solid var(--primary); border-radius: .5rem; background: var(--card); box-shadow: 0 -5px 22px #16222e20; line-height: 1.75; }
+.day-details h2 { font-size: 1.25rem; font-weight: 700; }
+.day-close { float: right; min-height: 44px; padding: 0 1rem; color: var(--primary); }

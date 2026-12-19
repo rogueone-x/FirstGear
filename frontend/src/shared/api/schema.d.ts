@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["day_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/clock": {
         parameters: {
             query?: never;
@@ -154,6 +170,61 @@ export interface components {
             /** Format: date-time */
             now: string;
         };
+        Day: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            now: string;
+            vehicles: components["schemas"]["DayVehicle"][];
+            instructors: components["schemas"]["DayInstructor"][];
+            lessons: components["schemas"]["DayLesson"][];
+        };
+        DayInstructor: {
+            id: string;
+            name: string;
+            shifts: components["schemas"]["DayShift"][];
+            leave: components["schemas"]["DayInterval"][];
+        };
+        DayInterval: {
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
+        DayLesson: {
+            id: string;
+            learner: components["schemas"]["DayRef"];
+            instructor: components["schemas"]["DayRef"];
+            vehicle: components["schemas"]["DayRef"];
+            kind: string;
+            status: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            pickup_starts_at: string | null;
+            pickup_address: string | null;
+            note: string;
+        };
+        DayRef: {
+            id: string;
+            name: string;
+        };
+        DayShift: {
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            breaks: components["schemas"]["DayInterval"][];
+        };
+        DayVehicle: {
+            id: string;
+            name: string;
+            type: string;
+            out_of_service: boolean;
+            outages: components["schemas"]["DayInterval"][];
+        };
         Error: {
             code: string;
             /** @description Safe to show to the user. */
@@ -258,6 +329,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttentionItem"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    day_retrieve: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Day"];
                 };
             };
             default: {
