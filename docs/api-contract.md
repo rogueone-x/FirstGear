@@ -96,7 +96,7 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 | `GET /learners/{id}/draft` | L O | Drafted schedule and any unplaced lessons |
 | `POST /learners/{id}/draft/accept` | L O | Confirm every drafted lesson |
 | `POST /drafts` | O | Draft for several learners, in Priority order |
-| `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, and instructor notes. Checklist comes later |
+| `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, instructor notes and active `checklist: [{id,kind,done,total}]` |
 | `GET /learners/{id}/licence` | L O | Licence dates, tests and documents |
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
 | `POST /messages/{id}/seen` | L | Dismiss a banner |
@@ -443,7 +443,7 @@ on the Office learner page and retried. SMTP failure never changes licence valid
 The scheduled process uses its own application Clock; an API-only demo clock change
 does not change a separate worker's clock. For frozen-clock demos/tests, invoke the
 command in the same process as the replaced Clock.
-| `PUT /checklist/{id}` | O | Tick off theory or simulator |
+| `PUT /checklist/{id}` | O | Set `{done}` to an integer from zero to total inclusive; returns updated item or 422 INVALID on `done` |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
 | `GET /instructors/hours` | O | Every instructor's teaching hours and pay for a month |

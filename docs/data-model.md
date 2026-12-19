@@ -45,6 +45,8 @@ Enrolments copy the catalogue count and total price. For Refresher the saved
 total is the unit price times the chosen count. The bill reads this row directly.
 
 The statement doesn't say how many theory classes there are. Three is our default.
+Each checklist kind is unique per enrolment and starts at zero. The database
+constrains done to the range from zero to total.
 
 ## Instructors and vehicles
 

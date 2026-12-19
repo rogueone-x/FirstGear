@@ -143,6 +143,61 @@
                 }
             }
         },
+        "/api/checklist/{item_id}": {
+            "put": {
+                "operationId": "checklist_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "item_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "checklist"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChecklistCount"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChecklistItem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/courses": {
             "get": {
                 "operationId": "courses_list",
@@ -3626,6 +3681,42 @@
                 "type": "string",
                 "description": "* `licence_service` - Licence service\n* `government_fee` - Government fee\n* `extra_lesson` - Extra lesson"
             },
+            "ChecklistCount": {
+                "type": "object",
+                "properties": {
+                    "done": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "done"
+                ]
+            },
+            "ChecklistItem": {
+                "type": "object",
+                "properties": {
+                    "done": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "total": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "done",
+                    "id",
+                    "kind",
+                    "total"
+                ]
+            },
             "ChooseFix": {
                 "type": "object",
                 "properties": {
@@ -5796,6 +5887,12 @@
             "Progress": {
                 "type": "object",
                 "properties": {
+                    "checklist": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChecklistItem"
+                        }
+                    },
                     "skills": {
                         "type": "array",
                         "items": {
@@ -5810,6 +5907,7 @@
                     }
                 },
                 "required": [
+                    "checklist",
                     "notes",
                     "skills"
                 ]

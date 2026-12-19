@@ -3,6 +3,20 @@ from django.db import models
 from common.models import Record, VehicleType
 
 
+class ChecklistItem(Record):
+    enrolment = models.ForeignKey("courses.Enrolment", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=12)
+    done = models.PositiveSmallIntegerField(default=0)
+    total = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = "checklist_items"
+        constraints = [
+            models.UniqueConstraint(fields=["enrolment", "kind"], name="one_checklist_kind"),
+            models.CheckConstraint(condition=models.Q(done__lte=models.F("total")), name="checklist_bound"),
+        ]
+
+
 class Skill(Record):
     vehicle_type = models.CharField(max_length=7, choices=VehicleType.choices)
     name = models.CharField(max_length=60)

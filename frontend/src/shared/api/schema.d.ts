@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checklist/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["checklist_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/courses": {
         parameters: {
             query?: never;
@@ -1057,6 +1073,15 @@ export interface components {
          * @enum {string}
          */
         ChargeInputKindEnum: "licence_service" | "government_fee" | "extra_lesson";
+        ChecklistCount: {
+            done: number;
+        };
+        ChecklistItem: {
+            done: number;
+            id: string;
+            kind: string;
+            total: number;
+        };
         ChooseFix: {
             /** @description Index into the item's options. */
             chosen: number;
@@ -1699,6 +1724,7 @@ export interface components {
             availability: components["schemas"]["WeeklyAvailability"][];
         };
         Progress: {
+            checklist: components["schemas"]["ChecklistItem"][];
             skills: components["schemas"]["SkillLevel"][];
             notes: components["schemas"]["LessonNote"][];
         };
@@ -2056,6 +2082,39 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    checklist_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistCount"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistItem"];
                 };
             };
             default: {

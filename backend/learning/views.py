@@ -7,9 +7,20 @@ from accounts.models import Role
 from accounts.permissions import only
 from common.errors import not_allowed
 from learners.models import Person
-from learning.serializers import ProgressSerializer
+from learning import checklist
+from learning.serializers import ChecklistCountSerializer, ChecklistItemSerializer, ProgressSerializer
 from learning.services import progress
 from scheduling.models import Lesson, LessonStatus
+
+
+class ChecklistView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=ChecklistCountSerializer, responses=ChecklistItemSerializer)
+    def put(self, request, item_id):
+        form = ChecklistCountSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        return Response(ChecklistItemSerializer(checklist.update(item_id, **form.validated_data)).data)
 
 
 class ProgressView(APIView):

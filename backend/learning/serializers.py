@@ -17,6 +17,17 @@ class LessonNoteSerializer(serializers.Serializer):
     note = serializers.CharField()
 
 
+class ChecklistCountSerializer(serializers.Serializer):
+    done = serializers.IntegerField(min_value=0)
+
+
+class ChecklistItemSerializer(ChecklistCountSerializer):
+    id = serializers.CharField()
+    kind = serializers.CharField()
+    total = serializers.IntegerField()
+
+
 class ProgressSerializer(serializers.Serializer):
+    checklist = ChecklistItemSerializer(many=True)
     skills = SkillLevelSerializer(many=True)
     notes = LessonNoteSerializer(many=True)

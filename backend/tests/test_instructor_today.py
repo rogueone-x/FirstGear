@@ -156,7 +156,7 @@ def test_latest_skills_handover_and_progress(log_in, suresh, lesson_factory, clo
     url = f"/api/learners/{first.person_id}/progress"
     initial = client.get(today).json()["lessons"][0]
     assert initial["new_to_you"] and initial["last_note"] is None
-    assert client.get(url).json() == {"skills": [], "notes": []}
+    assert client.get(url).json() == {"skills": [], "notes": [], "checklist": []}
     skills = initial["skills"]
     ratings = [
         {"skill_id": skill["id"], "rating": rating}

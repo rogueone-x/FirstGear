@@ -47,6 +47,9 @@ GST-inclusive price before confirmation. Cancellation states whether the charge 
 - **Slot just taken:** "That time has just gone", with fresh options.
 
 ### Progress
+
+Office uses + and − on the Learner page to update counts such as “Simulator
+2 of 4”. Learners see the same counts here. Refresher has no checklist.
 - **Shows:** skills weakest first with level in words, instructor notes, checklist, practice tests.
 - **Practice test:** one question per screen, 10 in all, then the score and what was wrong.
 - **Share my progress:** creates a link. Says exactly what the viewer will see, and can be turned off.

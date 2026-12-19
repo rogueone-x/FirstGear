@@ -7,6 +7,7 @@ from common.errors import ApiError, invalid
 from courses.models import Course, Enrolment
 from finance.services import joining_payment
 from learners.models import Person
+from learning.checklist import create_checklists
 from licensing.services import road_lessons_bookable, today
 from scheduling.drafts import draft_locked_people
 from scheduling.lessons import release_expired_drafts
@@ -40,6 +41,7 @@ def enrol(person_id, office, course, email=None, lessons=None, payment_method=No
             person=person, course=selected, price_paise=selected.price_paise * (lessons or 1),
             included_lessons=lessons or selected.included_lessons,
         )
+        create_checklists([row])
         if payment_method:
             joining_payment(row, payment_method, office)
         if road_lessons_bookable(person):
