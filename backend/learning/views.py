@@ -7,10 +7,17 @@ from accounts.models import Role
 from accounts.permissions import only
 from common.errors import not_allowed
 from learners.models import Person
+from learners.sharing import sharing
 from learning import checklist, practice, readiness
-from learning.serializers import ConfirmDrivingSerializer
-from learning.serializers import PracticeResultSerializer, PracticeTestSerializer, SubmissionSerializer
-from learning.serializers import ChecklistCountSerializer, ChecklistItemSerializer, ProgressSerializer
+from learning.serializers import (
+    ChecklistCountSerializer,
+    ChecklistItemSerializer,
+    ConfirmDrivingSerializer,
+    PracticeResultSerializer,
+    PracticeTestSerializer,
+    ProgressSerializer,
+    SubmissionSerializer,
+)
 from learning.services import progress
 from scheduling.models import Lesson, LessonStatus
 
@@ -66,4 +73,7 @@ class ProgressView(APIView):
         ):
             raise not_allowed()
         person = get_object_or_404(Person, pk=learner_id)
-        return Response(ProgressSerializer(progress(person.pk, request.user.instructor_id)).data)
+        data = progress(person.pk, request.user.instructor_id)
+        if request.user.role == Role.LEARNER:
+            data["sharing"] = sharing(person, data["skills"])
+        return Response(ProgressSerializer(data).data, headers={"Cache-Control": "no-store"})

@@ -752,7 +752,17 @@ returns 422 INVALID (`token`, `answers` or `answers.i`). Returns
 | `POST /learners/{id}/test-ready` | I | Confirm or withdraw |
 | `GET /instructors/me/hours` | I | Hours and pay for a month |
 | `POST`, `DELETE /learners/me/share-link` | L | Create or turn off |
-| `GET /shared/{token}` | anyone | Skills, lessons left, next step and balance due only |
+| `GET /shared/{token}` | anyone | First name, rated skills, lessons left and balance due only |
+
+Only the learner's Progress includes `sharing: {url: string|null, preview}`.
+Bodyless `POST /learners/me/share-link` replaces any active link and returns
+201 `{url}` using APP_URL and `/p/:token`. DELETE deactivates the current link
+and returns 204 even when already off. Tokens use 32 random bytes encoded as
+URL-safe text. Old links stay inactive. Unknown and revoked tokens both return
+410 LINK_INACTIVE, “This link is no longer active”. Public GET needs no login.
+The preview and public response allow only `{first_name, skills:[{name,rating}],
+lessons_left, balance_due_paise}` (positive balance or zero); no notes, contact
+details, documents or transactions. Next step is deferred to ticket 30.
 
 ## Demo mode only
 

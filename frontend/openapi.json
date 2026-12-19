@@ -1994,6 +1994,67 @@
                 }
             }
         },
+        "/api/learners/me/share-link": {
+            "post": {
+                "operationId": "learners_me_share_link_create",
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShareLink"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "learners_me_share_link_destroy",
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/lessons": {
             "post": {
                 "operationId": "lessons_create",
@@ -2696,6 +2757,56 @@
                 "responses": {
                     "204": {
                         "description": "No response body"
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/shared/{token}": {
+            "get": {
+                "operationId": "shared_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "token",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "shared"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SharedProgress"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "410": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "default": {
                         "content": {
@@ -6102,6 +6213,9 @@
             "Progress": {
                 "type": "object",
                 "properties": {
+                    "sharing": {
+                        "$ref": "#/components/schemas/Sharing"
+                    },
                     "test_ready": {
                         "allOf": [
                             {
@@ -6425,6 +6539,76 @@
                 "required": [
                     "password",
                     "token"
+                ]
+            },
+            "ShareLink": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "format": "uri"
+                    }
+                },
+                "required": [
+                    "url"
+                ]
+            },
+            "SharedProgress": {
+                "type": "object",
+                "properties": {
+                    "first_name": {
+                        "type": "string"
+                    },
+                    "lessons_left": {
+                        "type": "integer"
+                    },
+                    "balance_due_paise": {
+                        "type": "integer"
+                    },
+                    "skills": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SharedSkill"
+                        }
+                    }
+                },
+                "required": [
+                    "balance_due_paise",
+                    "first_name",
+                    "lessons_left",
+                    "skills"
+                ]
+            },
+            "SharedSkill": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "rating": {
+                        "$ref": "#/components/schemas/RatingEnum"
+                    }
+                },
+                "required": [
+                    "name",
+                    "rating"
+                ]
+            },
+            "Sharing": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true
+                    },
+                    "preview": {
+                        "$ref": "#/components/schemas/SharedProgress"
+                    }
+                },
+                "required": [
+                    "preview",
+                    "url"
                 ]
             },
             "Shift": {

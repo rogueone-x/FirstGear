@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useProgress } from './useProgress'
 import { Practice } from './Practice'
+import { Sharing } from '../share/Sharing'
 import { TestReady } from '../TestReady'
 import type { components } from '@/shared/api/schema'
 import { labels } from '@/features/skillLevels'
@@ -49,6 +50,7 @@ export function Progress() {
         <Checklist items={progress.data.checklist} />
         {id && <TestReady id={id} />}
         <Practice />
+        {progress.data.sharing && <Sharing data={progress.data.sharing} />}
         <section>
           <h2 className="mb-2 font-semibold">Skill ratings</h2>
           {!progress.data.skills.length && <p>Your skills will appear here after your first rating.</p>}

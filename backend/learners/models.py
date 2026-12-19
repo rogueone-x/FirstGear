@@ -37,6 +37,19 @@ class Person(Record):
         return self.name
 
 
+class ShareLink(Record):
+    person = models.ForeignKey(Person, on_delete=models.CASCADE)
+    token = models.CharField(max_length=43, unique=True)
+    turned_off_at = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = "share_links"
+        constraints = [
+            models.UniqueConstraint(fields=["person"], condition=models.Q(turned_off_at=None),
+                                    name="one_active_progress_link")
+        ]
+
+
 class Availability(Record):
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="availability")
     weekday = models.PositiveSmallIntegerField()

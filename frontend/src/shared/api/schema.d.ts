@@ -613,6 +613,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/me/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["learners_me_share_link_create"];
+        delete: operations["learners_me_share_link_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lessons": {
         parameters: {
             query?: never;
@@ -801,6 +817,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["set_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shared_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1778,6 +1810,7 @@ export interface components {
             availability: components["schemas"]["WeeklyAvailability"][];
         };
         Progress: {
+            sharing?: components["schemas"]["Sharing"];
             test_ready: components["schemas"]["DrivingStatus"] | null;
             checklist: components["schemas"]["ChecklistItem"][];
             skills: components["schemas"]["SkillLevel"][];
@@ -1883,6 +1916,25 @@ export interface components {
         SetPassword: {
             token: string;
             password: string;
+        };
+        ShareLink: {
+            /** Format: uri */
+            url: string;
+        };
+        SharedProgress: {
+            first_name: string;
+            lessons_left: number;
+            balance_due_paise: number;
+            skills: components["schemas"]["SharedSkill"][];
+        };
+        SharedSkill: {
+            name: string;
+            rating: components["schemas"]["RatingEnum"];
+        };
+        Sharing: {
+            /** Format: uri */
+            url: string | null;
+            preview: components["schemas"]["SharedProgress"];
         };
         Shift: {
             weekday: number;
@@ -3359,6 +3411,59 @@ export interface operations {
             };
         };
     };
+    learners_me_share_link_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLink"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    learners_me_share_link_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     lessons_create: {
         parameters: {
             query?: never;
@@ -3833,6 +3938,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    shared_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedProgress"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             default: {
                 headers: {

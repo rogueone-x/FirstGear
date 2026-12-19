@@ -4,13 +4,13 @@
 
 **Blocked by:** 22 (Skill Ratings and handover); 24 (Bills and payments)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W24; stories 83, 84
 
-- [ ] The learner creates the link under Progress, is told exactly what the viewer will see, and can turn it off
-- [ ] It opens on a phone without login and shows first name, skills, lessons left and balance due
-- [ ] It never shows phone, address, documents or payment history, with a test on the response itself
-- [ ] Once turned off it says "This link is no longer active", with a test
-- [ ] The link can't be guessed, and a new one doesn't revive an old one
-- [ ] If the next step (ticket 30) exists, it is shown too; otherwise ticket 30 adds it
+- [x] The learner creates the link under Progress, is told exactly what the viewer will see, and can turn it off
+- [x] It opens on a phone without login and shows first name, skills, lessons left and balance due
+- [x] It never shows phone, address, documents or payment history, with a test on the response itself
+- [x] Once turned off it says "This link is no longer active", with a test
+- [x] The link can't be guessed, and a new one doesn't revive an old one
+- [x] If the next step (ticket 30) exists, it is shown too; otherwise ticket 30 adds it

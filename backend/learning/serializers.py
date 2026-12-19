@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from common.models import VehicleType
+from learners.serializers import SharingSerializer
 from learning.models import Level
 
 
@@ -63,6 +64,7 @@ class ConfirmDrivingSerializer(serializers.Serializer):
 
 
 class ProgressSerializer(serializers.Serializer):
+    sharing = SharingSerializer(required=False)
     test_ready = DrivingStatusSerializer(allow_null=True)
     checklist = ChecklistItemSerializer(many=True)
     skills = SkillLevelSerializer(many=True)

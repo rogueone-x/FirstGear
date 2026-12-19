@@ -14,6 +14,7 @@ import { createBrowserRouter, Link } from 'react-router'
 import { GoHome, RoleSection } from '@/app/guards'
 import { LoginPage } from '@/app/LoginPage'
 import { SetPassword } from '@/app/SetPassword'
+import { SharedProgress } from '@/features/share/Sharing'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
 import { Today as InstructorToday } from '@/features/instructor/Today'
 import { Hours as InstructorHours } from '@/features/instructor/Hours'
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
   { path: '/', element: <GoHome /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/set-password', element: <SetPassword /> },
+  { path: '/p/:token', element: <SharedProgress /> },
   {
     path: '/learner',
     element: <RoleSection role="learner" shell={PhoneShell} nav={learnerNav} />,
