@@ -164,18 +164,13 @@ def move_lesson(lesson_id, *, learner_id, instructor_id, vehicle_id, starts_at):
             if starts_at == lesson.starts_at or not first <= day <= last:
                 raise SlotTaken()
             old_day = lesson.starts_at.astimezone(services.IST).date()
-            for locked_day in sorted({old_day, day}):
-                _lock_day(locked_day)
+            lock_days([old_day, day])
 
             request = services.build_request(lesson.person_id, day, day, lesson.pk)
             school = services.load_school(day, day)
-            school = replace(
-                school,
-                instructors=[row for row in school.instructors if row.id == instructor_id],
-                vehicles=[row for row in school.vehicles if row.id == vehicle_id],
+            option = engine.check_slot(
+                engine.Slot(request, instructor_id, vehicle_id, starts_at), school
             )
-            slots, _ = engine.find_slots(request, school)
-            option = next((slot for slot in slots if slot.starts_at == starts_at), None)
             now = clock.now()
             _check_move(lesson, now, learner_id)
             if option is None or request.busy(engine.Span(option.starts_at, option.ends_at)).start < now:
