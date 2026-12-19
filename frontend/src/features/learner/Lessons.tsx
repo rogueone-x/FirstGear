@@ -7,6 +7,7 @@ import { useDraft } from '@/features/learner/courseDraft'
 import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
 import { LessonCard } from '@/features/learner/LessonCard'
 import { MoveLesson } from '@/features/learner/MoveLesson'
+import { StepTarget } from './StepTarget'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
 import { useMe } from '@/shared/useMe'
@@ -17,7 +18,7 @@ export function Lessons() {
   const learnerId = me?.learner?.id
   const draft = useDraft(learnerId)
   const client = useQueryClient()
-  const [booking, setBooking] = useState(false)
+  const [booking, setBooking] = useState(hash === '#book')
   const [notice, setNotice] = useState('')
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [moving, setMoving] = useState<string | null>(null)
@@ -151,8 +152,11 @@ export function Lessons() {
               </Button>
             )}
             {booking && moving === null && learnerId && canBook && (
-              <BookLesson key={price ?? 'course'} kind={price ? 'extra' : 'course'} price={price}
-                learnerId={learnerId} today={schedule.data.today} onBooked={onBooked} />
+              <StepTarget id="book">
+                {hash === '#book' && !price && <p>Use your included lessons before paying for extra lessons.</p>}
+                <BookLesson key={price ?? 'course'} kind={price ? 'extra' : 'course'} price={price}
+                  learnerId={learnerId} today={schedule.data.today} onBooked={onBooked} />
+              </StepTarget>
             )}
           </section>
           <section className="grid gap-2" aria-labelledby="past-lessons">

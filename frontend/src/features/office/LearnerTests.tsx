@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import type { LicenceDates } from '@/features/learner/licenceDates'
 import { TestDetails } from '@/features/learner/RtoTests'
+import { StepTarget } from '@/features/learner/StepTarget'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { Button } from '@/shared/ui/button'
@@ -16,6 +17,8 @@ export function LearnerTests({ learnerId, dates }: { learnerId: string; dates: L
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['licence', learnerId] }),
       queryClient.invalidateQueries({ queryKey: ['attention'] }),
+      queryClient.invalidateQueries({ queryKey: ['learners'] }),
+      queryClient.invalidateQueries({ queryKey: ['office-lesson-history', learnerId] }),
       queryClient.invalidateQueries({ queryKey: ['office-day'] }),
       queryClient.invalidateQueries({ queryKey: ['learner-home'] }),
       queryClient.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
@@ -78,6 +81,7 @@ export function LearnerTests({ learnerId, dates }: { learnerId: string; dates: L
       {dates.tests.length === 0 && <p className="text-muted-foreground">No tests recorded yet.</p>}
       <div className="grid items-start gap-4 md:grid-cols-2">
         {dates.licence && dates.earliest_driving_test_on && !passed && !pending?.lesson && (
+          <StepTarget id="book-test">
           <form key={pending?.id} className="grid gap-2 rounded-lg border p-3" onSubmit={bookDrivingTest}>
             <h3 className="font-semibold">{pending ? 'Reserve a car for the driving test' : 'Book a driving test'}</h3>
             <p className="text-sm text-muted-foreground">
@@ -91,6 +95,7 @@ export function LearnerTests({ learnerId, dates }: { learnerId: string; dates: L
             <Input id="driving-test-time" name="time" type="time" required />
             <Button type="submit" disabled={busy} className="justify-self-start">Book driving test</Button>
           </form>
+          </StepTarget>
         )}
         <form className="grid gap-2 rounded-lg border p-3" onSubmit={recordOnlineTest}>
           <h3 className="font-semibold">Record an online Learner’s Licence test</h3>

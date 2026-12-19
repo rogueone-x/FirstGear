@@ -32,7 +32,8 @@ Bottom tabs: **Home · Lessons · Progress · Licence & Bill**
 | Failed | "Book extra lessons" |
 | Passed | Review request and next course |
 
-If several apply, show the highest in this order: pay before test, test booked, finish joining, schedule waiting, then the rest.
+If several apply, show the highest in this order: pay before test, test booked, latest driving result, finish joining, schedule waiting, then the rest.
+After a fail the booking form uses unscheduled included lessons before offering paid extras. After a pass the review and Refresher enquiry go to Office by email.
 
 ### Lessons
 
@@ -105,6 +106,7 @@ Based on prototype variant C, with parts of B.
 - **After approving (ticket 10):** "4 lessons moved. 1 lesson still needs you."
   Ticket 11 adds learner notifications and names any email failures, with a Call button.
 - **Nothing wrong:** "Nothing needs fixing", with the day board.
+- **Failed driving test:** Book a new date opens that learner’s booking form. The item clears when booked.
 - **Unplaced lesson:** an Attention Item that opens the closest slots, each with the Need it breaks in plain words. Slots that break a Need Office can't override are shown, but can't be chosen. To place one that breaks a Need, Office confirms the learner has agreed, gives a reason, and is reminded to call them.
 - **Moving by hand:** select a lesson, then choose a slot. Dragging isn't needed.
 

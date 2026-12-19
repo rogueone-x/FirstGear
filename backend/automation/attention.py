@@ -86,7 +86,7 @@ def local_today():
     return timezone.localtime(clock.now(), IST).date()
 
 
-def item(licence, *, kind, today, title, detail, action):
+def item(licence, *, kind, today, title, detail, action, target="/office/learners"):
     return AttentionItem(
         key=f"{kind}:{licence.person_id}",
         kind=kind,
@@ -94,7 +94,7 @@ def item(licence, *, kind, today, title, detail, action):
         title=title,
         detail=detail,
         due_at=datetime.combine(licence.expires_on, time.max, IST),
-        action={"label": action, "target": "/office/learners"},
+        action={"label": action, "target": target},
     )
 
 
@@ -127,26 +127,33 @@ def driving_test_open():
     licences = current_licences(today).filter(
         issued_on__lte=today - timedelta(days=TEST_WAIT_DAYS),
         has_pending=False,
-    )
+    ).annotate(failed=Exists(RTOTest.objects.filter(
+        person_id=OuterRef("person_id"), kind="driving", result="failed",
+    )))
     return [
-        item(
-            licence,
-            kind="driving-test-open",
-            today=today,
-            title=(
-                f"{licence.person.name} needs a valid learner's licence for a driving test"
-                if licence.expires_on < today
-                else f"{licence.person.name} can book a driving test"
-            ),
-            detail=(
-                f"The learner's licence expired on {licence.expires_on.isoformat()}."
-                if licence.expires_on < today
-                else f"The test opened on {(licence.issued_on + timedelta(days=TEST_WAIT_DAYS)).isoformat()}."
-            ),
-            action="Review learner" if licence.expires_on < today else "Book driving test",
-        )
+        _booking_item(licence, today)
         for licence in licences
     ]
+
+
+def _booking_item(licence, today):
+    name = licence.person.name
+    target = "/office/learners"
+    if licence.expires_on < today:
+        title = f"{name} needs a valid learner's licence for a driving test"
+        detail = f"The learner's licence expired on {licence.expires_on.isoformat()}."
+        action = "Review learner"
+    elif licence.failed:
+        title = f"{name} needs a new driving test date"
+        detail = "The last attempt was unsuccessful. Arrange more practice and a new date."
+        action = "Book a new date"
+        target = f"/office/learners/{licence.person_id}#book-test"
+    else:
+        title = f"{name} can book a driving test"
+        detail = f"The test opened on {(licence.issued_on + timedelta(days=TEST_WAIT_DAYS)).isoformat()}."
+        action = "Book driving test"
+    return item(licence, kind="driving-test-open", today=today, title=title,
+                detail=detail, action=action, target=target)
 
 
 @attention_rule

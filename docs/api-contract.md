@@ -380,6 +380,13 @@ Attempts are numbered separately for each kind. `lesson` is
 online test or an older date-only record. A date-only pending driving test can
 have a reservation added for that date without creating another attempt.
 
+A failed driving attempt routes Home to `/learner/lessons#book` and the
+`driving-test-open` action to `/office/learners/{id}#book-test` while the
+licence is valid. A new booking replaces the failure step. Recording a pass
+once saves one review/Refresher message and emails it after commit; repeating
+the same result is idempotent. The Home `next_step.target` is then a `mailto:`
+link to the school address from `MAIL_FROM`.
+
 ### Enquiries (ticket 23)
 
 `POST /enquiries` requires `name`, `phone`, `source`, `wants` and

@@ -1,5 +1,8 @@
 """Live track labels shared by Office and learners."""
 
+from email.utils import parseaddr
+
+from django.conf import settings
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
@@ -104,6 +107,13 @@ def next_step(row, dates, account, ready, test, drafted_lessons, next_lesson):
         else:
             detail += " · Ask Office for the time and vehicle."
         return step("Driving test booked", detail, "/learner/licence#tests")
+    if test and test.result == "failed":
+        return step("Book extra lessons", "Use any remaining included lessons first. Office will book a new test date.",
+                    "/learner/lessons#book")
+    if test and test.result == "passed":
+        address = parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
+        return step("Send a review", "You passed! Review your experience or ask Office about the Refresher course.",
+                    f"mailto:{address}?subject=FirstGear%20review%20and%20Refresher")
     if incomplete(row):
         return step("Finish joining", "Complete your enrolment.", "/learner/licence#joining")
     if drafted_lessons:
