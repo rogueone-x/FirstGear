@@ -154,42 +154,27 @@ def build_request(learner_id, first_day, last_day, replacing=None, near=None):
     """What to search for: the learner's current course, or the lesson being moved as it is."""
     person = get_object_or_404(Person, pk=learner_id)
     if replacing is None:
-        enrolment = (
-            person.enrolments.filter(completed_at=None)
-            .select_related("course")
-            .order_by("-created_at", "-id")
-            .first()
-        )
+        enrolment = active_enrolment(person)
         if enrolment is None:
             raise not_found()
-        vehicle_type = enrolment.course.vehicle_type
-        minutes = enrolment.course.lesson_minutes
-        has_pickup = bool(person.pickup_address)
-        learner = _learner(person, enrolment)
-        ideal_day = _ideal_day(learner, enrolment)
-    else:
-        lesson = get_object_or_404(
-            person.lessons.select_related("enrolment__course", "vehicle"),
-            pk=replacing,
-            status__in=[LessonStatus.DRAFTED, LessonStatus.CONFIRMED],
-        )
-        enrolment = lesson.enrolment
-        vehicle_type = lesson.vehicle.type
-        minutes = (lesson.ends_at - lesson.starts_at) // timedelta(minutes=1)
-        has_pickup = lesson.has_pickup
-        learner = _learner(person, enrolment, replacing)
-        ideal_day = timezone.localtime(lesson.starts_at).date()
+        return course_request(person, enrolment, first_day, last_day, near)
+    lesson = get_object_or_404(
+        person.lessons.select_related("enrolment__course", "vehicle"),
+        pk=replacing,
+        status__in=[LessonStatus.DRAFTED, LessonStatus.CONFIRMED],
+    )
+    enrolment = lesson.enrolment
     return engine.Request(
-        learner=learner,
-        vehicle_type=vehicle_type,
+        learner=_learner(person, enrolment, replacing),
+        vehicle_type=lesson.vehicle.type,
         licence_kind="full" if enrolment and enrolment.course.is_refresher else "learners",
-        minutes=minutes,
-        has_pickup=has_pickup,
+        minutes=(lesson.ends_at - lesson.starts_at) // timedelta(minutes=1),
+        has_pickup=lesson.has_pickup,
         first_day=first_day,
         last_day=last_day,
         replacing=replacing,
         near=near,
-        ideal_day=ideal_day,
+        ideal_day=timezone.localtime(lesson.starts_at).date(),
     )
 
 
@@ -210,6 +195,30 @@ def _ideal_day(learner, enrolment):
     latest = timezone.localtime(upcoming[len(upcoming) - 1].starts_at).date() if upcoming else today
     target = deadline - timedelta(days=1)
     return latest + timedelta(days=max(1, (target - latest).days // to_schedule))
+
+
+def active_enrolment(person):
+    return (
+        person.enrolments.filter(completed_at=None)
+        .select_related("course")
+        .order_by("-created_at", "-id")
+        .first()
+    )
+
+
+def course_request(person, enrolment, first_day, last_day, near=None):
+    learner = _learner(person, enrolment)
+    return engine.Request(
+        learner=learner,
+        vehicle_type=enrolment.course.vehicle_type,
+        licence_kind="full" if enrolment.course.is_refresher else "learners",
+        minutes=enrolment.course.lesson_minutes,
+        has_pickup=bool(person.pickup_address),
+        first_day=first_day,
+        last_day=last_day,
+        near=near,
+        ideal_day=_ideal_day(learner, enrolment),
+    )
 
 
 def load_school(first_day, last_day):
