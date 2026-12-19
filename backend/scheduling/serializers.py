@@ -3,7 +3,8 @@ from datetime import timedelta
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from common.serializers import RefSerializer
+from common.serializers import OffsetDateTimeField, RefSerializer
+from scheduling.engine import Need
 
 
 class CompleteLessonSerializer(serializers.Serializer):
@@ -33,6 +34,11 @@ class SlotsQuerySerializer(serializers.Serializer):
     learner_id = IdField()
     to = serializers.DateField(help_text="Included. At most 14 days after `from`.")
     replacing = IdField(required=False, help_text="The learner's lesson that is being moved.")
+    near = OffsetDateTimeField(
+        required=False,
+        input_formats=["iso-8601"],
+        help_text="Put the times closest to this one first, whatever times the learner prefers.",
+    )
 
     def get_fields(self):
         # "from" is a Python keyword, so it can't be declared above.
@@ -53,10 +59,23 @@ class OptionSerializer(serializers.Serializer):
     vehicle = RefSerializer()
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
+    reason = serializers.CharField()
+
+
+class NearMissSerializer(serializers.Serializer):
+    instructor = RefSerializer()
+    vehicle = RefSerializer()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    breaks = serializers.ListField(
+        child=serializers.ChoiceField(choices=[need.value for need in Need]),
+        help_text="The Needs this slot would break.",
+    )
 
 
 class SlotsSerializer(serializers.Serializer):
-    options = OptionSerializer(many=True)
+    options = OptionSerializer(many=True, help_text="Best first.")
+    closest = NearMissSerializer(many=True, help_text="Only when there are no options.")
 
 
 class DayQuerySerializer(serializers.Serializer):

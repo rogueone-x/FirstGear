@@ -34,6 +34,12 @@ type Option = {
   reason: string                 // "Same instructor, your usual time"
 }
 
+type NearMiss = {
+  instructor: Ref; vehicle: Ref
+  starts_at: string; ends_at: string
+  breaks: string[]               // Needs, for example ["WOMAN_INSTRUCTOR"]
+}
+
 type Lesson = {
   id: string
   kind: "trial" | "course" | "extra" | "test"
@@ -119,7 +125,8 @@ uses a course lesson. A repeated or conflicting transition is refused with `INVA
 Ticket 22 adds ratings and weakest skills. Report breakdown stays disabled until
 ticket 06 supplies its screen and behavior.
 
-- `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first. Until ticket 04 it returns `options` alone, earliest first, without `reason`, and ignores `near`.
+- `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first. `closest` is filled only when there are no options, and each entry lists the Needs it `breaks`.
+- `near` is a time with its offset, such as `2027-01-12T07:00:00+05:30`. Encode the `+` as `%2B`.
 - `from` and `to` are dates, both included, at most 14 days apart.
 - Each time is offered once for each free instructor, naming one free vehicle. Otherwise a week of identical cars would be thousands of options.
 - With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.

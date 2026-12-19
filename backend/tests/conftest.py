@@ -3,7 +3,7 @@
 pytest-django captures email by itself: use its `mailoutbox` fixture.
 """
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -16,6 +16,7 @@ from learners.models import Person
 
 PASSWORD = "correct horse battery"
 IST = ZoneInfo("Asia/Kolkata")
+TUESDAY = date(2027, 1, 12)  # The day after the fake clock's Monday
 
 
 class FakeClock:
@@ -84,3 +85,17 @@ def suresh(db):
 @pytest.fixture
 def office(db):
     return User.objects.create_user("office@example.com", PASSWORD, Role.OFFICE)
+
+
+@pytest.fixture
+def ask(office, priya, log_in):
+    """Ask, as Office, for Priya's free times, and get the whole answer."""
+    client = log_in(office)
+
+    def _ask(first=TUESDAY, last=None, **params):
+        params = {"learner_id": priya.person_id, "from": first, "to": last or first, **params}
+        response = client.get("/api/slots", params)
+        assert response.status_code == 200, response.json()
+        return response.json()
+
+    return _ask

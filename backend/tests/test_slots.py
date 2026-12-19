@@ -16,9 +16,8 @@ from learners.models import Availability, Person
 from licensing.models import Licence, RTOTest
 from scheduling.models import Lesson
 
-from .conftest import IST
+from .conftest import IST, TUESDAY
 
-TUESDAY = date(2027, 1, 12)  # The day after the fake clock's Monday
 PAPERS = ("insurance", "rc", "puc", "permit")
 
 
@@ -60,17 +59,9 @@ def enrol(person, code="car-learner", *, minutes=45, type="car", licence="learne
 
 
 @pytest.fixture
-def slots(office, priya, log_in):
-    """Ask, as Office, for Priya's free times."""
-    client = log_in(office)
-
-    def ask(first=TUESDAY, last=None, **params):
-        params = {"learner_id": priya.person_id, "from": first, "to": last or first, **params}
-        response = client.get("/api/slots", params)
-        assert response.status_code == 200, response.json()
-        return response.json()["options"]
-
-    return ask
+def slots(ask):
+    """Priya's free times, best first."""
+    return lambda *dates, **params: ask(*dates, **params)["options"]
 
 
 def starts(options):
@@ -163,7 +154,7 @@ def test_lessons_can_follow_one_another_without_a_gap(one_slot, slots, rohan, de
 
 
 def test_learner_free(one_slot, slots, priya):
-    # ONE_A_DAY also refuses this. Only near misses, in ticket 04, can tell the two apart.
+    # ONE_A_DAY also refuses this. test_near_misses.py tells the two apart.
     other = add_instructor("Anil", hours=("12:00", "12:15"))
     add_lesson(priya.person, other, add_vehicle(name="Car 2"), at("10:30"))
     assert slots() == []
@@ -386,6 +377,7 @@ def test_each_time_is_offered_once_for_each_instructor(one_slot, slots, car, dee
         "vehicle": {"id": str(car.pk), "name": "Car 1"},
         "starts_at": "2027-01-12T10:00:00+05:30",
         "ends_at": "2027-01-12T10:45:00+05:30",
+        "reason": "Meets all your needs",
     }
     assert slots() == [
         {"instructor": {"id": str(deepa.pk), "name": "Deepa"}, **expected},

@@ -8,18 +8,20 @@ The heart of the product. One set of rules, used in three places: drafting a cou
 findSlots(request, school) -> { options: Option[], closest: NearMiss[] }
 
 type Request = {
-  learner,                     // with their licences, "can't" times and driving test days
+  learner,                     // licences, "can't" and "prefer" times, tests, last instructor
+                               // and vehicle, lessons left and days they had lessons
   vehicleType, licenceKind,    // licenceKind is "full" for Refresher, otherwise "learners"
   minutes, hasPickup,
   firstDay, lastDay,           // dates to search, both included
   near?: Time,                 // "as close as possible to this"
   replacing?: LessonId,        // ignore this lesson when checking clashes
+  idealDay?: Date,             // where even spacing would put it
 }
 type Option   = { instructor, vehicle, start, score, reason }   // best first
 type NearMiss = { instructor, vehicle, start, breaks: Need[] }  // only when options is empty
 ```
 
-`school` is a snapshot: instructors, shifts, leave, vehicles, papers and existing lessons for the window. The caller loads it, so the engine itself does no reading or writing. It is `find_slots` in `backend/scheduling/engine.py`. Until ticket 04 it returns only the options, earliest first, with no `near`, `score`, `reason` or `closest`.
+`school` is a snapshot: instructors, shifts, leave, vehicles, papers and existing lessons for the window. The caller loads it, so the engine itself does no reading or writing. It is `find_slots` in `backend/scheduling/engine.py`. The points and other settings are in `backend/config/school.py`.
 
 ## Steps
 
@@ -27,7 +29,7 @@ type NearMiss = { instructor, vehicle, start, breaks: Need[] }  // only when opt
 2. **Discard** any that break a Need.
 3. **Score** the rest on Preferences.
 4. **Return** the best, each with a reason in plain words.
-5. If none are left, return the closest near misses and the Needs each would break.
+5. If none are left, return the 3 closest near misses and the Needs each would break: those breaking only Needs that [Office may override](#needs-never-broken) first, then fewest broken Needs, then ranked like options. None is ever applied automatically.
 
 ## Needs: never broken
 
@@ -60,9 +62,14 @@ Office can place a lesson by hand. Clashes, vehicle fitness and licence rules st
 | Same vehicle | 10 | Used in their last lesson | "Same car" |
 | Short travel | 10 | Instructor's previous lesson is in the same pick-up area | "Instructor is nearby" |
 
-With `near` set, closeness to that time replaces the preferred-time score. Ties go to the earlier start, then the lower id, so results are always repeatable.
+- **Preferred time** falls evenly to nothing 2 hours away. A time that is near but not inside says "Close to your usual time".
+- **Even spacing** falls to nothing after 3 days. The ideal date is the lesson's own date when moving it. For a new lesson, it is the next date when those still to schedule are spread up to the day before the [deadline](#priority).
+- **Last lesson** means the latest one that has started and wasn't missed or cancelled. Driving tests don't count.
+- **Short travel** needs a pick-up on both lessons.
 
-The reason joins the two highest-scoring preferences: "Same instructor, your usual time".
+With `near` set, closeness to that time replaces the preferred-time score, and falls to nothing 2 hours away in the same way. The reason is "The time you asked for" or "Close to the time you asked for". Equal scores go to the closest time first. Ties go to the earlier start, then the lower id, so results are always repeatable.
+
+The reason joins the two highest-scoring preferences: "Same instructor, your usual time". With none, it is "Meets all your needs".
 
 ## Priority
 
@@ -72,13 +79,13 @@ priority = lessons left ÷ max(1, days left)
 
 Days left counts to the first of these that applies:
 
-1. The booked driving test.
-2. Licence issue + 30 days, if that is still ahead.
+1. The booked driving test, if it hasn't been taken.
+2. Licence issue + 30 days, unless that has passed.
 3. The learner's licence expiry.
 
 Then:
 
-- Halve it if the learner has had lessons on each of the last 3 days or more.
+- Halve it if the learner has had lessons on each of the last 3 days or more. The run can end today or yesterday.
 - Refresher learners are fixed at 0.5.
 
 | Learner | Lessons left | Days left | Priority |
@@ -88,7 +95,7 @@ Then:
 | Falling behind | 15 | 20 | 0.75 |
 | Falling behind, 3 days in a row | 15 | 20 | 0.375 |
 
-**Where it applies:** whenever several learners are placed together, highest first. That means Recovery Plans and drafting schedules for several learners at once. A learner booking for themselves is first come, first served. A confirmed lesson is never taken from anyone.
+**Where it applies:** whenever several learners are placed together, highest first, then lowest id. `place_together` does this, and treats each choice as taken before placing the next. That means Recovery Plans and drafting schedules for several learners at once. A learner booking for themselves is first come, first served. A confirmed lesson is never taken from anyone.
 
 ## Use 1: draft a course
 

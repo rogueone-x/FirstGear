@@ -134,22 +134,23 @@ def day_board(date, now):
     }
 
 
-def free_times(learner_id, first_day, last_day, replacing=None):
-    """The times a learner can have, each offered once for each instructor who is free.
+def free_times(learner_id, first_day, last_day, replacing=None, near=None):
+    """The times a learner can have, best first, or the closest to it.
 
-    Vehicles of one type are alike to a learner, so only the first free one is named.
-    Once options are ranked, this must keep the best vehicle, not the first.
+    Each time is offered once for each instructor who is free. Vehicles of one type are much
+    alike to a learner, so only the best free one is named.
     """
     first_day = max(first_day, timezone.localtime(clock.now()).date())
-    request = build_request(learner_id, first_day, last_day, replacing)
+    request = build_request(learner_id, first_day, last_day, replacing, near)
     school = load_school(first_day, last_day)
+    options, closest = engine.find_slots(request, school)
     offered = {}
-    for option in engine.find_slots(request, school):
+    for option in options:
         offered.setdefault((option.starts_at, option.instructor.id), option)
-    return list(offered.values())
+    return engine.Slots(list(offered.values()), closest)
 
 
-def build_request(learner_id, first_day, last_day, replacing=None):
+def build_request(learner_id, first_day, last_day, replacing=None, near=None):
     """What to search for: the learner's current course, or the lesson being moved as it is."""
     person = get_object_or_404(Person, pk=learner_id)
     if replacing is None:
@@ -164,6 +165,8 @@ def build_request(learner_id, first_day, last_day, replacing=None):
         vehicle_type = enrolment.course.vehicle_type
         minutes = enrolment.course.lesson_minutes
         has_pickup = bool(person.pickup_address)
+        learner = _learner(person, enrolment)
+        ideal_day = _ideal_day(learner, enrolment)
     else:
         lesson = get_object_or_404(
             person.lessons.select_related("enrolment__course", "vehicle"),
@@ -174,8 +177,10 @@ def build_request(learner_id, first_day, last_day, replacing=None):
         vehicle_type = lesson.vehicle.type
         minutes = (lesson.ends_at - lesson.starts_at) // timedelta(minutes=1)
         has_pickup = lesson.has_pickup
+        learner = _learner(person, enrolment, replacing)
+        ideal_day = timezone.localtime(lesson.starts_at).date()
     return engine.Request(
-        learner=_learner(person, replacing),
+        learner=learner,
         vehicle_type=vehicle_type,
         licence_kind="full" if enrolment and enrolment.course.is_refresher else "learners",
         minutes=minutes,
@@ -183,7 +188,28 @@ def build_request(learner_id, first_day, last_day, replacing=None):
         first_day=first_day,
         last_day=last_day,
         replacing=replacing,
+        near=near,
+        ideal_day=ideal_day,
     )
+
+
+def _ideal_day(learner, enrolment):
+    """Where the next lesson falls when those still to schedule are spread up to the deadline."""
+    today = timezone.localtime(clock.now()).date()
+    deadline = engine.deadline(learner, today)
+    if deadline is None or enrolment.course.is_refresher:
+        return None
+    upcoming = enrolment.lessons.filter(
+        kind=LessonKind.COURSE,
+        status__in=[LessonStatus.DRAFTED, LessonStatus.CONFIRMED],
+        starts_at__gt=clock.now(),
+    ).order_by("starts_at")
+    to_schedule = enrolment.lessons_left - len(upcoming)
+    if to_schedule <= 0:
+        return None
+    latest = timezone.localtime(upcoming[len(upcoming) - 1].starts_at).date() if upcoming else today
+    target = deadline - timedelta(days=1)
+    return latest + timedelta(days=max(1, (target - latest).days // to_schedule))
 
 
 def load_school(first_day, last_day):
@@ -194,7 +220,7 @@ def load_school(first_day, last_day):
     )
     lessons = Lesson.objects.filter(
         status__in=HOLDS_SLOT, starts_at__lte=window.end, ends_at__gte=window.start
-    )
+    ).select_related("person")
     instructors = Instructor.objects.order_by("id").prefetch_related("shifts", "leave")
     vehicles = Vehicle.objects.order_by("id").prefetch_related("due_dates", "breakdowns")
     return engine.School(
@@ -209,28 +235,54 @@ def load_school(first_day, last_day):
                 instructor_id=row.instructor_id,
                 vehicle_id=row.vehicle_id,
                 busy=engine.Span(row.busy.lower, row.busy.upper),
+                pickup_area=row.person.pickup_area if row.has_pickup else "",
             )
             for row in lessons
         ],
     )
 
 
-def _learner(person, replacing):
+def _learner(person, enrolment, replacing=None):
+    def hours(kind):
+        return [
+            engine.WeeklyHours(row.weekday, row.from_time, row.to_time)
+            for row in person.availability.filter(kind=kind)
+        ]
+
+    now = clock.now()
+    past_lessons = list(
+        person.lessons.filter(
+            status__in=[LessonStatus.CONFIRMED, LessonStatus.COMPLETED], starts_at__lt=now
+        )
+        .exclude(kind=LessonKind.TEST)
+        .exclude(pk=replacing)
+        .order_by("-starts_at")
+    )
+    last_lesson = past_lessons[0] if past_lessons else None
+    tests = list(person.rto_tests.filter(kind="driving"))
+    today = timezone.localtime(now).date()
     return engine.Learner(
         id=person.id,
         woman_instructor_must=person.woman_instructor_must,
-        cant=[
-            engine.WeeklyHours(row.weekday, row.from_time, row.to_time)
-            for row in person.availability.filter(kind="cant")
-        ],
+        cant=hours("cant"),
+        prefer=hours("prefer"),
+        pickup_area=person.pickup_area,
+        last_instructor_id=last_lesson and last_lesson.instructor_id,
+        last_vehicle_id=last_lesson and last_lesson.vehicle_id,
+        lessons_left=max(0, enrolment.lessons_left) if enrolment else 0,
+        lesson_days=frozenset(timezone.localtime(lesson.starts_at).date() for lesson in past_lessons),
         licences=[
             engine.Licence(row.kind, row.issued_on, row.expires_on) for row in person.licences.all()
         ],
         # Not left to the bookings: the test still stands if the lesson reserving its car doesn't.
         test_days=frozenset(
             test.test_on
-            for test in person.rto_tests.filter(kind="driving")
+            for test in tests
             if replacing is None or test.lesson_id != replacing
+        ),
+        booked_test=min(
+            (test.test_on for test in tests if test.result == "pending" and test.test_on >= today),
+            default=None,
         ),
     )
 

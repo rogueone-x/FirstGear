@@ -334,6 +334,20 @@ export interface components {
             due_at: string | null;
             action: components["schemas"]["Action"];
         };
+        /**
+         * @description * `INSTRUCTOR_FREE` - INSTRUCTOR_FREE
+         *     * `VEHICLE_FREE` - VEHICLE_FREE
+         *     * `LEARNER_FREE` - LEARNER_FREE
+         *     * `ONE_A_DAY` - ONE_A_DAY
+         *     * `VEHICLE_FIT` - VEHICLE_FIT
+         *     * `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED
+         *     * `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT
+         *     * `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR
+         *     * `LEARNER_AVAILABLE` - LEARNER_AVAILABLE
+         *     * `LICENCE_VALID` - LICENCE_VALID
+         * @enum {string}
+         */
+        BreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
         Clock: {
             /** Format: date-time */
             now: string;
@@ -563,6 +577,16 @@ export interface components {
             learner: components["schemas"]["Ref"] | null;
             instructor: components["schemas"]["Ref"] | null;
         };
+        NearMiss: {
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @description The Needs this slot would break. */
+            breaks: components["schemas"]["BreaksEnum"][];
+        };
         /** @enum {unknown} */
         NullEnum: null;
         Option: {
@@ -572,6 +596,7 @@ export interface components {
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
+            reason: string;
         };
         Profile: {
             id: string;
@@ -618,7 +643,10 @@ export interface components {
             break_end?: string | null;
         };
         Slots: {
+            /** @description Best first. */
             options: components["schemas"]["Option"][];
+            /** @description Only when there are no options. */
+            closest: components["schemas"]["NearMiss"][];
         };
         Snapshot: {
             snapshot: components["schemas"]["SnapshotEnum"];
@@ -1273,6 +1301,8 @@ export interface operations {
             query: {
                 from: string;
                 learner_id: string;
+                /** @description Put the times closest to this one first, whatever times the learner prefers. */
+                near?: string;
                 /** @description The learner's lesson that is being moved. */
                 replacing?: string;
                 /** @description Included. At most 14 days after `from`. */

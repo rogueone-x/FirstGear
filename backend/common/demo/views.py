@@ -1,6 +1,5 @@
 from threading import Lock
 
-from django.utils.timezone import is_naive
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -13,15 +12,9 @@ from accounts.serializers import LoggedInSerializer
 from common import clock
 from common.demo.monday import MONDAY, SEEDED_EMAILS, load_monday
 from common.errors import not_found
+from common.serializers import OffsetDateTimeField
 
 clock_lock = Lock()
-
-
-class OffsetDateTimeField(serializers.DateTimeField):
-    def enforce_timezone(self, value):
-        if is_naive(value):
-            raise serializers.ValidationError("Include a time zone offset.")
-        return super().enforce_timezone(value)
 
 
 class ClockSerializer(serializers.Serializer):
