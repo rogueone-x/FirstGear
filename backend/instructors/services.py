@@ -1,0 +1,133 @@
+"""Office instructor edits and their effect on confirmed lessons."""
+
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+
+from common import clock
+from instructors.models import Instructor, Leave, Shift
+from scheduling import engine
+from scheduling.models import Lesson, LessonStatus
+from scheduling.services import _instructor, ref
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _lessons(instructor):
+    return (
+        Lesson.objects.filter(instructor=instructor, status=LessonStatus.CONFIRMED)
+        .select_related("person", "vehicle")
+        .order_by("starts_at", "pk")
+    )
+
+
+def _today_lessons(instructor, start, end):
+    return (
+        Lesson.objects.filter(instructor=instructor, starts_at__lt=end, ends_at__gt=start)
+        .exclude(
+            status__in=[LessonStatus.CANCELLED_BY_LEARNER, LessonStatus.CANCELLED_BY_SCHOOL]
+        )
+        .select_related("person")
+        .order_by("starts_at", "pk")
+    )
+
+
+def lesson_ref(lesson):
+    return {
+        "id": str(lesson.pk),
+        "learner": ref(lesson.person),
+        "starts_at": lesson.starts_at,
+        "ends_at": lesson.ends_at,
+    }
+
+
+def affected(instructor):
+    schedule = _instructor(instructor)
+    return [
+        lesson_ref(lesson)
+        for lesson in _lessons(instructor)
+        if lesson.vehicle.type not in schedule.vehicle_types
+        or not engine.instructor_on_shift(
+            schedule, engine.Span(lesson.busy.lower, lesson.busy.upper), IST
+        )
+    ]
+
+
+def detail(instructor, *, affected_lessons=()):
+    now = clock.now()
+    today = now.astimezone(IST).date()
+    busy_now = engine.Span(now, now + timedelta(microseconds=1))
+    day_start = datetime.combine(today, time.min, IST)
+    day_end = day_start + timedelta(days=1)
+    return {
+        "id": str(instructor.pk),
+        "name": instructor.name,
+        "phone": instructor.phone,
+        "is_woman": instructor.is_woman,
+        "vehicle_types": instructor.vehicle_types,
+        "hourly_rate_paise": instructor.hourly_rate_paise,
+        "on_shift_now": engine.instructor_on_shift(_instructor(instructor), busy_now, IST),
+        "todays_lessons": [
+            lesson_ref(lesson)
+            for lesson in _today_lessons(instructor, day_start, day_end)
+        ],
+        "shifts": list(
+            instructor.shifts.order_by("weekday", "start_time", "pk").values(
+                "id", "weekday", "start_time", "end_time", "break_start", "break_end"
+            )
+        ),
+        "leave": list(
+            instructor.leave.order_by("starts_at", "pk").values(
+                "id", "starts_at", "ends_at", "reason"
+            )
+        ),
+        "affected_lessons": affected_lessons,
+    }
+
+
+def list_instructors():
+    return [detail(row) for row in Instructor.objects.order_by("name", "pk")]
+
+
+@transaction.atomic
+def save_instructor(data, instructor_id=None):
+    if instructor_id is None:
+        instructor = Instructor()
+    else:
+        instructor = get_object_or_404(
+            Instructor.objects.select_for_update(), pk=instructor_id
+        )
+    for field in ("name", "phone", "is_woman", "vehicle_types", "hourly_rate_paise"):
+        if field in data:
+            setattr(instructor, field, data[field])
+    instructor.save()
+    if "shifts" in data:
+        instructor.shifts.all().delete()
+        Shift.objects.bulk_create(
+            [Shift(instructor=instructor, **shift) for shift in data["shifts"]]
+        )
+    return detail(instructor, affected_lessons=affected(instructor))
+
+
+@transaction.atomic
+def add_leave(instructor_id, data):
+    instructor = get_object_or_404(
+        Instructor.objects.select_for_update(), pk=instructor_id
+    )
+    Leave.objects.create(instructor=instructor, **data)
+    return detail(instructor, affected_lessons=affected(instructor))
+
+
+@transaction.atomic
+def update_leave(instructor_id, leave_id, data):
+    instructor = get_object_or_404(
+        Instructor.objects.select_for_update(), pk=instructor_id
+    )
+    absence = get_object_or_404(Leave, pk=leave_id, instructor=instructor)
+    for field in ("starts_at", "ends_at", "reason"):
+        if field in data:
+            setattr(absence, field, data[field])
+    absence.save()
+    return detail(instructor, affected_lessons=affected(instructor))

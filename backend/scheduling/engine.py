@@ -258,13 +258,19 @@ def _instructor_breaks(
         yield Need.INSTRUCTOR_QUALIFIED
     if request.learner.woman_instructor_must and not instructor.is_woman:
         yield Need.WOMAN_INSTRUCTOR
-    on_shift = any(
-        (hours := shift.hours.on(start.day, tz))
-        and hours.contains(start.busy)
-        and not (shift.rest and shift.rest.on(start.day, tz).overlaps(start.busy))
-        for shift in instructor.shifts
-    )
-    if not on_shift or _clashes(start.busy, instructor.leave):
+    if not instructor_on_shift(instructor, start.busy, tz):
         yield Need.INSTRUCTOR_ON_SHIFT
     if _clashes(start.busy, booked):
         yield Need.INSTRUCTOR_FREE
+
+
+def instructor_on_shift(instructor: Instructor, busy: Span, tz: tzinfo) -> bool:
+    """Whether the whole busy interval fits a shift without a break or leave."""
+    day = busy.start.astimezone(tz).date()
+    on_shift = any(
+        (hours := shift.hours.on(day, tz))
+        and hours.contains(busy)
+        and not (shift.rest and shift.rest.on(day, tz).overlaps(busy))
+        for shift in instructor.shifts
+    )
+    return on_shift and not _clashes(busy, instructor.leave)
