@@ -139,18 +139,20 @@ def detail(vehicle):
     }
 
 
-def _cannot_take(vehicle, dates, out_of_service):
-    """Upcoming lessons that the vehicle can't take as things are, soonest first, and why."""
-    now = clock.now()
-    papers = {kind: due_on for kind, due_on in dates.items() if kind != VehicleDueDate.Kind.SERVICE}
-    upcoming = (
+def _upcoming_lessons(vehicle, now):
+    return (
         Lesson.objects.filter(vehicle=vehicle, status__in=ACTIVE, ends_at__gt=now)
         .without_expired_drafts(now)
         .select_related("person", "instructor")
         .order_by("starts_at", "pk")
     )
+
+
+def _cannot_take(vehicle, dates, out_of_service):
+    """Upcoming lessons that the vehicle can't take as things are, soonest first, and why."""
+    papers = {kind: due_on for kind, due_on in dates.items() if kind != VehicleDueDate.Kind.SERVICE}
     rows = []
-    for lesson in upcoming:
+    for lesson in _upcoming_lessons(vehicle, clock.now()):
         day = timezone.localtime(lesson.starts_at).date()
         reasons = ["out_of_service"] if out_of_service else []
         reasons += [kind for kind, due_on in papers.items() if due_on is None or due_on < day]
@@ -184,16 +186,10 @@ def renew(vehicle_id, dates):
 
 
 def affected_lessons(vehicle, due_on):
-    today = timezone.localtime(clock.now()).date()
-    return (
-        Lesson.objects.filter(
-            vehicle=vehicle,
-            status__in=ACTIVE,
-            starts_at__date__gt=due_on,
-            starts_at__date__gte=today,
-        )
-        .select_related("person", "instructor")
-        .order_by("starts_at", "pk")
+    now = clock.now()
+    return _upcoming_lessons(vehicle, now).filter(
+        starts_at__date__gt=due_on,
+        starts_at__date__gte=timezone.localtime(now).date(),
     )
 
 

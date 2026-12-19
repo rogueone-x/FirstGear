@@ -13,7 +13,7 @@ from automation.models import RecoveryItem, RecoveryPlan
 from common import clock
 from config.school import VEHICLE_NOTICE_DAYS
 from finance import services as finance
-from fleet.models import Vehicle, VehicleDueDate
+from fleet.models import Breakdown, Vehicle, VehicleDueDate
 from fleet.services import affected_lessons, latest_dates
 from instructors.models import Leave
 from instructors.services import lessons_during
@@ -21,7 +21,6 @@ from learners.models import Person
 from licensing.models import Licence, RTOTest
 from notifications.models import Message
 from scheduling import unplaced
-from scheduling.models import UPCOMING, Lesson
 
 IST = ZoneInfo("Asia/Kolkata")
 EXPIRY_NOTICE_DAYS = 30
@@ -275,14 +274,11 @@ def breakdown():
 @attention_rule
 def later_lessons_in_broken_vehicles():
     """Today's plan is separate from lessons on following days while a car remains out."""
-    tomorrow = local_today() + timedelta(days=1)
+    today = local_today()
+    open_breakdowns = Breakdown.objects.filter(vehicle_id=OuterRef("pk"), returned_at__isnull=True)
     items = []
-    for vehicle in Vehicle.objects.filter(breakdowns__returned_at=None).distinct():
-        lessons = list(
-            Lesson.objects.filter(
-                vehicle=vehicle, status__in=UPCOMING, starts_at__date__gte=tomorrow
-            ).select_related("person").order_by("starts_at", "pk")
-        )
+    for vehicle in Vehicle.objects.filter(Exists(open_breakdowns)):
+        lessons = list(affected_lessons(vehicle, today))
         if not lessons:
             continue
         names = ", ".join(f"{lesson.person.name} ({timezone.localtime(lesson.starts_at, IST):%d %b})"

@@ -70,7 +70,8 @@ def test_scenes_from_the_problem_statement(seed, clock):
     start = datetime.combine(clock.now().astimezone(IST).date(), datetime.min.time(), IST)
     rush = Lesson.objects.filter(starts_at__gte=start, starts_at__lt=start + timedelta(hours=9))
     assert rush.count() == 15
-    titles = " | ".join(item["title"] for item in get(office, "/api/attention"))
+    attention = get(office, "/api/attention")
+    titles = " | ".join(item["title"] for item in attention)
     for expected in (
         "Sneha's enquiry", "Vikram has", "Suresh has", "Scooter 4's INSURANCE is running out",
         "Car 5's SERVICE is running out", "Car 12's PUC is overdue", "Harsh has",
@@ -78,6 +79,19 @@ def test_scenes_from_the_problem_statement(seed, clock):
         "Varun needs a new driving test date", "Nikhil can book a driving test",
     ):
         assert expected in titles
+
+    for item in attention:
+        if item["kind"] != "breakdown-later":
+            continue
+        context = item["context"]
+        vehicle = get(office, f"/api/vehicles/{context['subject_id']}")
+        assert vehicle["out_of_service"], item["title"]
+        assert any(
+            "out_of_service" in lesson["reasons"]
+            and datetime.fromisoformat(lesson["starts_at"]).astimezone(IST).date().isoformat()
+            == context["date"]
+            for lesson in vehicle["affected_lessons"]
+        ), item["title"]
 
     # Lesson 12 of 20, with the weak skills visible to the instructor and the parent
     priya = Enrolment.objects.get(person__name="Priya")
