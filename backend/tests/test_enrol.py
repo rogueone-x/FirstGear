@@ -44,6 +44,19 @@ def test_joining(joining, mailoutbox, api, log_in, priya):
     assert api.post("/api/login", {"email": data["email"], "password": password}).json()["role"] == "learner"
 
 
+def test_join_without_licence_or_payment(joining, mailoutbox, office):
+    client, base, _ = joining
+    data = {"course": "two-wheeler", "email": office.email.upper()}
+    assert client.post(base + "/enrol", data).json()["field"] == "email"
+    data["email"] = "asha@example.com"
+    assert client.post(base + "/enrol", data).status_code == 201
+    assert client.get(base + "/bill").json()["balance_paise"] == 350000
+    assert client.get(base + "/draft").json()["id"] is None
+    items = client.get(base + "/progress").json()["checklist"]
+    assert [(i["kind"], i["done"], i["total"]) for i in items] == [("road_signs", 0, 1)]
+    assert len(mailoutbox) == 1
+
+
 def test_refresher(joining, clock, api, mailoutbox):
     client, base, _ = joining
     Person.objects.update(email="known@example.com")

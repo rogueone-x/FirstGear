@@ -1,16 +1,15 @@
-import logging
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 
 from accounts.models import Role, User
 from common import clock
 from common.errors import invalid
+from notifications.services import send_email
 
 signer = signing.Signer(salt="accounts.enrol")
 
@@ -28,12 +27,11 @@ def create_login(person):
 def invite(user):
     token = signer.sign_object([user.pk, user.created_at.timestamp()])
     url = f"{settings.APP_URL}/set-password#{token}"
-    try:
-        return bool(send_mail("Welcome to FirstGear", f"Set your password within 24 hours:\n{url}",
-                              None, [user.email]))
-    except Exception:
-        logging.getLogger(__name__).exception("Invitation delivery failed for user %s", user.pk)
-        return False
+    return send_email(
+        recipient=user.email,
+        subject="Welcome to FirstGear",
+        body=f"Set your password within 24 hours:\n{url}",
+    )
 
 
 @transaction.atomic

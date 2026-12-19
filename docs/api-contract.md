@@ -191,8 +191,8 @@ has a `skill_id` from the vehicle's curriculum and one of the three Progress
 levels. Invalid, duplicate or wrong-vehicle ratings return 422 and leave the
 lesson unchanged. The note is visible to the learner. No-show accepts `{}`. Both return
 `{ "id", "status", "uses_lesson" }`. Only the assigned instructor can change a
-confirmed lesson, and neither action is permitted before the start. A test or
-trial never uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
+confirmed lesson, and neither action is permitted before the start. A test,
+trial or Extra Lesson never uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
 Report breakdown calls
 `POST /vehicles/{id}/breakdown`.
 
@@ -393,7 +393,7 @@ with the existing person's complete details as the first element of `options`;
 it never overwrites that person.
 
 An enquiry detail is `{ id, name, phone, email, source, wants, self_reported_licence_status, pickup_address,
-is_enquiry, created_at, follow_ups, today, trial_lesson }`. `today` is the school
+is_enquiry, has_full_licence, created_at, follow_ups, today, trial_lesson }`. `today` is the school
 date in Asia/Kolkata; `trial_lesson` is a Lesson or `null`. Follow-ups are `{ id, note, by, created_at }`
 and `by` as `{ id, email }`. `POST /enquiries/{id}/follow-ups` takes `{ "note": "..." }`
 and returns the new follow-up with status 201. An unfollowed person without an

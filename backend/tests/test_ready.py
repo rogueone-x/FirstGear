@@ -1,4 +1,5 @@
 from accounts.models import Role, User
+from instructors.models import Instructor
 from learning.models import Skill
 
 from .conftest import PASSWORD
@@ -33,6 +34,9 @@ def test_confirm_and_withdraw(office, suresh, log_in, lesson_factory, clock, mai
         assert status(teacher)["suggested"] == (hour == "12:00")
     assert status(learner)["confirmed_by"] is None
     assert teacher.post(path, {"confirmed": True}).status_code == 204
+    other = User.objects.create_user("other@example.com", PASSWORD, Role.INSTRUCTOR,
+                                     instructor=Instructor.objects.create(name="Other"))
+    assert log_in(other).post(path, {"confirmed": False}).status_code == 403
     for client in (learner, school):
         assert status(client)["confirmed_by"] == "Suresh"
         assert client.post(path, {"confirmed": False}).status_code == 403

@@ -3,7 +3,8 @@ from io import StringIO
 
 
 def amount(paise):
-    return "%d.%02d" % divmod(paise, 100)
+    rupees, fraction = divmod(paise, 100)
+    return f"{rupees}.{fraction:02d}"
 
 
 def text(value):
