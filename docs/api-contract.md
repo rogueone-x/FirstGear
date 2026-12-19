@@ -347,8 +347,8 @@ command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
-| `GET /vehicles` | O | Vehicle list with papers, lessons, expenses, breakdowns and monthly cost |
-| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services, lessons, expenses and breakdowns; renew due dates |
+| `GET /vehicles` | O | Vehicle list with papers, lessons, expenses, breakdowns, fines and monthly cost |
+| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services, lessons, expenses, breakdowns and fines; renew due dates |
 | `POST /vehicles/{id}/expenses` | O | Record a vehicle expense |
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
@@ -358,12 +358,12 @@ command in the same process as the replaced Clock.
 ### Vehicle papers and services (ticket 31)
 
 `GET /vehicles` returns every vehicle in the same shape as `GET /vehicles/{id}`:
-`{ id, name, type, model, registration, due_dates, out_of_service, next_due, lessons }`.
+`{ id, name, type, model, registration, due_dates, out_of_service, next_due, lessons, fines }`.
 `due_dates` has `insurance`, `rc`, `puc`, `permit` and `service`, each a date or
 `null` when not recorded. `next_due` is the earliest recorded date. `lessons`
 lists non-cancelled lessons, latest first, each with `id`, learner and instructor
 references, `starts_at` and `ends_at`. `out_of_service` means an open breakdown.
-Fines remain for a later ticket.
+`fines` is described below.
 
 `PUT /vehicles/{id}` accepts `{ "due_dates": { "insurance": "2028-01-17" } }`
 with one or more dates; omitted kinds stay unchanged. Renewal adds a due-date
@@ -395,6 +395,42 @@ paise; dates use `YYYY-MM-DD` and timestamps include an offset.
 expense with its `id` and HTTP 201. The amount must be a positive whole number
 of paise; invalid amounts return 422 `INVALID` with `field: "amount_paise"`.
 Only Office can record expenses.
+
+### Trace a fine (ticket 42)
+
+`POST /fines` takes `{ vehicle_id, happened_at, amount_paise, reason }` and returns
+the new fine (201). `happened_at` requires an ISO timestamp with an offset;
+`amount_paise` must be a positive whole number. The response and the `fines`
+array on both vehicle endpoints contain:
+
+```ts
+type LessonMatch = {
+  id: string, learner: Ref, instructor: Ref,
+  starts_at: string, ends_at: string, pickup_starts_at: string | null
+}
+
+{
+  id: string, vehicle: Ref, happened_at: string, amount_paise: number,
+  reason: string, suggested_lesson: LessonMatch | null,
+  lesson: LessonMatch | null,
+  responsible_note: string,
+  confirmed_at: string | null
+}
+```
+
+The suggestion is the vehicle's non-cancelled lesson whose busy range contains
+the fine's time (start inclusive, end exclusive). Its range begins 15 minutes
+early only when it has a pick-up. An expired draft is not suggested. Creating
+a fine never assigns a responsible lesson or note. Until confirmation, the
+suggestion is recalculated from current lessons; after confirmation it is null.
+
+`POST /fines/{id}/confirm` requires **either** `{ "lesson_id": "12" }` to
+accept or correct the suggestion, **or** `{ "responsible_note": "Office driver" }`
+when no lesson should be assigned. A corrected lesson must belong to the fine's
+vehicle and must not be cancelled; Office may choose a different time if the
+fine's reported time was wrong. It returns the updated fine (200) and records
+`confirmed_at` from the application Clock. A second confirmation is refused.
+Only Office may create or confirm fines. Vehicle fines are newest first.
 
 `GET /day` defaults to the date of the replaceable clock in Asia/Kolkata; `date` is an
 optional `YYYY-MM-DD`. The board always covers 6 AM–8 PM local time. The response

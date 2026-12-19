@@ -3,9 +3,11 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from common import clock
-from fleet.models import Vehicle, VehicleDueDate, VehicleExpense
+from config.school import PICKUP_BUFFER
+from fleet.models import Fine, Vehicle, VehicleDueDate, VehicleExpense
 from scheduling.models import Lesson, LessonStatus
 
 KINDS = tuple(VehicleDueDate.Kind.values)
@@ -32,6 +34,65 @@ def lesson_ref(lesson):
     }
 
 
+def fine_lesson(lesson):
+    if lesson is None:
+        return None
+    return {
+        **lesson_ref(lesson),
+        "pickup_starts_at": lesson.starts_at - PICKUP_BUFFER if lesson.has_pickup else None,
+    }
+
+
+def suggested_lesson(fine):
+    if fine.confirmed_at is not None:
+        return None
+    return (
+        Lesson.objects.filter(vehicle_id=fine.vehicle_id, status__in=VISIBLE, busy__contains=fine.happened_at)
+        .without_expired_drafts(clock.now())
+        .select_related("person", "instructor")
+        .order_by("starts_at", "pk")
+        .first()
+    )
+
+
+def fine_detail(fine):
+    lesson = fine.lesson
+    return {
+        "id": str(fine.pk),
+        "vehicle": {"id": str(fine.vehicle_id), "name": fine.vehicle.name},
+        "happened_at": fine.happened_at,
+        "amount_paise": fine.amount_paise,
+        "reason": fine.reason,
+        "suggested_lesson": fine_lesson(suggested_lesson(fine)),
+        "lesson": fine_lesson(lesson),
+        "responsible_note": fine.responsible_note,
+        "confirmed_at": fine.confirmed_at,
+    }
+
+
+def record_fine(values):
+    get_object_or_404(Vehicle, pk=values["vehicle_id"])
+    return fine_detail(Fine.objects.create(**values))
+
+
+@transaction.atomic
+def confirm_fine(fine_id, *, lesson_id=None, responsible_note=""):
+    fine = get_object_or_404(Fine.objects.select_for_update(), pk=fine_id)
+    if fine.confirmed_at is not None:
+        raise ValidationError({"lesson_id": "This fine has already been confirmed."})
+    lesson = None
+    if lesson_id is not None:
+        lesson = get_object_or_404(
+            Lesson.objects.select_related("person", "instructor"),
+            pk=lesson_id, vehicle_id=fine.vehicle_id, status__in=VISIBLE,
+        )
+    fine.lesson = lesson
+    fine.responsible_note = responsible_note.strip()
+    fine.confirmed_at = clock.now()
+    fine.save(update_fields=["lesson", "responsible_note", "confirmed_at"])
+    return fine_detail(fine)
+
+
 def detail(vehicle):
     dates = latest_dates(vehicle)
     today = timezone.localtime(clock.now()).date()
@@ -42,6 +103,10 @@ def detail(vehicle):
     )
     expenses = list(vehicle.expenses.order_by("-spent_on", "-pk"))
     breakdowns = list(vehicle.breakdowns.order_by("-reported_at", "-pk"))
+    fines = (
+        vehicle.fines.select_related("vehicle", "lesson__person", "lesson__instructor")
+        .order_by("-happened_at", "-pk")
+    )
     return {
         "id": str(vehicle.pk),
         "name": vehicle.name,
@@ -67,6 +132,7 @@ def detail(vehicle):
             if expense.spent_on.year == today.year and expense.spent_on.month == today.month
         ),
         "breakdown_count": len(breakdowns),
+        "fines": [fine_detail(fine) for fine in fines],
     }
 
 

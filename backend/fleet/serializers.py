@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from common.models import VehicleType
-from common.serializers import RefSerializer
+from common.serializers import OffsetDateTimeField, RefSerializer
 
 
 class DueDatesSerializer(serializers.Serializer):
@@ -46,6 +46,41 @@ class VehicleBreakdownSerializer(serializers.Serializer):
     returned_at = serializers.DateTimeField(allow_null=True)
 
 
+class FineLessonSerializer(VehicleLessonSerializer):
+    pickup_starts_at = serializers.DateTimeField(allow_null=True)
+
+
+class FineInputSerializer(serializers.Serializer):
+    vehicle_id = serializers.IntegerField(min_value=1)
+    happened_at = OffsetDateTimeField()
+    amount_paise = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(allow_blank=False)
+
+
+class FineConfirmSerializer(serializers.Serializer):
+    lesson_id = serializers.IntegerField(min_value=1, required=False)
+    responsible_note = serializers.CharField(required=False, allow_blank=False, trim_whitespace=True)
+
+    def validate(self, attrs):
+        if ("lesson_id" in attrs) == ("responsible_note" in attrs):
+            raise serializers.ValidationError({
+                "lesson_id": "Choose a lesson or enter who had the vehicle."
+            })
+        return attrs
+
+
+class FineSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    vehicle = RefSerializer()
+    happened_at = serializers.DateTimeField()
+    amount_paise = serializers.IntegerField()
+    reason = serializers.CharField()
+    suggested_lesson = FineLessonSerializer(allow_null=True)
+    lesson = FineLessonSerializer(allow_null=True)
+    responsible_note = serializers.CharField()
+    confirmed_at = serializers.DateTimeField(allow_null=True)
+
+
 class VehicleSerializer(serializers.Serializer):
     id = serializers.CharField()
     name = serializers.CharField()
@@ -60,3 +95,4 @@ class VehicleSerializer(serializers.Serializer):
     breakdowns = VehicleBreakdownSerializer(many=True)
     cost_this_month_paise = serializers.IntegerField()
     breakdown_count = serializers.IntegerField()
+    fines = FineSerializer(many=True)
