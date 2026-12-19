@@ -1,3 +1,8 @@
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactNode } from 'react'
 import { optionKey } from '@/features/learner/lessonOptions'
@@ -49,7 +54,7 @@ export function Reason({ label = 'Why is the school changing this lesson?', valu
   const id = useId()
   return (
     <div className="grid max-w-xl gap-1">
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
       <Input id={id} className="h-11" required maxLength={500} value={value} disabled={disabled}
         aria-describedby={`${id}-help`} onChange={(event) => onChange(event.target.value)} />
       <p id={`${id}-help`} className="text-sm text-muted-foreground">Kept in the school’s records. The learner doesn’t see it.</p>
@@ -115,24 +120,24 @@ function MoveByHand({ lesson, now, onMoved, onClose }: {
         : (
             <div className="flex flex-wrap gap-3">
               <div className="grid gap-1">
-                <label htmlFor={`${id}-day`} className="text-sm font-medium">Day</label>
+                <Label htmlFor={`${id}-day`} className="text-sm font-medium">Day</Label>
                 <Input id={`${id}-day`} type="date" className="h-11 w-44" required min={today} value={day}
                   disabled={move.isPending}
                   onChange={(event) => { setDay(event.target.value); setTime(''); setLimit(BATCH); choose(null) }} />
               </div>
               <div className="grid gap-1">
-                <label htmlFor={`${id}-time`} className="text-sm font-medium">Time</label>
-                <select id={`${id}-time`} className="h-11 w-44 rounded-md border bg-background px-3" value={time}
+                <Label htmlFor={`${id}-time`} className="text-sm font-medium">Time</Label>
+                <NativeSelect id={`${id}-time`} value={time}
                   disabled={move.isPending}
                   onChange={(event) => { setTime(event.target.value); setLimit(BATCH); choose(null) }}>
                   <option value="">Any, best first</option>
                   {times.map((value) => <option key={value} value={value}>{timeFormat.format(new Date(value))}</option>)}
-                </select>
+                </NativeSelect>
               </div>
             </div>
           )}
-      {day < today && <p role="alert">Choose today or a later date.</p>}
-      {day >= today && slots.isPending && <p role="status">Finding slots…</p>}
+      {day < today && <ErrorMessage>Choose today or a later date.</ErrorMessage>}
+      {day >= today && slots.isPending && <Loading>Finding slots…</Loading>}
       {slots.isError && (
         <div role="alert">
           <p>{slots.error.message}</p>
@@ -145,20 +150,23 @@ function MoveByHand({ lesson, now, onMoved, onClose }: {
       {options.length > 0 && (
         <fieldset disabled={move.isPending} className="grid gap-2">
           <legend className="mb-2 text-sm font-medium">Choose a slot</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {options.slice(0, limit).map((option) => (
-              <label key={optionKey(option)} className="flex min-h-11 items-center gap-3 rounded border p-2 text-sm">
-                <input type="radio" name={`${id}-slot`} className="size-4 shrink-0" checked={current === option}
-                  onChange={() => choose(optionKey(option))} />
-                <span>
-                  <span className="block font-medium">{lessonTime(option.starts_at, option.ends_at)}</span>
-                  {option.instructor.name} · {option.vehicle.name}
-                  <span className="block text-muted-foreground">
-                    {option.breaks.length > 0 ? `Needs ${lesson.learner.name}’s agreement` : option.reason}
+          <div>
+            <RadioGroup className="sm:grid-cols-2" name={`${id}-slot`} aria-label="Choose a slot"
+              disabled={move.isPending} value={current ? optionKey(current) : ''}
+              onValueChange={choose}>
+              {options.slice(0, limit).map((option) => (
+                <Label key={optionKey(option)} className="flex min-h-11 items-center gap-3 rounded-lg border p-3 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-muted has-[:disabled]:opacity-60">
+                  <RadioGroupItem value={optionKey(option)} />
+                  <span>
+                    <span className="block font-medium">{lessonTime(option.starts_at, option.ends_at)}</span>
+                    {option.instructor.name} · {option.vehicle.name}
+                    <span className="block text-muted-foreground">
+                      {option.breaks.length > 0 ? `Needs ${lesson.learner.name}’s agreement` : option.reason}
+                    </span>
                   </span>
-                </span>
-              </label>
-            ))}
+                </Label>
+              ))}
+            </RadioGroup>
           </div>
           {limit < options.length && (
             <Button type="button" variant="outline" className="h-11 w-fit" onClick={() => setLimit(limit + BATCH)}>
@@ -173,15 +181,15 @@ function MoveByHand({ lesson, now, onMoved, onClose }: {
           <ul className="list-disc pl-5">
             {current.breaks.map((need) => <li key={need}>{brokenNeed[need]}</li>)}
           </ul>
-          <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" className="size-4 shrink-0" checked={agreed} disabled={move.isPending}
-              onChange={(event) => setAgreedTo(event.target.checked ? agreement : null)} />
+          <Label className="flex min-h-11 items-center gap-3">
+            <Checkbox checked={agreed} disabled={move.isPending}
+              onCheckedChange={(checked) => setAgreedTo(checked === true ? agreement : null)} />
             {lesson.learner.name} has agreed to this
-          </label>
+          </Label>
         </div>
       )}
       <Reason value={reason} onChange={setReason} disabled={move.isPending} />
-      {move.isError && <p role="alert">{move.error.message}</p>}
+      {move.isError && <ErrorMessage>{move.error.message}</ErrorMessage>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" className="h-11" disabled={!canSubmit}>
           {move.isPending ? 'Moving…' : 'Move lesson'}
@@ -218,7 +226,7 @@ function CancelByHand({ lesson, onCancelled, onClose }: {
       <p>This won’t use up one of {lesson.learner.name}’s lessons.
         {lesson.kind === 'test' && ' It doesn’t cancel the driving test with the RTO.'}</p>
       <Reason value={reason} onChange={setReason} disabled={cancel.isPending} />
-      {cancel.isError && <p role="alert">{cancel.error.message}</p>}
+      {cancel.isError && <ErrorMessage>{cancel.error.message}</ErrorMessage>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="destructive" className="h-11" disabled={!reason.trim() || cancel.isPending}>
           {cancel.isPending ? 'Cancelling…' : 'Cancel this lesson'}

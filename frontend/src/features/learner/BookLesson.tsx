@@ -99,7 +99,8 @@ export function BookLesson({ learnerId, today, kind = 'course', price, onBooked 
           <legend className="mb-2 text-sm font-medium">
             {freshOptions ? 'Fresh options' : 'Free times'}
           </legend>
-          <RadioGroup name="slot" value={currentChoice ? optionKey(currentChoice) : ""}
+          <RadioGroup name="slot" aria-label={freshOptions ? 'Fresh options' : 'Free times'}
+            disabled={booking.isPending} value={currentChoice ? optionKey(currentChoice) : ''}
             onValueChange={value => select(options.find(option => optionKey(option) === value)!)}>
             {options.slice(0, limit).map((option) => (
               <Label key={optionKey(option)} className="flex min-h-11 items-center gap-3 rounded-lg border p-3 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-muted has-[:disabled]:opacity-60">

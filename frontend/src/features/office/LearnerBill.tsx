@@ -1,3 +1,7 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
@@ -39,31 +43,31 @@ function AmountEntry({ kind, save, busy }: { kind: 'payment' | 'charge'; save: (
   }
 
   return (
-    <form onSubmit={submit} className="min-w-0 rounded-lg border p-4">
+    <Card asChild className="grid gap-3 min-w-0 p-4 sm:p-5"><form onSubmit={submit}>
       <fieldset disabled={busy} className="grid gap-2">
         <legend className="mb-2 font-semibold">{kind === 'payment' ? 'Record payment' : 'Add a charge'}</legend>
         {kind === 'payment' ? (
-          <label className="grid gap-1">Payment method
-            <select name="method" className="h-11 rounded-md border bg-background px-2">
+          <Label className="grid gap-1">Payment method
+            <NativeSelect name="method">
               <option value="cash">Cash</option><option value="card">Card</option><option value="upi">UPI</option>
-            </select>
-          </label>
+            </NativeSelect>
+          </Label>
         ) : (
           <>
-            <label className="grid gap-1">Charge type
-              <select name="kind" className="h-11 rounded-md border bg-background px-2">
+            <Label className="grid gap-1">Charge type
+              <NativeSelect name="kind">
                 <option value="government_fee">Government fee</option><option value="licence_service">Licence service</option>
-              </select>
-            </label>
-            <label className="grid gap-1">Description<Input name="description" required maxLength={120} className="h-11" /></label>
+              </NativeSelect>
+            </Label>
+            <Label className="grid gap-1">Description<Input name="description" required maxLength={120} className="h-11" /></Label>
           </>
         )}
-        <label className="grid gap-1" htmlFor={id}>Amount (₹)</label>
+        <Label className="grid gap-1" htmlFor={id}>Amount (₹)</Label>
         <Input id={id} name="amount" inputMode="decimal" required className="h-11" />
-        {error && <p role="alert">{error}</p>}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
         <Button type="submit" className="h-11">{kind === 'payment' ? 'Save payment' : 'Save charge'}</Button>
       </fieldset>
-    </form>
+    </form></Card>
   )
 }
 
@@ -91,27 +95,27 @@ export function LearnerBill() {
     <div className="mx-auto grid max-w-3xl gap-4 print:max-w-none">
       <Link className="justify-self-start py-2 text-primary underline print:hidden" to={`/office/learners/${learnerId}`}>Back to learner</Link>
       <h1 className="text-2xl font-semibold print:hidden">Bill and payments</h1>
-      {bill.isPending && <p role="status">Loading bill…</p>}
-      {bill.isError && <p role="alert">{bill.error.message}</p>}
+      {bill.isPending && <Loading>Loading bill…</Loading>}
+      {bill.isError && <ErrorMessage>{bill.error.message}</ErrorMessage>}
       {bill.data && <>
         <BillCard bill={bill.data} />
         <div className="grid gap-3 print:hidden">
           {bill.data.reminder_due_on && (
-            <section className="grid gap-2 rounded-md border p-4">
+            <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
               <h2 className="font-semibold">Payment reminder</h2>
               <p>Driving test on {plainDate(bill.data.reminder_due_on)}.</p>
               <Button type="button" className="h-11 justify-self-start" disabled={remind.isPending} onClick={() => remind.mutate()}>
                 {remind.isPending ? 'Sending…' : 'Email payment reminder'}
               </Button>
               {remind.isSuccess && <p role="status">Payment reminder sent.</p>}
-              {remind.isError && <p role="alert">{remind.error.message}</p>}
-            </section>
+              {remind.isError && <ErrorMessage>{remind.error.message}</ErrorMessage>}
+            </section></Card>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <AmountEntry key={`payment-${entryCount}`} kind="payment" save={record.mutate} busy={record.isPending} />
             <AmountEntry key={`charge-${entryCount}`} kind="charge" save={record.mutate} busy={record.isPending} />
           </div>
-          {record.isError && <p role="alert">{record.error.message}</p>}
+          {record.isError && <ErrorMessage>{record.error.message}</ErrorMessage>}
           {record.isSuccess && <p role="status">{record.variables && 'payment' in record.variables ? 'Payment saved.' : 'Charge saved.'}</p>}
         </div>
       </>}

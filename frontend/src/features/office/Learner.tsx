@@ -1,3 +1,8 @@
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { ArrowLeft, Receipt } from 'lucide-react'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
 import { Tracks } from '../Tracks'
 import { labels } from '../skillLevels'
 import { BillCard } from '../learner/BillCard'
@@ -42,26 +47,30 @@ export function Learner() {
 
   return (
     <div className="mx-auto grid max-w-4xl gap-4">
-      <Link className="justify-self-start py-2 text-primary underline" to="/office/learners">Back to learners</Link>
-      <h1 className="text-2xl font-semibold">{profile.data?.name ?? 'Learner'}</h1>
-      {profile.data && <p className="text-muted-foreground">{profile.data.phone}</p>}
-      {summary.error && <p role="alert">{summary.error.message}</p>}
-      {row && <><b>{row.course}</b><Tracks tracks={row.tracks} /></>}
-      {row?.next_step && <p>Next step: {row.next_step.title} · {row.next_step.detail}</p>}
+      <Button asChild variant="ghost" className="justify-self-start"><Link to="/office/learners"><ArrowLeft />Back to learners</Link></Button>
+      <Card asChild className="gap-4 p-5"><header>
+        <div>
+          <h1>{profile.data?.name ?? 'Learner'}</h1>
+          {profile.data && <p className="text-muted-foreground">{profile.data.phone}</p>}
+        </div>
+        {summary.error && <ErrorMessage>{summary.error.message}</ErrorMessage>}
+        {row && <><Badge variant="secondary">{row.course}</Badge><Tracks tracks={row.tracks} /></>}
+        {row?.next_step && <p className="rounded-lg bg-muted p-3"><strong>Next step:</strong> {row.next_step.title} · {row.next_step.detail}</p>}
+      </header></Card>
       <h2 className="text-lg font-semibold">Lessons</h2>
-      <DraftedSchedule key={learnerId} learnerId={learnerId} draft={draft} />
+      <DraftedSchedule key={`draft-${learnerId}`} learnerId={learnerId} draft={draft} />
       {history.data?.upcoming.map(lesson => <LessonCard key={lesson.id} lesson={lesson} />)}
       {history.data?.upcoming.length === 0 && <p>No upcoming lessons.</p>}
       <h2 className="text-lg font-semibold">Progress</h2>
       {progress.data?.skills.map(skill => <p key={skill.id}>{skill.name}: {labels[skill.rating!]}</p>)}
       {progress.data?.notes.map(note => <p key={note.starts_at}>{note.instructor}: {note.note}</p>)}
-      {progress.isError && <p role="alert">{progress.error.message}</p>}
+      {progress.isError && <ErrorMessage>{progress.error.message}</ErrorMessage>}
       {progress.data && <Checklist items={progress.data.checklist} editable />}
       <TestReady id={learnerId} />
-      {(profile.isPending || licence.isPending) && <p role="status">Loading learner…</p>}
+      {(profile.isPending || licence.isPending) && <Loading>Loading learner…</Loading>}
       {profile.isError && <LicenceLoadError message={profile.error.message} retry={() => void profile.refetch()} />}
-      {profile.data && <PreferencesEditor key={profile.data.id} profile={profile.data} />}
-      <Documents key={learnerId} id={learnerId} office />
+      {profile.data && <PreferencesEditor key={`preferences-${profile.data.id}`} profile={profile.data} />}
+      <Documents key={`documents-${learnerId}`} id={learnerId} office />
       {licence.isError && <LicenceLoadError message={licence.error.message} retry={() => void licence.refetch()} />}
       {profile.data && licence.data && learnerId && (
         <>
@@ -79,11 +88,13 @@ export function Learner() {
           )}
         </>
       )}
-      <Link className="justify-self-start py-2 text-primary underline" to={`/office/learners/${learnerId}/bill`}>View bill and payments</Link>
-      {bill.error && <p role="alert">{bill.error.message}</p>}
+      <Button asChild variant="outline" className="justify-self-start">
+        <Link to={`/office/learners/${learnerId}/bill`}><Receipt />View bill and payments</Link>
+      </Button>
+      {bill.error && <ErrorMessage>{bill.error.message}</ErrorMessage>}
       {bill.data && <BillCard bill={bill.data} />}
       <h2 className="text-lg font-semibold">Lesson history</h2>
-      {history.isError && <p role="alert">Could not load lesson history. {history.error.message}</p>}
+      {history.isError && <ErrorMessage>Could not load lesson history. {history.error.message}</ErrorMessage>}
       {history.data?.past.map(lesson => <LessonCard key={lesson.id} lesson={lesson} />)}
       {history.data?.past.length === 0 && <p>No past lessons.</p>}
     </div>

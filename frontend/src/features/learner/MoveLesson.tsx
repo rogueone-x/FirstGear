@@ -69,10 +69,11 @@ export function MoveLesson({ lessonId, onMoved, onClose }: {
         options.length === 0 ? <p>No other free times found. Your lesson hasn’t moved.</p> : (
           <>
             <fieldset id={choicesId} disabled={move.isPending} className="grid min-w-0 gap-2">
-              <legend className="mb-2 text-sm font-medium">
+              <legend id={`${choicesId}-label`} className="mb-2 text-sm font-medium">
                 {alternatives !== null ? 'Closest available times' : showOthers ? 'Free times, best first' : current === options[0] ? 'Suggested time' : 'Selected time'}
               </legend>
-              <RadioGroup name={choicesId} value={current ? optionKey(current) : ""}
+              <RadioGroup name={choicesId} aria-labelledby={`${choicesId}-label`}
+                disabled={move.isPending} value={current ? optionKey(current) : ''}
                 onValueChange={select}>
                 {visible.map((option) => (
                   <Label key={optionKey(option)} className="flex min-h-11 items-center gap-3 rounded-lg border p-3 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-muted has-[:disabled]:opacity-60">

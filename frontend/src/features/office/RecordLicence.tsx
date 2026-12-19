@@ -1,3 +1,5 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage } from '@/shared/ui/feedback'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -43,7 +45,7 @@ export function RecordLicence({ learnerId, dates }: { learnerId: string; dates: 
     },
   })
   return (
-    <section className="rounded-lg border p-4">
+    <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
       <h2 className="text-lg font-semibold">{dates.licence ? 'Correct licence details' : 'Record licence'}</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {dates.has_licence_track
@@ -68,12 +70,12 @@ export function RecordLicence({ learnerId, dates }: { learnerId: string; dates: 
             <p id="expiry-error" className="text-sm text-destructive empty:hidden">{errors.expires_on?.message}</p>
           </div>
         )}
-        {save.isError && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
+        {save.isError && <ErrorMessage className="text-sm text-destructive">{save.error.message}</ErrorMessage>}
         {save.isSuccess && <p role="status" className="text-sm">Licence details saved.</p>}
         <Button type="submit" className="h-11 justify-self-start" disabled={save.isPending}>
           {save.isPending ? 'Saving…' : 'Save licence details'}
         </Button>
       </form>
-    </section>
+    </section></Card>
   )
 }

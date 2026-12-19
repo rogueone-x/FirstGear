@@ -1,3 +1,7 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Textarea } from '@/shared/ui/textarea'
+import { NativeSelect } from '@/shared/ui/native-select'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -57,9 +61,9 @@ export function Enquiries() {
     if (licence) create.mutate(licence)
   }
   return (
-    <section className="max-w-xl space-y-4">
+    <Card asChild className="mx-auto max-w-xl grid gap-4 p-4 sm:p-5"><section>
       <Link className="text-primary underline" to="/office/learners">Back to Learners</Link>
-      <h1 className="text-2xl font-semibold">New enquiry</h1>
+      <h1>New enquiry</h1>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-1"><Label htmlFor="enquiry-name">Name</Label>
           <Input id="enquiry-name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></div>
@@ -68,29 +72,29 @@ export function Enquiries() {
         <div className="space-y-1"><Label htmlFor="enquiry-email">Email (optional)</Label>
           <Input id="enquiry-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div className="space-y-1"><Label htmlFor="enquiry-source">Source</Label>
-          <select id="enquiry-source" className="h-11 w-full rounded-lg border bg-background px-3"
+          <NativeSelect id="enquiry-source"
             value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
             <option value="call">Call</option><option value="walk_in">Walk-in</option><option value="whatsapp">WhatsApp</option>
-          </select></div>
+          </NativeSelect></div>
         <div className="space-y-1"><Label htmlFor="enquiry-wants">Vehicle wanted</Label>
-          <select id="enquiry-wants" className="h-11 w-full rounded-lg border bg-background px-3"
+          <NativeSelect id="enquiry-wants"
             value={wants} onChange={(e) => setWants(e.target.value as typeof wants)}>
             <option value="car">Car</option><option value="scooter">Scooter</option>
-          </select></div>
+          </NativeSelect></div>
         <div className="space-y-1"><Label htmlFor="enquiry-licence">Licence status (self-reported)</Label>
-          <select id="enquiry-licence" required className="h-11 w-full rounded-lg border bg-background px-3"
+          <NativeSelect id="enquiry-licence" required
             value={licence} onChange={(e) => setLicence(e.target.value as LicenceStatus)}>
             <option value="" disabled>Select licence status</option>
             <option value="none">{licenceLabels.none}</option>
             <option value="learners">{licenceLabels.learners}</option>
             <option value="full">{licenceLabels.full}</option>
-          </select></div>
+          </NativeSelect></div>
         <div className="space-y-1"><Label htmlFor="enquiry-pickup">Pick-up address (optional)</Label>
           <Input id="enquiry-pickup" value={pickup} onChange={(e) => setPickup(e.target.value)} /></div>
-        {error && <p role="alert">{error}</p>}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
         <Button type="submit" className="min-h-11" disabled={create.isPending}>Record enquiry</Button>
       </form>
-    </section>
+    </section></Card>
   )
 }
 
@@ -125,13 +129,13 @@ export function EnquiryDetail() {
     },
   })
   return (
-    <section className="max-w-xl space-y-4">
+    <Card asChild className="mx-auto max-w-xl grid gap-4 p-4 sm:p-5"><section>
       <Link className="text-primary underline" to="/office/learners">Back to Learners</Link>
-      {person.isPending && <p role="status">Loading the record…</p>}
-      {person.isError && <p role="alert">Could not load this record. {person.error.message}</p>}
+      {person.isPending && <Loading>Loading the record…</Loading>}
+      {person.isError && <ErrorMessage>Could not load this record. {person.error.message}</ErrorMessage>}
       {person.data && (
         <>
-          <h1 className="text-2xl font-semibold">{person.data.name}</h1>
+          <h1>{person.data.name}</h1>
           <p>{person.data.is_enquiry ? 'Enquiry' : 'Learner'} · {person.data.phone}</p>
           <p>Email: {person.data.email || 'Not provided'}</p>
           <p>Source: {person.data.source || 'Not provided'} · Vehicle: {person.data.wants || 'Not provided'}</p>
@@ -144,20 +148,20 @@ export function EnquiryDetail() {
           <h2 className="text-lg font-semibold">Follow-ups</h2>
           {person.data.follow_ups.length === 0 && <p>No follow-ups recorded.</p>}
           <ul className="space-y-2">
-            {person.data.follow_ups.map((row) => <li key={row.id} className="rounded-lg border p-3">
+            {person.data.follow_ups.map((row) => <Card asChild key={row.id} className="grid gap-3 p-4 sm:p-5"><li>
               <p>{row.note}</p><p className="text-sm text-muted-foreground">{row.by.email}</p>
-            </li>)}
+            </li></Card>)}
           </ul>
           <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); followUp.mutate() }}>
             <Label htmlFor="follow-up-note">Follow-up note</Label>
-            <textarea id="follow-up-note" required value={note} onChange={(e) => setNote(e.target.value)}
-              className="min-h-24 w-full rounded-lg border bg-background p-3" />
-            {followUp.isError && <p role="alert">{followUp.error.message}</p>}
+            <Textarea id="follow-up-note" required value={note} onChange={(e) => setNote(e.target.value)}
+              className="min-h-24" />
+            {followUp.isError && <ErrorMessage>{followUp.error.message}</ErrorMessage>}
             <Button type="submit" className="min-h-11" disabled={followUp.isPending}>Record follow-up</Button>
           </form>
         </>
       )}
-    </section>
+    </section></Card>
   )
 }
 
@@ -174,7 +178,7 @@ function EnquiryTrial({ person, refreshTrial }: {
         <>
           <p>Free · One per person</p>
           {licence.isPending && <p role="status">Checking the recorded licence…</p>}
-          {licence.isError && <p role="alert">Could not check the licence. {licence.error.message}</p>}
+          {licence.isError && <ErrorMessage>Could not check the licence. {licence.error.message}</ErrorMessage>}
           {licence.data && (licence.data.road_lessons_bookable ? (
             <BookLesson learnerId={person.id} today={person.today} kind="trial" onBooked={refreshTrial} />
           ) : (
