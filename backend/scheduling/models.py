@@ -35,10 +35,32 @@ HOLDS_SLOT = [
 UPCOMING = [LessonStatus.DRAFTED, LessonStatus.CONFIRMED]
 
 
+class CourseDraft(Record):
+    enrolment = models.ForeignKey("courses.Enrolment", on_delete=models.CASCADE, related_name="drafts")
+    expires_at = models.DateTimeField(db_index=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "course_drafts"
+
+
+class LessonQuerySet(models.QuerySet):
+    def expired_drafts(self, now):
+        return self.filter(status=LessonStatus.DRAFTED, draft__expires_at__lte=now)
+
+    def without_expired_drafts(self, now):
+        return self.exclude(status=LessonStatus.DRAFTED, draft__expires_at__lte=now)
+
+
 class Lesson(Record):
+    objects = LessonQuerySet.as_manager()
+
     person = models.ForeignKey("learners.Person", on_delete=models.PROTECT, related_name="lessons")
     enrolment = models.ForeignKey(
         "courses.Enrolment", on_delete=models.PROTECT, related_name="lessons", null=True, blank=True
+    )
+    draft = models.ForeignKey(
+        CourseDraft, on_delete=models.SET_NULL, related_name="lessons", null=True, blank=True
     )
     instructor = models.ForeignKey(
         "instructors.Instructor", on_delete=models.PROTECT, related_name="lessons"

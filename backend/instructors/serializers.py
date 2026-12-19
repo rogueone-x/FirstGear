@@ -14,6 +14,7 @@ class InstructorLessonSerializer(serializers.Serializer):
     ends_at = serializers.DateTimeField()
     status = serializers.ChoiceField(choices=LessonStatus.choices)
     kind = serializers.ChoiceField(choices=LessonKind.choices)
+    changed_by_school = serializers.BooleanField()
     phone = serializers.CharField()
     pickup_address = serializers.CharField(allow_null=True)
     skills = SkillLevelSerializer(many=True)

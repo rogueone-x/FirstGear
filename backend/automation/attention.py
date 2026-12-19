@@ -18,6 +18,7 @@ from instructors.models import Leave
 from instructors.services import lessons_during
 from learners.models import Person
 from licensing.models import Licence, RTOTest
+from scheduling.models import UPCOMING, Lesson
 
 IST = ZoneInfo("Asia/Kolkata")
 EXPIRY_NOTICE_DAYS = 30
@@ -180,6 +181,33 @@ def breakdown():
 
 
 @attention_rule
+def later_lessons_in_broken_vehicles():
+    """Today's plan is separate from lessons on following days while a car remains out."""
+    tomorrow = local_today() + timedelta(days=1)
+    items = []
+    for vehicle in Vehicle.objects.filter(breakdowns__returned_at=None).distinct():
+        lessons = list(
+            Lesson.objects.filter(
+                vehicle=vehicle, status__in=UPCOMING, starts_at__date__gte=tomorrow
+            ).select_related("person").order_by("starts_at", "pk")
+        )
+        if not lessons:
+            continue
+        names = ", ".join(f"{lesson.person.name} ({timezone.localtime(lesson.starts_at, IST):%d %b})"
+                          for lesson in lessons)
+        items.append(AttentionItem(
+            key=f"breakdown-later:{vehicle.pk}",
+            kind="breakdown-later",
+            urgency="soon",
+            title=f"{vehicle.name} is still out for later lessons",
+            detail=f"{len(lessons)} later lessons need Office to review: {names}.",
+            due_at=lessons[0].starts_at,
+            action={"label": "Review vehicle", "target": f"/office/vehicles/{vehicle.pk}"},
+        ))
+    return items
+
+
+@attention_rule
 def absence():
     """Unlike a vehicle still out of service, leave needs nothing once its lessons are fixed."""
     return [
@@ -301,6 +329,7 @@ def attention_items():
     return sorted(
         items,
         key=lambda item: (
+            0 if item.kind == "breakdown" else 1,
             0 if item.urgency == "now" else 1,
             item.due_at is None,
             item.due_at or datetime.max.replace(tzinfo=IST),

@@ -223,6 +223,54 @@
                 }
             }
         },
+        "/api/drafts": {
+            "post": {
+                "operationId": "drafts_create",
+                "tags": [
+                    "drafts"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DraftBatch"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Draft"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/enquiries": {
             "post": {
                 "operationId": "enquiries_create",
@@ -350,6 +398,105 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/FollowUp"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/fines": {
+            "post": {
+                "operationId": "fines_create",
+                "tags": [
+                    "fines"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FineInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Fine"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/fines/{id}/confirm": {
+            "post": {
+                "operationId": "fines_confirm_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "fines"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FineConfirm"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Fine"
                                 }
                             }
                         },
@@ -721,6 +868,115 @@
                                     "items": {
                                         "$ref": "#/components/schemas/LearnerList"
                                     }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/draft": {
+            "get": {
+                "operationId": "learners_draft_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Draft"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/learners/{learner_id}/draft/accept": {
+            "post": {
+                "operationId": "learners_draft_accept_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "learner_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "learners"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AcceptDraft"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Draft"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -2000,6 +2256,14 @@
     },
     "components": {
         "schemas": {
+            "AcceptDraft": {
+                "type": "object",
+                "properties": {
+                    "draft_id": {
+                        "type": "string"
+                    }
+                }
+            },
             "Action": {
                 "type": "object",
                 "properties": {
@@ -2448,6 +2712,78 @@
                     "type"
                 ]
             },
+            "Draft": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/DraftStatusEnum"
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "today": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/LearnerLesson"
+                        }
+                    },
+                    "still_to_schedule": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "road_lesson_notice": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "expires_at",
+                    "id",
+                    "learner",
+                    "lessons",
+                    "road_lesson_notice",
+                    "status",
+                    "still_to_schedule",
+                    "today"
+                ]
+            },
+            "DraftBatch": {
+                "type": "object",
+                "properties": {
+                    "learner_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "learner_ids"
+                ]
+            },
+            "DraftStatusEnum": {
+                "enum": [
+                    "none",
+                    "ready",
+                    "lapsed",
+                    "accepted"
+                ],
+                "type": "string",
+                "description": "* `none` - none\n* `ready` - ready\n* `lapsed` - lapsed\n* `accepted` - accepted"
+            },
             "DueDates": {
                 "type": "object",
                 "properties": {
@@ -2626,6 +2962,135 @@
                 ],
                 "type": "string",
                 "description": "* `expiring` - expiring\n* `expired` - expired"
+            },
+            "Fine": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "happened_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "amount_paise": {
+                        "type": "integer"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "suggested_lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FineLesson"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FineLesson"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "responsible_note": {
+                        "type": "string"
+                    },
+                    "confirmed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "confirmed_at",
+                    "happened_at",
+                    "id",
+                    "lesson",
+                    "reason",
+                    "responsible_note",
+                    "suggested_lesson",
+                    "vehicle"
+                ]
+            },
+            "FineConfirm": {
+                "type": "object",
+                "properties": {
+                    "lesson_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "responsible_note": {
+                        "type": "string"
+                    }
+                }
+            },
+            "FineInput": {
+                "type": "object",
+                "properties": {
+                    "vehicle_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "happened_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "amount_paise": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "happened_at",
+                    "reason",
+                    "vehicle_id"
+                ]
+            },
+            "FineLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "pickup_starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "instructor",
+                    "learner",
+                    "pickup_starts_at",
+                    "starts_at"
+                ]
             },
             "FollowUp": {
                 "type": "object",
@@ -2807,6 +3272,9 @@
                     "kind": {
                         "$ref": "#/components/schemas/LessonKindEnum"
                     },
+                    "changed_by_school": {
+                        "type": "boolean"
+                    },
                     "phone": {
                         "type": "string"
                     },
@@ -2829,6 +3297,7 @@
                     }
                 },
                 "required": [
+                    "changed_by_school",
                     "ends_at",
                     "id",
                     "kind",
@@ -2896,11 +3365,20 @@
                     },
                     "lessons_left": {
                         "type": "integer"
+                    },
+                    "drafted_lessons": {
+                        "type": "integer"
+                    },
+                    "road_lesson_notice": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "required": [
+                    "drafted_lessons",
                     "lessons_left",
-                    "next_lesson"
+                    "next_lesson",
+                    "road_lesson_notice"
                 ]
             },
             "LearnerLesson": {
@@ -4103,6 +4581,12 @@
                     },
                     "breakdown_count": {
                         "type": "integer"
+                    },
+                    "fines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Fine"
+                        }
                     }
                 },
                 "required": [
@@ -4111,6 +4595,7 @@
                     "cost_this_month_paise",
                     "due_dates",
                     "expenses",
+                    "fines",
                     "id",
                     "lessons",
                     "model",

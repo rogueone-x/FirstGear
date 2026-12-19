@@ -101,14 +101,14 @@ Then:
 
 Starts when a learner's licence is recorded, or on enrolment if they already have one.
 
-1. The target is the day before the driving test, or before the earliest possible test date.
-2. Spread the lessons evenly between tomorrow and the target. These are the ideal dates.
-3. Place each in date order, searching 3 days either side of its ideal date.
+1. The target is the day before the booked driving test or the earliest possible test date. Once the earliest date has passed and no test is booked, use the existing Priority deadline (licence expiry). Refresher has no test deadline and uses full-licence expiry as its target.
+2. Spread the lessons still to schedule evenly between tomorrow and the target, skipping dates already occupied by the learner's lessons or tests. These are the ideal dates.
+3. Place each in date order, searching 3 days either side of its ideal date within the drafting window. The held lesson or pick-up must start at or after the draft expires.
 4. If the target is too close to fit them all at one a day, continue past it, up to the licence's expiry.
 5. Save as `drafted`. They hold their slots for 24 hours.
-6. Lessons that can't be placed stay unscheduled and raise an Attention Item.
+6. Lessons that can't be placed stay unscheduled and are shown in the learner's draft and Office's draft results.
 
-The learner accepts all of them in one tap. They can move any before or after accepting.
+The learner accepts all of them in one tap. They can move a drafted lesson before accepting, or move a confirmed lesson after acceptance.
 
 ## Use 2: move a lesson
 

@@ -54,3 +54,18 @@ class VehicleExpense(Record):
 
     class Meta:
         db_table = "vehicle_expenses"
+
+
+class Fine(Record):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="fines")
+    happened_at = models.DateTimeField()
+    amount_paise = models.PositiveBigIntegerField()
+    reason = models.TextField()
+    lesson = models.ForeignKey(
+        "scheduling.Lesson", on_delete=models.PROTECT, null=True, blank=True, related_name="fines"
+    )
+    responsible_note = models.TextField(blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "fines"

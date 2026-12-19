@@ -36,7 +36,7 @@ If several apply, show the highest in this order: pay before test, test booked, 
 
 ### Lessons
 - **Shows:** upcoming, then past. Each has the date, time, instructor, vehicle and pick-up.
-- **Drafted schedule:** a full list with **Accept all 20**. Any can be moved first. It shows when the draft lapses.
+- **Drafted schedule:** a full list with **Accept all 20**. A drafted lesson can be changed first. It shows when the draft lapses and how many lessons are still unscheduled. After lapse, ask Office for a fresh draft.
 - **Move:** the best slot is selected, with its reason. **See other free times** opens the list.
 - **Full time:** "7:00 AM is full. Closest: 7:45 AM today, 7:00 AM Wednesday."
 - **Under 3 hours to go:** Move is replaced by "It's less than 3 hours away, so this can't be moved." Cancel still works and warns first.
@@ -79,7 +79,8 @@ Based on prototype variant C, with parts of B.
 - **Middle:** the day board, vehicles against 6 AM to 8 PM. A switch shows instructors instead.
 - **Bottom:** the selected Recovery Plan. Each lesson shows what changes, why this fix, and a way to choose another.
 - **Waiting learner:** a banner with **Call**, above the plan.
-- **Main button:** **Approve 4 and notify**. The number is how many are ready.
+- **Main button (ticket 10):** **Approve 4 fixes**. The number is how many are ready.
+  Ticket 11 adds notification and changes the label to **Approve 4 and notify**.
 
 | Lesson on the board | Look |
 |---|---|
@@ -89,12 +90,14 @@ Based on prototype variant C, with parts of B.
 | Needs a decision | Solid, labelled "Decide" |
 | Moved and told | Tick |
 
-- **After approving:** "4 learners told. 1 lesson still needs you." Email failures are named, with a Call button.
+- **After approving (ticket 10):** "4 lessons moved. 1 lesson still needs you."
+  Ticket 11 adds learner notifications and names any email failures, with a Call button.
 - **Nothing wrong:** "Nothing needs fixing", with the day board.
 - **Moving by hand:** select a lesson, then choose a slot. Dragging isn't needed.
 
 ### Learners
 - **List:** name, phone, course, and where they are on each track. Filters: enquiries, waiting for licence, ready for test, owes money.
+- **Draft selected courses:** select learners with a recorded valid licence. The results show how many lessons were drafted and how many remain unscheduled for each learner.
 - **New enquiry:** one short form. A known phone number opens the existing record.
 - **Learner page:** tracks and next step on top, then lessons, progress, documents, licence, bill and history.
 - **Enrol:** asks only for what is missing.

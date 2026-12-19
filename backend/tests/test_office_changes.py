@@ -376,3 +376,40 @@ def test_after_two_school_changes_the_learner_sees_where_the_lesson_first_was(
     (option,) = slots_on(school, lesson, TUESDAY)
     move(school, lesson, option, reason="A car is free again")
     assert next_lesson(learner)["changed_from"] is None
+
+
+def test_a_draft_moved_with_an_override_can_still_be_accepted(
+    priya, deepa, car, office, log_in, clock
+):
+    enrolment = enrol(priya.person)
+    enrolment.included_lessons = 1
+    enrolment.save()
+    school, learner = log_in(office), log_in(priya)
+    (draft,) = school.post(
+        "/api/drafts", {"learner_ids": [priya.person_id]}, format="json"
+    ).json()
+    drafted = enrolment.lessons.get()
+    cant_do_wednesdays(priya.person, deepa)
+    (option,) = slots_on(school, drafted, WEDNESDAY)
+    need = option["breaks"]
+    assert need == ["LEARNER_AVAILABLE"]
+    moved = move(school, drafted, option, reason="Agreed by phone", override=need)
+    assert moved.status_code == 200, moved.json()
+    assert moved.json()["status"] == "drafted"
+    assert moved.json()["changed_from"]["starts_at"] == draft["lessons"][0]["starts_at"]
+
+    accepted = learner.post(f"/api/learners/{priya.person_id}/draft/accept", {}, format="json")
+    assert accepted.status_code == 200, accepted.json()
+    assert next_lesson(learner)["starts_at"] == option["starts_at"]
+
+
+def test_office_cannot_change_a_draft_that_has_lapsed(priya, deepa, car, office, log_in, clock):
+    enrolment = enrol(priya.person)
+    school = log_in(office)
+    school.post("/api/drafts", {"learner_ids": [priya.person_id]}, format="json")
+    drafted = enrolment.lessons.order_by("-starts_at").first()
+    clock.advance(hours=24)
+    for response in (
+        school.get(f"/api/lessons/{drafted.pk}/move"), cancel(school, drafted, reason="Late")
+    ):
+        assert (response.status_code, response.json()["code"]) == (409, "DRAFT_LAPSED")

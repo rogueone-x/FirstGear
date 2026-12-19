@@ -68,8 +68,13 @@ def _leave_recorded(leave):
     }
 
 
-@transaction.atomic
 def approve(plan_id, user):
+    lessons.release_expired_drafts(clock.now())
+    return _approve(plan_id, user)
+
+
+@transaction.atomic
+def _approve(plan_id, user):
     """Move every lesson whose fix still holds, all at once. The others stay open for Office."""
     fleet.hold_all_in_service()  # Before the plan, as `return_vehicle` does
     instructors.hold_all_availability()
@@ -156,11 +161,11 @@ def _lock_plan(plan_id):
 
 def _lock_items(plan):
     items = (
-        plan.items.select_related("lesson__person", "lesson__vehicle")
+        plan.items.select_related("lesson__person", "lesson__vehicle", "lesson__draft")
         .select_for_update(of=("self", "lesson"))
-        .order_by("pk")
+        .order_by("lesson_id")
     )
-    return list(items)
+    return sorted(items, key=lambda item: item.pk)
 
 
 def _search_days():
@@ -210,15 +215,18 @@ def _find_options(items, plan, school, choose_for=frozenset()):
         item.save(update_fields=["options", "chosen", "decision_reason"])
 
 
-def _rest_of_today(lessons):
+def _rest_of_today(schedule):
     """Those of these lessons that could still take place today, in the order of the Day."""
     now = timezone.localtime(clock.now())
     midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
-    return list(
-        lessons.filter(status__in=UPCOMING, ends_at__gt=now, starts_at__lt=midnight)
-        .select_related("person", "vehicle")
-        .order_by("starts_at", "pk")
+    affected = (
+        schedule.without_expired_drafts(now)
+        .filter(status__in=UPCOMING, ends_at__gt=now, starts_at__lt=midnight)
+        .select_related("person", "vehicle", "draft")
+        .order_by("pk")
+        .select_for_update(of=("self",))
     )
+    return sorted(affected, key=lambda lesson: (lesson.starts_at, lesson.pk))
 
 
 def _add_items(plan, affected):

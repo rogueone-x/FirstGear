@@ -100,7 +100,9 @@ rating. Order is `needs_work`, `getting_there`, `confident`, then vehicle type
 and curriculum position within a level. Non-empty notes from completed lessons
 are `{ instructor, starts_at, note }`, newest lesson first.
 
-Ticket 05 supplies `next_lesson` (a Lesson or null) and `lessons_left` on Home. The remaining Home fields below are added in later tickets.
+Home supplies `next_lesson` (a Lesson or null), `lessons_left`, `drafted_lessons`
+(the number waiting for review) and `road_lesson_notice` (a message or null).
+The remaining Home fields below are added in later tickets.
 
 ```json
 GET /learners/me/home
@@ -112,6 +114,36 @@ GET /learners/me/home
   "banners": [{ "id": "55", "text": "Your 7:15 AM lesson is now in Car 3.", "lesson_id": "812" }]
 }
 ```
+
+### Course drafts (ticket 19)
+
+`GET /learners/{id}/draft` returns:
+
+```ts
+{
+  id: string | null,
+  learner: Ref,
+  status: "none" | "ready" | "lapsed" | "accepted",
+  expires_at: string | null, // 24 hours from drafting, application Clock
+  today: string,             // local school date
+  lessons: Lesson[],        // current drafted lessons, by time; empty after lapse or acceptance
+  still_to_schedule: number | null, // includes any lessons the engine couldn't place; null without a course
+  road_lesson_notice: string | null
+}
+```
+
+`POST /drafts` accepts `{ "learner_ids": ["42", "44"] }`. It returns one draft
+summary per learner in the input order, with duplicates removed. Placement
+itself follows Priority. An unexpired draft keeps its existing reservations;
+learners without a valid licence or an active course don't receive new drafts.
+
+`POST /learners/{id}/draft/accept` confirms all held lessons in one transaction
+and returns the updated draft summary. Send `{ "draft_id": "10" }` to confirm
+the draft that was reviewed; omitting it targets the current draft. Accepting a
+lapsed or superseded draft returns `409 DRAFT_LAPSED`. Repeating a successful
+acceptance of the same draft is safe. If any slot is no longer valid,
+`SLOT_TAKEN` leaves the entire draft unconfirmed and offers fresh times for that
+lesson.
 
 ## Lessons
 
@@ -128,7 +160,7 @@ GET /learners/me/home
 Instructor Today returns `{ "date", "now", "lessons", "next_working_day" }`, where
 `next_working_day` is a local date or null if no shift has available time outside
 leave within one year. Lessons include `id`, `learner` and `vehicle` references,
-`starts_at`, `ends_at`, `status`, `kind`, `phone`, and `pickup_address` (null when
+`starts_at`, `ends_at`, `status`, `kind`, `changed_by_school`, `phone`, and `pickup_address` (null when
 there is no pick-up). Each lesson also includes `skills` in Progress order for
 that vehicle type, with unrated skills (`rating: null`) last. Today highlights
 and preselects up to three `needs_work` or `getting_there` skills. `new_to_you`
@@ -153,7 +185,7 @@ Report breakdown calls
 - A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
-- For a learner's move, `GET /lessons/{id}/move` returns `{ "options": MoveOption[] }`, excluding the existing start and covering seven school-calendar days either side of it, never in the past. `POST` moves the same confirmed lesson in place without using it up, and returns the updated Lesson. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson.
+- For a learner's move, `GET /lessons/{id}/move` returns `{ "options": MoveOption[] }`, covering seven school-calendar days either side of the existing start, never in the past. It excludes the existing start for a confirmed lesson and the existing slot for a drafted lesson. `POST` moves the same lesson in place without using it up, and returns the updated Lesson with the same status. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson. A draft keeps its original expiry, and neither its lesson nor its pick-up may start before that expiry.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
 - Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
 - A `MoveOption` is an Option plus `breaks`, the Needs that Office has to override to use it. It is always empty for a learner.
@@ -206,6 +238,9 @@ GET /recovery-plans/9
 - When a lesson is in two open plans, such as for its car and its instructor, approving it in one also marks it as moved in the other.
 - A lesson that Office or its learner moves by hand, away from the missing car or instructor, is no longer open in the plan. Approving leaves it where it is.
 - An open plan for a breakdown is an Attention Item, `breakdown:{id}`, whose action opens `/office/recovery-plans/{id}`.
+- While the vehicle remains out of service, upcoming lessons on subsequent dates raise a
+  separate `breakdown-later:{vehicle id}` Attention Item linking to its vehicle page.
+  The current-day breakdown is always first; later lessons are not added to today's plan.
 
 `approve` returns:
 
@@ -218,6 +253,8 @@ GET /recovery-plans/9
 - Approving twice is harmless, because applied items are skipped.
 - An item's `is_open` is false once its lesson has moved, been cancelled or taken place. Only open items can be chosen for or approved.
 - An item's `told` is true once its fix is applied, and its `lesson` then shows the new place.
+- In ticket 10, `told` marks application only; learner messages and email are ticket 11.
+  Office Today says how many fixes moved, not how many learners were notified.
 - The plan stays open when every item is applied, until the vehicle returns. Choosing or approving in a closed plan is `INVALID`.
 
 Choosing another option returns the whole plan. Fixes that still hold stay as they are. One that clashes with the new choice gets a new fix. Undecided items get fresh options and stay undecided, and so does the chosen item if its option has just gone. A lesson that was cancelled or has taken place is skipped.
@@ -231,7 +268,7 @@ Choosing another option returns the whole plan. Fixes that still hold stay as th
 `GET /attention` returns an array of `AttentionItem`. The licence rules consider the
 latest learner's licence issued on or before today for each enrolled person. A full
 licence issued by today or a passed driving test resolves both rules. A pending driving
-test suppresses the booking item; a failed test does not. Expired learner's licences
+ test suppresses the booking item; a failed test does not. Expired learner's licences
 remain visible until resolved. Both items are due at the end of the licence expiry
 date in Asia/Kolkata, are `now` on or after that date and `soon` before it, and are
 sorted by urgency, deadline and stable key. Actions link to the Office learner list.
@@ -244,7 +281,7 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `POST /learners/{id}/enrol` | O L | Course and signature |
 | `POST /learners/{id}/documents` | L O | Upload |
 | `POST /documents/{id}/check` | O | |
-| `POST /learners/{id}/licences` | O | Record or correct licence dates; ticket 19 adds drafting |
+| `POST /learners/{id}/licences` | O | Record or correct licence dates and draft lessons still to schedule |
 | `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
 | `POST /tests/{id}/result` | O | Passed or failed |
 | `POST /learners/{id}/payments` | O | |
@@ -302,7 +339,9 @@ Validity includes the expiry date, using Asia/Kolkata dates from the application
 
 Booking callers must use `licensing.services.require_road_licence(person, on_date)`
 within their confirmation transaction for the lesson's local date, including trials.
-Drafting remains ticket 19; there is no booking endpoint in ticket 18.
+Recording the licence used by an active course creates its draft in the same
+transaction when lessons remain and there is no live draft. The licence response
+shape stays the same; read the schedule from the draft endpoint.
 
 Licence reminders are checked every minute by the `licence-reminders` Compose service:
 when the 30-day wait ends, within 30 days of expiry, and after expiry. Late runs catch
@@ -315,8 +354,8 @@ command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
-| `GET /vehicles` | O | Vehicle list with papers, lessons, expenses, breakdowns and monthly cost |
-| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services, lessons, expenses and breakdowns; renew due dates |
+| `GET /vehicles` | O | Vehicle list with papers, lessons, expenses, breakdowns, fines and monthly cost |
+| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services, lessons, expenses, breakdowns and fines; renew due dates |
 | `POST /vehicles/{id}/expenses` | O | Record a vehicle expense |
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
@@ -326,12 +365,12 @@ command in the same process as the replaced Clock.
 ### Vehicle papers and services (ticket 31)
 
 `GET /vehicles` returns every vehicle in the same shape as `GET /vehicles/{id}`:
-`{ id, name, type, model, registration, due_dates, out_of_service, next_due, lessons }`.
+`{ id, name, type, model, registration, due_dates, out_of_service, next_due, lessons, fines }`.
 `due_dates` has `insurance`, `rc`, `puc`, `permit` and `service`, each a date or
 `null` when not recorded. `next_due` is the earliest recorded date. `lessons`
 lists non-cancelled lessons, latest first, each with `id`, learner and instructor
 references, `starts_at` and `ends_at`. `out_of_service` means an open breakdown.
-Fines remain for a later ticket.
+`fines` is described below.
 
 `PUT /vehicles/{id}` accepts `{ "due_dates": { "insurance": "2028-01-17" } }`
 with one or more dates; omitted kinds stay unchanged. Renewal adds a due-date
@@ -363,6 +402,42 @@ paise; dates use `YYYY-MM-DD` and timestamps include an offset.
 expense with its `id` and HTTP 201. The amount must be a positive whole number
 of paise; invalid amounts return 422 `INVALID` with `field: "amount_paise"`.
 Only Office can record expenses.
+
+### Trace a fine (ticket 42)
+
+`POST /fines` takes `{ vehicle_id, happened_at, amount_paise, reason }` and returns
+the new fine (201). `happened_at` requires an ISO timestamp with an offset;
+`amount_paise` must be a positive whole number. The response and the `fines`
+array on both vehicle endpoints contain:
+
+```ts
+type LessonMatch = {
+  id: string, learner: Ref, instructor: Ref,
+  starts_at: string, ends_at: string, pickup_starts_at: string | null
+}
+
+{
+  id: string, vehicle: Ref, happened_at: string, amount_paise: number,
+  reason: string, suggested_lesson: LessonMatch | null,
+  lesson: LessonMatch | null,
+  responsible_note: string,
+  confirmed_at: string | null
+}
+```
+
+The suggestion is the vehicle's non-cancelled lesson whose busy range contains
+the fine's time (start inclusive, end exclusive). Its range begins 15 minutes
+early only when it has a pick-up. An expired draft is not suggested. Creating
+a fine never assigns a responsible lesson or note. Until confirmation, the
+suggestion is recalculated from current lessons; after confirmation it is null.
+
+`POST /fines/{id}/confirm` requires **either** `{ "lesson_id": "12" }` to
+accept or correct the suggestion, **or** `{ "responsible_note": "Office driver" }`
+when no lesson should be assigned. A corrected lesson must belong to the fine's
+vehicle and must not be cancelled; Office may choose a different time if the
+fine's reported time was wrong. It returns the updated fine (200) and records
+`confirmed_at` from the application Clock. A second confirmation is refused.
+Only Office may create or confirm fines. Vehicle fines are newest first.
 
 `GET /day` defaults to the date of the replaceable clock in Asia/Kolkata; `date` is an
 optional `YYYY-MM-DD`. The board always covers 6 AM–8 PM local time. The response

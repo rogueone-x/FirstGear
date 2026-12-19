@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Link, useParams } from 'react-router'
 import { z } from 'zod'
+import { useDraft } from '@/features/learner/courseDraft'
+import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
 import { useLicenceDates, type LicenceDates } from '@/features/learner/licenceDates'
 import { LicenceDatesCard, LicenceLoadError } from '@/features/learner/LicenceDatesCard'
 import { api, unwrap } from '@/shared/api/client'
@@ -39,6 +41,7 @@ function RecordLicence({ learnerId, dates }: { learnerId: string; dates: Licence
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['licence', learnerId] }),
         queryClient.invalidateQueries({ queryKey: ['learners'] }),
+        queryClient.invalidateQueries({ queryKey: ['course-draft', learnerId] }),
       ])
     },
   })
@@ -88,6 +91,7 @@ export function Learner() {
     enabled: Boolean(learnerId),
   })
   const licence = useLicenceDates(learnerId)
+  const draft = useDraft(learnerId)
 
   return (
     <div className="mx-auto grid max-w-4xl gap-4">
@@ -103,6 +107,7 @@ export function Learner() {
             <LicenceDatesCard dates={licence.data} />
             <RecordLicence key={`${learnerId}-${licence.data.has_licence_track}`} learnerId={learnerId} dates={licence.data} />
           </div>
+          <DraftedSchedule key={learnerId} learnerId={learnerId} draft={draft} />
           {licence.data.reminders.some((reminder) => reminder.failed) && (
             <p role="status" className="rounded-lg border p-4 text-destructive">
               A licence reminder could not be delivered. Check the learner’s email and SMTP settings. The reminder service will retry automatically.

@@ -117,15 +117,17 @@ function AffectedLesson({ item, onChoose, disabled }: {
   )
 }
 
-/** A plain list for now. Ticket 10 builds the finished screen. */
-export function RecoveryPlan() {
-  const { planId = '' } = useParams()
+/** The same plan can be opened on its own or docked beneath the Day. */
+export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
+  const { planId: routePlanId = '' } = useParams()
+  const planId = dockedPlanId ?? routePlanId
   const queryClient = useQueryClient()
   const plan = useQuery({
     queryKey: ['recovery-plan', planId],
     queryFn: () => unwrap(api.GET('/api/recovery-plans/{plan_id}', {
       params: { path: { plan_id: planId } },
     })),
+    refetchInterval: 5_000,
   })
   const [affected, setAffected] = useState<string[]>([])
   const choose = useMutation({
@@ -181,7 +183,7 @@ export function RecoveryPlan() {
   const busy = choose.isPending || approve.isPending || returnVehicle.isPending
   return (
     <section className="max-w-3xl space-y-4" aria-labelledby="plan-title">
-      <Link className="text-primary underline" to="/office">Back to Today</Link>
+      {!dockedPlanId && <Link className="text-primary underline" to="/office">Back to Today</Link>}
       <h1 id="plan-title" className="text-2xl font-semibold">Recovery Plan: {cause.title}</h1>
       {closed_at
         ? <p role="status">This plan is closed.</p>
@@ -189,7 +191,8 @@ export function RecoveryPlan() {
       {waiting && (
         <p className="rounded-lg border p-4">
           <b>{waiting.learner.name} is waiting now.</b>{' '}
-          <a className="text-primary underline" href={`tel:${waiting.phone}`}>Call {waiting.phone}</a>
+          <a className="inline-block min-h-11 rounded border px-4 py-2 text-primary underline"
+            href={`tel:${waiting.phone}`}>Call {waiting.phone}</a>
         </p>
       )}
       {items.length === 0 && <p>No lessons are affected.</p>}
@@ -210,7 +213,7 @@ export function RecoveryPlan() {
       {approve.isSuccess && <p role="status">{outcome(approve.data)}</p>}
       {!closed_at && ready > 0 && (
         <Button className="h-11" disabled={busy} onClick={() => approve.mutate()}>
-          Approve {ready}
+          Approve {ready} {ready === 1 ? 'fix' : 'fixes'}
         </Button>
       )}
       {!closed_at && vehicle && (

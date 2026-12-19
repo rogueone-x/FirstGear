@@ -34,7 +34,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
         {lesson.pickup_address ? `Pick-up: ${lesson.pickup_address}` : 'No home pick-up'}
       </p>
       <p>{statusLabel[lesson.status]}</p>
-      {lesson.changed_by_school && lesson.can_cancel && (
+      {lesson.changed_by_school && (lesson.can_move || lesson.can_cancel) && (
         <div className="mt-1 grid gap-2 border-t pt-2">
           <p className="font-semibold">The school changed this lesson</p>
           {lesson.changed_from && (
@@ -43,7 +43,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
               <Details title="Now" place={lesson} />
             </div>
           )}
-          <p>You can move or cancel this free of charge.</p>
+          <p>You can {lesson.can_cancel ? 'move or cancel' : 'move'} this free of charge.</p>
         </div>
       )}
     </article>

@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ('fleet', '0002_vehicleexpense'),
         ('instructors', '0002_instructor_hourly_rate_paise_instructor_is_woman_and_more'),
-        ('scheduling', '0003_lesson_changes'),
+        ('scheduling', '0004_course_drafts'),
     ]
 
     operations = [
