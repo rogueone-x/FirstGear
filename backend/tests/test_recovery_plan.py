@@ -83,6 +83,7 @@ def test_car_7_gives_the_expected_plan(scene):
         "kind": "breakdown",
         "title": "Car 7 won't start",
         "vehicle": {"id": car_7, "name": "Car 7"},
+        "instructor": None,
     }
     assert plan["closed_at"] is None
     assert [(i["lesson"]["learner"]["name"], chosen(i)) for i in plan["items"]] == [

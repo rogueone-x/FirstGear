@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from automation.models import RecoveryPlan
 from common.serializers import RefSerializer
+from instructors.serializers import InstructorSerializer
 from scheduling.serializers import DayLessonSerializer, OptionSerializer
 
 
@@ -26,10 +27,17 @@ class BreakdownReportedSerializer(serializers.Serializer):
     affected_lessons = serializers.IntegerField()
 
 
+class LeaveRecordedSerializer(InstructorSerializer):
+    recovery_plan_id = serializers.CharField(
+        allow_null=True, help_text="The plan for today's lessons. Null if none needs a fix."
+    )
+
+
 class RecoveryCauseSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=RecoveryPlan.Cause.choices)
     title = serializers.CharField()
-    vehicle = RefSerializer()
+    vehicle = RefSerializer(allow_null=True, help_text="Null for an absence.")
+    instructor = RefSerializer(allow_null=True, help_text="Null for a breakdown.")
 
 
 class WaitingLearnerSerializer(serializers.Serializer):
