@@ -11,7 +11,7 @@ from common import clock
 from common.errors import ApiError, ErrorSerializer, invalid, not_allowed
 from learners import journey
 from learners.models import Person
-from notifications.services import unseen_banners
+from notifications.services import call_if_unreached, unseen_banners
 from scheduling import drafts, lessons, services, unplaced
 from scheduling.models import LessonKind, LessonStatus
 from scheduling.serializers import (
@@ -28,6 +28,7 @@ from scheduling.serializers import (
     LearnerScheduleSerializer,
     LessonCancelledSerializer,
     LessonMarkedSerializer,
+    MovedLessonSerializer,
     MoveLessonSerializer,
     MoveOptionSerializer,
     MoveOptionsQuerySerializer,
@@ -161,7 +162,7 @@ class MoveLessonView(APIView):
 
     @extend_schema(
         request=MoveLessonSerializer,
-        responses={200: LearnerLessonSerializer, 409: ErrorSerializer, 422: ErrorSerializer},
+        responses={200: MovedLessonSerializer, 409: ErrorSerializer, 422: ErrorSerializer},
     )
     def post(self, request, lesson_id):
         data = MoveLessonSerializer(data=request.data)
@@ -171,7 +172,7 @@ class MoveLessonView(APIView):
         if learner_id is None:
             _require_reason(asked)
         try:
-            lesson = lessons.move_lesson(
+            lesson, message = lessons.move_lesson(
                 lesson_id, user=request.user, learner_id=learner_id, **asked
             )
         except lessons.SlotTaken:
@@ -190,7 +191,14 @@ class MoveLessonView(APIView):
                 else "That slot is no longer available. The lesson hasn't moved.",
                 options=MoveOptionSerializer(fresh.options, many=True).data,
             ) from None
-        return Response(LearnerLessonSerializer(lesson).data)
+        return _change_response(MovedLessonSerializer(lesson), message)
+
+
+def _change_response(serializer, message):
+    data = serializer.data
+    if phone := call_if_unreached(message):
+        data["call_phone"] = phone
+    return Response(data)
 
 
 def _require_reason(asked):
@@ -211,13 +219,13 @@ class CancelLessonView(APIView):
         learner_id = _asking_learner(request)
         if learner_id is None:
             _require_reason(data.validated_data)
-        lesson = lessons.cancel_lesson(
+        lesson, message = lessons.cancel_lesson(
             lesson_id,
             learner_id=learner_id,
             user=request.user,
             **data.validated_data,
         )
-        return Response(LessonCancelledSerializer(lesson).data)
+        return _change_response(LessonCancelledSerializer(lesson), message)
 
 
 class DraftView(APIView):

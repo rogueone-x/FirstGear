@@ -15,6 +15,7 @@ from fleet import services as fleet
 from instructors import services as instructors
 from learners.models import Person
 from licensing.services import require_road_licence
+from notifications.services import lesson_place, manual_change
 from scheduling import engine, services
 from scheduling.models import UPCOMING, Lesson, LessonChange, LessonKind, LessonStatus
 
@@ -379,18 +380,21 @@ def move_lesson(
 
             # Keep the original reservation until the replacement has been validated.
             drafted = lesson.status == LessonStatus.DRAFTED
+            message = None
             if learner_id is None:
+                before = lesson_place(lesson.starts_at, lesson.instructor.name, lesson.vehicle.name)
                 move_by_school(lesson, option, user, reason)
+                message = manual_change(lesson, before)
             else:
                 if drafted:
                     _record_move(lesson, option, user, "Draft time changed")
                 _place(lesson, option)
                 lesson.save(update_fields=PLACE)
             if drafted:
-                return lesson_data(lesson, school.now, None)
+                return lesson_data(lesson, school.now, None), message
             enrolment = services.active_enrolment(lesson.person)
             left, _ = course_counts(enrolment, school.now)
-            return lesson_data(lesson, school.now, _next_number(lesson, enrolment, left))
+            return lesson_data(lesson, school.now, _next_number(lesson, enrolment, left)), message
     except IntegrityError as exc:
         if not is_overlap(exc):
             raise
@@ -443,7 +447,7 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None,
     if lesson.kind == LessonKind.EXTRA and not keeps:
         remove_extra(lesson)
     lesson.save(update_fields=["status", "uses_lesson"])
-    return lesson
+    return lesson, manual_change(lesson) if learner_id is None else None
 
 
 def _can_move_status(lesson, now):

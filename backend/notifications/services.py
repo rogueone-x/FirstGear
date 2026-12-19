@@ -2,6 +2,7 @@ import logging
 
 from django.core.mail import send_mail
 from django.db import transaction
+from django.utils import timezone
 
 from notifications.models import Message
 
@@ -41,6 +42,32 @@ def _deliver(message_id, recipient, subject, body):
 
 def unseen_banners(person):
     return person.messages.filter(seen_at=None, reminder_key=None).order_by("-created_at", "-pk")
+
+
+def lesson_place(start, instructor, vehicle):
+    return f"{timezone.localtime(start):%A, %-d %B at %-I:%M %p} with {instructor} in {vehicle}"
+
+
+def manual_change(lesson, before=None):
+    """Office's internal reason must never be included in a learner message."""
+    place = lesson_place(lesson.starts_at, lesson.instructor.name, lesson.vehicle.name)
+    if before:
+        body = f"FirstGear moved your lesson.\nBefore: {before}.\nNow: {place}."
+    elif lesson.kind == "test":
+        body = f"FirstGear cancelled your car reservation for {place}. Your RTO test is still booked."
+    else:
+        body = f"FirstGear cancelled your lesson for {place}. No lesson was used."
+    return send_message(person=lesson.person, kind="lesson-change", subject="FirstGear: lesson change",
+                        body=body, lesson=lesson)
+
+
+def call_if_unreached(message):
+    """Read the outcome of this specific change after its transaction commits."""
+    if message is None:
+        return None
+    message.refresh_from_db(fields=["email_status"])
+    if message.email_status in (Message.EmailStatus.FAILED, Message.EmailStatus.SKIPPED):
+        return message.person.phone
 
 
 def remind_once(key, person, subject, body, lesson=None):
