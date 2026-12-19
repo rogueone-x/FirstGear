@@ -21,6 +21,7 @@ class Message(Record):
     body = models.TextField()
     email_status = models.CharField(max_length=7, choices=EmailStatus.choices)
     seen_at = models.DateTimeField(null=True, blank=True)
+    reminder_key = models.CharField(max_length=64, unique=True, null=True)
 
     class Meta:
         db_table = "messages"

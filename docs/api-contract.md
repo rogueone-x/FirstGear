@@ -783,3 +783,9 @@ These routes are absent when `DEMO_MODE` is false. All three require an Office t
 
 Reloading replaces the demo accounts, so use the returned Office token for subsequent
 requests. `login-as` returns a separate token; it does not change the caller's role.
+
+`POST /demo/clock` also checks day-before reminders in the API process after
+setting the clock. At or after 18:00 IST, confirmed lessons and pending tests
+tomorrow get one email per appointment and local date. A reserved test counts
+once. Date-only tests give the known details and direct learners to Office.
+Failed deliveries are recorded and repeated calls do not resend.

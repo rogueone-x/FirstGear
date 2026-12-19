@@ -13,6 +13,7 @@ from common import clock
 from common.demo.monday import MONDAY, SEEDED_EMAILS, load_monday
 from common.errors import not_found
 from common.serializers import OffsetDateTimeField
+from notifications.reminders import send_day_before_reminders
 
 clock_lock = Lock()
 
@@ -45,6 +46,7 @@ class ClockView(DemoView):
         now = data.validated_data["now"]
         with clock_lock:
             clock.replace(clock.FrozenClock(now))
+            send_day_before_reminders()
         return Response(data.data)
 
 

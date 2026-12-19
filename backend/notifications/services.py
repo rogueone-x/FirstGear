@@ -40,4 +40,16 @@ def _deliver(message_id, recipient, subject, body):
 
 
 def unseen_banners(person):
-    return person.messages.filter(seen_at=None).order_by("-created_at", "-pk")
+    return person.messages.filter(seen_at=None, reminder_key=None).order_by("-created_at", "-pk")
+
+
+def remind_once(key, person, subject, body, lesson=None):
+    """The unique appointment/date key also protects overlapping worker runs."""
+    recipient = person.email or getattr(getattr(person, "user", None), "email", "")
+    message, created = Message.objects.get_or_create(reminder_key=key, defaults={
+        "person": person, "lesson": lesson, "subject": subject, "body": body, "kind": "day-before",
+        "email_status": Message.EmailStatus.PENDING if recipient else Message.EmailStatus.SKIPPED,
+    })
+    if created and recipient:
+        transaction.on_commit(lambda: _deliver(message.pk, recipient, subject, body), robust=True)
+    return created

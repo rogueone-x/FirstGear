@@ -39,6 +39,18 @@ services:
     depends_on: [api]
     restart: unless-stopped
 
+  day-before-reminders:
+    build: ./backend
+    command: >
+      sh -c "until python manage.py migrate --check; do sleep 5; done;
+      python manage.py send_day_before_reminders --loop"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://firstgear:firstgear@db:5432/firstgear
+    volumes: ["./backend:/app"]
+    depends_on: [api]
+    restart: unless-stopped
+
   draft-expiry:
     build: ./backend
     command: >
