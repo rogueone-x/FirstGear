@@ -11,6 +11,17 @@ The story covers several weeks, which nobody can act out live. Two seed snapshot
 
 Loading a snapshot wipes and refills the database, so any scene can be filmed again.
 
+### Loading Monday
+
+Start the app with `DEMO_MODE=true` on a demo database. Sign in with
+`office@example.com` and `firstgear-demo` at `POST /api/login`. With the returned bearer
+token, call `POST /api/demo/load` with `{"snapshot":"monday"}`. Use the new Office token
+in the response for any subsequent resets; the previous tokens no longer work.
+
+Use the [demo API](api-contract.md#demo-mode-only) to set a different time or sign in as a
+seeded person. Priya and Suresh use `learner@example.com` and `instructor@example.com`;
+other seeded learners and instructors use their lower-case name at `example.invalid`.
+
 ## Storyline (working version)
 
 | # | Scene | Who | What we see |

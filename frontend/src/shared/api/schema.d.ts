@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/demo/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["demo_clock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["demo_load_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/login-as": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["demo_login_as_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/profile": {
         parameters: {
             query?: never;
@@ -56,6 +104,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Clock: {
+            /** Format: date-time */
+            now: string;
+        };
         Error: {
             code: string;
             /** @description Safe to show to the user. */
@@ -65,6 +117,13 @@ export interface components {
             }[];
             /** @description With INVALID: the field at fault. */
             field?: string;
+        };
+        LoadedSnapshot: {
+            token: string;
+            role: components["schemas"]["RoleEnum"];
+            snapshot: components["schemas"]["SnapshotEnum"];
+            /** Format: date-time */
+            now: string;
         };
         LoggedIn: {
             token: string;
@@ -100,6 +159,18 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "learner" | "instructor" | "office";
+        SeededLogin: {
+            /** Format: email */
+            email: string;
+        };
+        Snapshot: {
+            snapshot: components["schemas"]["SnapshotEnum"];
+        };
+        /**
+         * @description * `monday` - monday
+         * @enum {string}
+         */
+        SnapshotEnum: "monday";
     };
     responses: never;
     parameters: never;
@@ -109,6 +180,99 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    demo_clock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Clock"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Clock"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    demo_load_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Snapshot"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadedSnapshot"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    demo_login_as_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeededLogin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoggedIn"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_profile_retrieve: {
         parameters: {
             query?: never;

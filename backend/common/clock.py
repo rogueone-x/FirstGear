@@ -4,6 +4,7 @@ Login tokens are the exception: their library checks expiry against real time, s
 demo clock doesn't log anyone out.
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
@@ -15,6 +16,14 @@ class Clock(Protocol):
 class SystemClock:
     def now(self):
         return datetime.now(UTC)
+
+
+@dataclass(frozen=True)
+class FrozenClock:
+    time: datetime
+
+    def now(self):
+        return self.time
 
 
 _current: Clock = SystemClock()

@@ -5,6 +5,141 @@
         "version": "1"
     },
     "paths": {
+        "/api/demo/clock": {
+            "post": {
+                "operationId": "demo_clock_create",
+                "tags": [
+                    "demo"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Clock"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Clock"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/demo/load": {
+            "post": {
+                "operationId": "demo_load_create",
+                "tags": [
+                    "demo"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Snapshot"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoadedSnapshot"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/demo/login-as": {
+            "post": {
+                "operationId": "demo_login_as_create",
+                "tags": [
+                    "demo"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SeededLogin"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoggedIn"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/profile": {
             "get": {
                 "operationId": "learners_profile_retrieve",
@@ -128,6 +263,18 @@
     },
     "components": {
         "schemas": {
+            "Clock": {
+                "type": "object",
+                "properties": {
+                    "now": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "now"
+                ]
+            },
             "Error": {
                 "type": "object",
                 "properties": {
@@ -154,6 +301,30 @@
                     "code",
                     "message",
                     "options"
+                ]
+            },
+            "LoadedSnapshot": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/RoleEnum"
+                    },
+                    "snapshot": {
+                        "$ref": "#/components/schemas/SnapshotEnum"
+                    },
+                    "now": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "now",
+                    "role",
+                    "snapshot",
+                    "token"
                 ]
             },
             "LoggedIn": {
@@ -268,6 +439,36 @@
                 ],
                 "type": "string",
                 "description": "* `learner` - Learner\n* `instructor` - Instructor\n* `office` - Office"
+            },
+            "SeededLogin": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    }
+                },
+                "required": [
+                    "email"
+                ]
+            },
+            "Snapshot": {
+                "type": "object",
+                "properties": {
+                    "snapshot": {
+                        "$ref": "#/components/schemas/SnapshotEnum"
+                    }
+                },
+                "required": [
+                    "snapshot"
+                ]
+            },
+            "SnapshotEnum": {
+                "enum": [
+                    "monday"
+                ],
+                "type": "string",
+                "description": "* `monday` - monday"
             }
         },
         "securitySchemes": {

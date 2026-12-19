@@ -1,3 +1,40 @@
 from django.db import models
 
-# Create your models here.
+from common.models import Record, VehicleType
+
+
+class Vehicle(Record):
+    name = models.CharField(max_length=100)
+    type = models.CharField(max_length=7, choices=VehicleType.choices)
+    model = models.CharField(max_length=100)
+    registration = models.CharField(max_length=20, unique=True)
+
+    class Meta:
+        db_table = "vehicles"
+
+
+class VehicleDueDate(Record):
+    class Kind(models.TextChoices):
+        INSURANCE = "insurance"
+        RC = "rc"
+        PUC = "puc"
+        PERMIT = "permit"
+        SERVICE = "service"
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="due_dates")
+    kind = models.CharField(max_length=9, choices=Kind.choices)
+    due_on = models.DateField()
+
+    class Meta:
+        db_table = "vehicle_due_dates"
+
+
+class Breakdown(Record):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="breakdowns")
+    reported_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT)
+    reported_at = models.DateTimeField()
+    note = models.TextField(blank=True)
+    returned_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "breakdowns"

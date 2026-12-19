@@ -6,7 +6,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W00; stories 1, 2
 
@@ -18,11 +18,11 @@
 - [x] Access is checked on the server: a wrong role gets `NOT_ALLOWED`, and no login gets `NOT_LOGGED_IN`
 - [x] A learner asking for another learner's data is refused, with a test
 - [x] Tests run through the HTTP API against real PostgreSQL, with a replaceable clock and a captured mailer
-- [ ] Nothing reads the system time directly
+- [x] Nothing reads the system time directly (except login token expiry, as documented)
 - [x] Errors follow the shape in the API contract, and front-end types are generated from the API
 
 ## Comments
 
 **2026-12-19, checked at commit 460ad5e.** Started from a clean copy with an empty database: 28 API tests pass, and all three roles were walked through in a browser. 9 of 10 criteria pass.
 
-Still open: "Nothing reads the system time directly". All of our own code uses `common.clock`, but the login token library checks expiry against real time. This is deliberate, so that setting the demo clock logs nobody out, and it is recorded in `docs/architecture.md`. Aadith needs to accept that exception. Then tick the box and set the status to `done`.
+Closure: Ajul relayed Aadith's confirmation that the documented real-time login token expiry exception satisfies the clock criterion.

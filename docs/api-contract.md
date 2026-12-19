@@ -189,8 +189,13 @@ A stale item comes back with new options, and the rest still go through. Approvi
 
 ## Demo mode only
 
-| Method and path | Does |
-|---|---|
-| `POST /demo/clock` | Set the time |
-| `POST /demo/load` | Load a seed snapshot |
-| `POST /demo/login-as` | Log in as a seeded person |
+These routes are absent when `DEMO_MODE` is false. All three require an Office token.
+
+| Method and path | Request | Response |
+|---|---|---|
+| `POST /demo/clock` | `{ "now": "<ISO 8601 timestamp with offset>" }` | `{ "now": "<ISO 8601 timestamp with offset>" }` |
+| `POST /demo/load` | `{ "snapshot": "monday" }` | `{ "snapshot": "monday", "now": "<ISO 8601 timestamp with offset>", "token": "...", "role": "office" }` |
+| `POST /demo/login-as` | `{ "email": "<seeded account email>" }` | `{ "token": "...", "role": "learner\|instructor\|office" }` |
+
+Reloading replaces the demo accounts, so use the returned Office token for subsequent
+requests. `login-as` returns a separate token; it does not change the caller's role.

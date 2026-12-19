@@ -1,3 +1,96 @@
+from datetime import timedelta
+
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
 from django.db import models
 
-# Create your models here.
+from common.models import Record
+
+PICKUP_BUFFER = timedelta(minutes=15)
+
+
+class LessonKind(models.TextChoices):
+    TRIAL = "trial"
+    COURSE = "course"
+    EXTRA = "extra"
+    TEST = "test"
+
+
+class LessonStatus(models.TextChoices):
+    DRAFTED = "drafted"
+    CONFIRMED = "confirmed"
+    COMPLETED = "completed"
+    NO_SHOW = "no_show"
+    CANCELLED_BY_LEARNER = "cancelled_by_learner"
+    CANCELLED_BY_SCHOOL = "cancelled_by_school"
+
+
+class Lesson(Record):
+    person = models.ForeignKey("learners.Person", on_delete=models.PROTECT, related_name="lessons")
+    enrolment = models.ForeignKey(
+        "courses.Enrolment", on_delete=models.PROTECT, related_name="lessons", null=True, blank=True
+    )
+    instructor = models.ForeignKey(
+        "instructors.Instructor", on_delete=models.PROTECT, related_name="lessons"
+    )
+    vehicle = models.ForeignKey("fleet.Vehicle", on_delete=models.PROTECT, related_name="lessons")
+    kind = models.CharField(max_length=6, choices=LessonKind.choices)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    has_pickup = models.BooleanField(default=False)
+    busy = models.GeneratedField(
+        expression=models.Func(
+            models.Case(
+                models.When(
+                    has_pickup=True,
+                    # UTC timestamp arithmetic is immutable in PostgreSQL. Subtracting an
+                    # interval directly from timestamptz can depend on the session time zone.
+                    then=models.Func(
+                        models.Value("UTC"),
+                        models.Func(models.Value("UTC"), "starts_at", function="TIMEZONE")
+                        - models.Value(PICKUP_BUFFER),
+                        function="TIMEZONE",
+                        output_field=models.DateTimeField(),
+                    ),
+                ),
+                default=models.F("starts_at"),
+                output_field=models.DateTimeField(),
+            ),
+            "ends_at",
+            function="TSTZRANGE",
+        ),
+        output_field=DateTimeRangeField(),
+        db_persist=True,
+    )
+    status = models.CharField(max_length=20, choices=LessonStatus.choices)
+    uses_lesson = models.BooleanField(default=False)
+    changed_by_school = models.BooleanField(default=False)
+    note = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "lessons"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(starts_at__lt=models.F("ends_at")),
+                name="lesson_positive_duration",
+            ),
+            *[
+                ExclusionConstraint(
+                    name=f"no_{resource}_overlap",
+                    expressions=[
+                        (resource, RangeOperators.EQUAL),
+                        ("busy", RangeOperators.OVERLAPS),
+                    ],
+                    condition=models.Q(
+                        status__in=[
+                            LessonStatus.DRAFTED,
+                            LessonStatus.CONFIRMED,
+                            LessonStatus.COMPLETED,
+                            LessonStatus.NO_SHOW,
+                        ]
+                    ),
+                    deferrable=models.Deferrable.DEFERRED,
+                )
+                for resource in ("instructor", "vehicle", "person")
+            ],
+        ]

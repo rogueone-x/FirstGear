@@ -4,14 +4,16 @@
 
 **Blocked by:** 01 (Log in to your role's home)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W01; supports story 13
 
-- [ ] Loading wipes and refills the database, and works twice in a row
-- [ ] All 12 cars, 6 scooters and 10 instructors exist, with the shifts, leave and Car 7 lessons in the demo and seed doc
-- [ ] Priya is on lesson 12 of 20, calculated from lesson records and not stored
-- [ ] The database itself refuses overlapping lessons for an instructor, vehicle or learner, including the pick-up buffer, with a test for each
-- [ ] The overlap checks are deferred, so two lessons can swap vehicles in one transaction
-- [ ] Demo controls set the clock, load a snapshot and log in as a seeded person, and don't exist when demo mode is off
-- [ ] Names, phone numbers and emails are made up and reach nobody real
+- [x] Loading wipes and refills the database, and works twice in a row
+- [x] All 12 cars, 6 scooters and 10 instructors exist, with the shifts, leave and Car 7 lessons in the demo and seed doc
+- [x] Priya is on lesson 12 of 20, calculated from lesson records and not stored
+- [x] The database itself refuses overlapping lessons for an instructor, vehicle or learner, including the pick-up buffer, with a test for each
+- [x] The overlap checks are deferred, so two lessons can swap vehicles in one transaction
+- [x] Demo controls set the clock, load a snapshot and log in as a seeded person, and don't exist when demo mode is off
+- [x] Names, phone numbers and emails are made up and reach nobody real
+
+Verified on PostgreSQL 18: 42 backend tests passed, including the Monday snapshot API and lesson constraints suites. The Car 7 seed test also passed on its own.
