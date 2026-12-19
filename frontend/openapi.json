@@ -7224,10 +7224,11 @@
             },
             "SnapshotEnum": {
                 "enum": [
-                    "monday"
+                    "monday",
+                    "start"
                 ],
                 "type": "string",
-                "description": "* `monday` - monday"
+                "description": "* `monday` - monday\n* `start` - start"
             },
             "SourceEnum": {
                 "enum": [

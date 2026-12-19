@@ -1,4 +1,4 @@
-"""The data visible at the opening of the Monday demo, before Car 7 is reported."""
+"""The shared school baseline and the Monday scene before Car 7 is reported."""
 
 from datetime import date, datetime, time, timedelta
 from itertools import batched
@@ -16,13 +16,15 @@ from fleet.models import Breakdown, Vehicle, VehicleDueDate
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Availability, Person
 from learning.catalog import initial_skills
-from learning.models import Level, Skill, SkillRating
+from learning.models import Level, Question, Skill, SkillRating
+from learning.questions import seed_questions
 from licensing.models import Licence, RTOTest
 from scheduling.models import Lesson, LessonKind, LessonStatus
 
 IST = ZoneInfo("Asia/Kolkata")
 DAY = date(2027, 1, 11)
 MONDAY = datetime.combine(DAY, time(6, 15), IST)
+START = datetime(2026, 12, 21, 10, tzinfo=IST)
 
 MORNING = ("Suresh", "Anil", "Deepa", "Farhan", "Ganesh")
 EVENING = ("Meera", "Sunil", "Lakshmi", "Pooja")
@@ -87,28 +89,29 @@ def create(model, /, *, created_at=MONDAY, **fields):
     return model.objects.create(created_at=created_at, **fields)
 
 
-def create_login(email, role, **fields):
-    user = User(email=email, role=role, created_at=MONDAY, **fields)
+def create_login(email, role, *, created_at=MONDAY, **fields):
+    user = User(email=email, role=role, created_at=created_at, **fields)
     user.set_password(PASSWORD if email in BOOTSTRAP_EMAILS else None)
     user.save()
     return user
 
 
-def seed_instructors():
+def seed_instructors(at):
     instructors = {}
     for index, name in enumerate((*MORNING, *EVENING, "Vikram"), start=1):
         instructors[name] = instructor = create(
             Instructor,
+            created_at=at,
             name=name,
             phone=f"+910000000{index:03}",
             is_woman=name in WOMEN,
             vehicle_types=[VehicleType.SCOOTER if name in SCOOTER_INSTRUCTORS else VehicleType.CAR],
         )
-        create_login(seed_email(name, Role.INSTRUCTOR), Role.INSTRUCTOR, instructor=instructor)
+        create_login(seed_email(name, Role.INSTRUCTOR), Role.INSTRUCTOR, instructor=instructor, created_at=at)
         start, end = (6, 14) if name in MORNING or name == "Vikram" else (12, 20)
         Shift.objects.bulk_create(
             Shift(
-                created_at=MONDAY,
+                created_at=at,
                 instructor=instructor,
                 weekday=weekday,
                 start_time=time(start),
@@ -116,29 +119,23 @@ def seed_instructors():
             )
             for weekday in range(7)
         )
-    create(
-        Leave,
-        instructor=instructors["Vikram"],
-        starts_at=on_day("00:00"),
-        ends_at=on_day("00:00", DAY + timedelta(days=1)),
-    )
     return instructors
 
 
-def seed_vehicles(office):
+def seed_vehicles(at):
     vehicles = {}
     for vehicle_type, count in ((VehicleType.CAR, 12), (VehicleType.SCOOTER, 6)):
         for number in range(1, count + 1):
             name = f"{vehicle_type.label} {number}"
             model = "Demo Compact" if name in {"Car 3", "Car 7"} else f"Demo {name}"
             vehicles[name] = vehicle = create(
-                Vehicle, name=name, type=vehicle_type, model=model, registration=f"DEMO {name}"
+                Vehicle, name=name, type=vehicle_type, model=model, registration=f"DEMO {name}", created_at=at
             )
             VehicleDueDate.objects.bulk_create(
                 VehicleDueDate(
                     vehicle=vehicle,
                     kind=kind,
-                    created_at=MONDAY,
+                    created_at=at,
                     due_on=(
                         date(2027, 1, 17)
                         if name == "Scooter 4" and kind == VehicleDueDate.Kind.INSURANCE
@@ -147,17 +144,10 @@ def seed_vehicles(office):
                 )
                 for kind in VehicleDueDate.Kind
             )
-    create(
-        Breakdown,
-        vehicle=vehicles["Car 11"],
-        reported_by=office,
-        reported_at=on_day("16:00", DAY - timedelta(days=1)),
-        note="At the garage",
-    )
     return vehicles
 
 
-def seed_courses():
+def seed_courses(at=MONDAY):
     rows = (
         ("two-wheeler", "Two-Wheeler", 350_000, 10, 30, VehicleType.SCOOTER, False),
         ("car-learner", "Car Learner", 750_000, 20, 45, VehicleType.CAR, False),
@@ -167,6 +157,7 @@ def seed_courses():
     return {
         code: create(
             Course,
+            created_at=at,
             code=code,
             name=name,
             price_paise=price,
@@ -297,8 +288,7 @@ def seed_lessons(instructors, vehicles, enrolments):
         create(RTOTest, person=enrolments[name].person, kind="driving", test_on=test_date)
 
 
-@transaction.atomic
-def load_monday():
+def _baseline(at):
     if not settings.DEMO_MODE:
         raise RuntimeError("Snapshots can only be loaded in demo mode.")
 
@@ -309,11 +299,36 @@ def load_monday():
     with connection.cursor() as cursor:
         names = ", ".join(connection.ops.quote_name(table) for table in sorted(tables))
         cursor.execute(f"TRUNCATE TABLE {names}")
-    office = create_login(OFFICE_EMAIL, Role.OFFICE)
+    office = create_login(OFFICE_EMAIL, Role.OFFICE, created_at=at)
     Skill.objects.bulk_create(initial_skills(Skill))
-    instructors = seed_instructors()
-    vehicles = seed_vehicles(office)
-    courses = seed_courses()
+    Skill.objects.update(created_at=at)
+    seed_questions(Question)
+    Question.objects.update(created_at=at)
+    return office, seed_instructors(at), seed_vehicles(at), seed_courses(at)
+
+
+@transaction.atomic
+def load_start():
+    office, _, _, _ = _baseline(START)
+    return office
+
+
+@transaction.atomic
+def load_monday():
+    office, instructors, vehicles, courses = _baseline(MONDAY)
+    create(
+        Leave,
+        instructor=instructors["Vikram"],
+        starts_at=on_day("00:00"),
+        ends_at=on_day("00:00", DAY + timedelta(days=1)),
+    )
+    create(
+        Breakdown,
+        vehicle=vehicles["Car 11"],
+        reported_by=office,
+        reported_at=on_day("16:00", DAY - timedelta(days=1)),
+        note="At the garage",
+    )
     enrolments = seed_people(courses)
     for name in ("Harsh", "Priya", "Arjun"):
         enrolment = enrolments[name]
@@ -326,8 +341,4 @@ def load_monday():
     from learning.checklist import create_checklists
 
     create_checklists(Enrolment.objects.select_related("course"))
-    from learning.models import Question
-    from learning.questions import seed_questions
-
-    seed_questions(Question)
     return office

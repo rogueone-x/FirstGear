@@ -785,11 +785,13 @@ These routes are absent when `DEMO_MODE` is false. All three require an Office t
 | Method and path | Request | Response |
 |---|---|---|
 | `POST /demo/clock` | `{ "now": "<ISO 8601 timestamp with offset>" }` | `{ "now": "<ISO 8601 timestamp with offset>" }` |
-| `POST /demo/load` | `{ "snapshot": "monday" }` | `{ "snapshot": "monday", "now": "<ISO 8601 timestamp with offset>", "token": "...", "role": "office" }` |
+| `POST /demo/load` | `{ snapshot: "start" \| "monday" }` | `{ snapshot: "start" \| "monday", now: "<ISO 8601 timestamp with offset>", token: "...", role: "office" }` |
 | `POST /demo/login-as` | `{ "email": "<seeded account email>" }` | `{ "token": "...", "role": "learner\|instructor\|office" }` |
 
 Reloading replaces the demo accounts, so use the returned Office token for subsequent
 requests. `login-as` returns a separate token; it does not change the caller's role.
+`start` opens on 21 December 2026 at 10:00 IST with no people or learner accounts;
+`monday` opens on 11 January 2027 at 06:15 IST with the Car 7 scene.
 
 `POST /demo/clock` also checks day-before reminders in the API process after
 setting the clock. At or after 18:00 IST, confirmed lessons and pending tests

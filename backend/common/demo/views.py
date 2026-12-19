@@ -10,12 +10,13 @@ from accounts.models import Role, User
 from accounts.permissions import only
 from accounts.serializers import LoggedInSerializer
 from common import clock
-from common.demo.monday import MONDAY, SEEDED_EMAILS, load_monday
+from common.demo.monday import MONDAY, SEEDED_EMAILS, START, load_monday, load_start
 from common.errors import not_found
 from common.serializers import OffsetDateTimeField
 from notifications.reminders import send_day_before_reminders
 
 clock_lock = Lock()
+SNAPSHOTS = {"monday": (MONDAY, load_monday), "start": (START, load_start)}
 
 
 class ClockSerializer(serializers.Serializer):
@@ -23,7 +24,7 @@ class ClockSerializer(serializers.Serializer):
 
 
 class SnapshotSerializer(serializers.Serializer):
-    snapshot = serializers.ChoiceField(choices=["monday"])
+    snapshot = serializers.ChoiceField(choices=list(SNAPSHOTS))
 
 
 class LoadedSnapshotSerializer(LoggedInSerializer, SnapshotSerializer, ClockSerializer):
@@ -55,13 +56,14 @@ class LoadView(DemoView):
     def post(self, request):
         data = SnapshotSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        at, load = SNAPSHOTS[data.validated_data["snapshot"]]
         with clock_lock:
-            office = load_monday()
-            clock.replace(clock.FrozenClock(MONDAY))
+            office = load()
+            clock.replace(clock.FrozenClock(at))
         result = LoadedSnapshotSerializer(
             {
                 "snapshot": data.validated_data["snapshot"],
-                "now": MONDAY,
+                "now": at,
                 "token": str(AccessToken.for_user(office)),
                 "role": office.role,
             }

@@ -2098,9 +2098,10 @@ export interface components {
         };
         /**
          * @description * `monday` - monday
+         *     * `start` - start
          * @enum {string}
          */
-        SnapshotEnum: "monday";
+        SnapshotEnum: "monday" | "start";
         /**
          * @description * `call` - call
          *     * `walk_in` - walk_in

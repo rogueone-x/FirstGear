@@ -11,16 +11,27 @@ The story covers several weeks, which nobody can act out live. Two seed snapshot
 
 Loading a snapshot wipes and refills the database, so any scene can be filmed again.
 
-### Loading Monday
+### Loading either snapshot
 
 Start the app with `DEMO_MODE=true` on a demo database. Sign in with
 `office@example.com` and `firstgear-demo` at `POST /api/login`. With the returned bearer
-token, call `POST /api/demo/load` with `{"snapshot":"monday"}`. Use the new Office token
+token, call `POST /api/demo/load` with `{"snapshot":"start"}` or `{"snapshot":"monday"}`. Use the new Office token
 in the response for any subsequent resets; the previous tokens no longer work.
 
 Use the [demo API](api-contract.md#demo-mode-only) to set a different time or sign in as a
-seeded person. Priya and Suresh use `learner@example.com` and `instructor@example.com`;
+seeded person. In `monday`, Priya and Suresh use `learner@example.com` and `instructor@example.com`;
 other seeded learners and instructors use their lower-case name at `example.invalid`.
+
+### The `start` snapshot
+
+The baseline has Office, four courses, ten instructors with 70 weekday shifts,
+12 cars and six scooters. No enquiry, learner, lesson or learner login exists.
+For scene 1 record Priya as a car Enquiry using a team-controlled email and
+fictional phone `0000000102`. Record the learner's licence issued 18 December
+2026 before enrolling her in Car + Licence with half paid (₹5,250). Open the
+invitation, set a password and sign in. In Licence & Bill upload the three
+demo images and sign, then review the draft and tap Accept all 20 once.
+Reload `start` with the latest Office token for another take.
 
 ## Storyline (working version)
 
