@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
@@ -17,11 +17,21 @@ export function ReportBreakdown({ vehicle }: { vehicle: components['schemas']['R
       params: { path: { vehicle_id: vehicle.id } },
     })),
   })
+  const today = useQuery({
+    queryKey: ['instructor-today-breakdown', vehicle.id],
+    queryFn: () => unwrap(api.GET('/api/instructors/me/today')),
+    enabled: report.isSuccess,
+    refetchInterval: 15_000,
+  })
 
   if (report.isSuccess) {
+    const changed = today.data?.lessons.filter((lesson) => lesson.changed_by_school).length ?? 0
     return (
       <p role="status" className="rounded-md border p-3">
-        <b>Office has been told.</b> {affected(report.data.affected_lessons)}
+        <b>Office has been told.</b>{' '}
+        {changed > 0
+          ? `${changed} ${changed === 1 ? 'lesson has' : 'lessons have'} moved after Office approved. Check your updated Today lessons.`
+          : affected(report.data.affected_lessons)}
       </p>
     )
   }

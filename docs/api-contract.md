@@ -125,7 +125,7 @@ GET /learners/me/home
 Instructor Today returns `{ "date", "now", "lessons", "next_working_day" }`, where
 `next_working_day` is a local date or null if no shift has available time outside
 leave within one year. Lessons include `id`, `learner` and `vehicle` references,
-`starts_at`, `ends_at`, `status`, `kind`, `phone`, and `pickup_address` (null when
+`starts_at`, `ends_at`, `status`, `kind`, `changed_by_school`, `phone`, and `pickup_address` (null when
 there is no pick-up). Each lesson also includes `skills` in Progress order for
 that vehicle type, with unrated skills (`rating: null`) last. Today highlights
 and preselects up to three `needs_work` or `getting_there` skills. `new_to_you`
@@ -192,6 +192,9 @@ GET /recovery-plans/9
 - `waiting` is the first learner whose lesson should have started and has no applied fix, or null.
 - `return` gives back the vehicle as a `Ref` and closes its open plan, because lessons not yet moved can go ahead. Returning it twice is harmless.
 - An open plan for a breakdown is an Attention Item, `breakdown:{id}`, whose action opens `/office/recovery-plans/{id}`.
+- While the vehicle remains out of service, upcoming lessons on subsequent dates raise a
+  separate `breakdown-later:{vehicle id}` Attention Item linking to its vehicle page.
+  The current-day breakdown is always first; later lessons are not added to today's plan.
 
 `approve` returns:
 
@@ -204,6 +207,8 @@ GET /recovery-plans/9
 - Approving twice is harmless, because applied items are skipped.
 - An item's `is_open` is false once its lesson has moved, been cancelled or taken place. Only open items can be chosen for or approved.
 - An item's `told` is true once its fix is applied, and its `lesson` then shows the new place.
+- In ticket 10, `told` marks application only; learner messages and email are ticket 11.
+  Office Today says how many fixes moved, not how many learners were notified.
 - The plan stays open when every item is applied, until the vehicle returns. Choosing or approving in a closed plan is `INVALID`.
 
 Choosing another option returns the whole plan. Fixes that still hold stay as they are. One that clashes with the new choice gets a new fix. Undecided items get fresh options and stay undecided, and so does the chosen item if its option has just gone. A lesson that was cancelled or has taken place is skipped.
@@ -217,7 +222,7 @@ Choosing another option returns the whole plan. Fixes that still hold stay as th
 `GET /attention` returns an array of `AttentionItem`. The licence rules consider the
 latest learner's licence issued on or before today for each enrolled person. A full
 licence issued by today or a passed driving test resolves both rules. A pending driving
-test suppresses the booking item; a failed test does not. Expired learner's licences
+ test suppresses the booking item; a failed test does not. Expired learner's licences
 remain visible until resolved. Both items are due at the end of the licence expiry
 date in Asia/Kolkata, are `now` on or after that date and `soon` before it, and are
 sorted by urgency, deadline and stable key. Actions link to the Office learner list.
