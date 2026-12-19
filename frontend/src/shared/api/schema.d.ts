@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lessons/{lesson_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lessons_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lessons/{lesson_id}/complete": {
         parameters: {
             query?: never;
@@ -486,6 +502,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vehicles/{id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["vehicles_expenses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vehicles/{vehicle_id}/breakdown": {
         parameters: {
             query?: never;
@@ -584,6 +616,9 @@ export interface components {
          * @enum {string}
          */
         BreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
+        CancelLesson: {
+            expected_uses_lesson?: boolean;
+        };
         ChooseFix: {
             /** @description Index into the item's options. */
             chosen: number;
@@ -774,6 +809,14 @@ export interface components {
             next_working_day: string | null;
             lessons: components["schemas"]["InstructorLesson"][];
         };
+        /**
+         * @description * `fuel` - fuel
+         *     * `repair` - repair
+         *     * `insurance` - insurance
+         *     * `service` - service
+         * @enum {string}
+         */
+        KindAbaEnum: "fuel" | "repair" | "insurance" | "service";
         LearnerHome: {
             next_lesson: components["schemas"]["LearnerLesson"] | null;
             lessons_left: number;
@@ -792,6 +835,7 @@ export interface components {
             pickup_address: string | null;
             number: number | null;
             can_move: boolean;
+            can_cancel: boolean;
             cancel_uses_lesson: boolean;
             changed_by_school: boolean;
         };
@@ -823,6 +867,17 @@ export interface components {
             ends_at: string;
             reason?: string;
         };
+        LessonCancelled: {
+            id: string;
+            status: components["schemas"]["LessonCancelledStatusEnum"];
+            uses_lesson: boolean;
+        };
+        /**
+         * @description * `cancelled_by_learner` - cancelled_by_learner
+         *     * `cancelled_by_school` - cancelled_by_school
+         * @enum {string}
+         */
+        LessonCancelledStatusEnum: "cancelled_by_learner" | "cancelled_by_school";
         /**
          * @description * `trial` - Trial
          *     * `course` - Course
@@ -1059,6 +1114,31 @@ export interface components {
             /** Format: date */
             next_due: string | null;
             lessons: components["schemas"]["VehicleLesson"][];
+            expenses: components["schemas"]["VehicleExpense"][];
+            breakdowns: components["schemas"]["VehicleBreakdown"][];
+            cost_this_month_paise: number;
+            breakdown_count: number;
+        };
+        VehicleBreakdown: {
+            id: string;
+            /** Format: date-time */
+            reported_at: string;
+            note: string;
+            /** Format: date-time */
+            returned_at: string | null;
+        };
+        VehicleExpense: {
+            kind: components["schemas"]["KindAbaEnum"];
+            amount_paise: number;
+            /** Format: date */
+            spent_on: string;
+            id: string;
+        };
+        VehicleExpenseInput: {
+            kind: components["schemas"]["KindAbaEnum"];
+            amount_paise: number;
+            /** Format: date */
+            spent_on: string;
         };
         VehicleInput: {
             due_dates: components["schemas"]["DueDates"];
@@ -1762,6 +1842,55 @@ export interface operations {
             };
         };
     };
+    lessons_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelLesson"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonCancelled"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     lessons_complete_create: {
         parameters: {
             query?: never;
@@ -2087,6 +2216,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    vehicles_expenses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleExpenseInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleExpense"];
                 };
             };
             default: {

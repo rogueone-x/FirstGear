@@ -29,6 +29,23 @@ class VehicleLessonSerializer(serializers.Serializer):
     ends_at = serializers.DateTimeField()
 
 
+class VehicleExpenseInputSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=("fuel", "repair", "insurance", "service"))
+    amount_paise = serializers.IntegerField(min_value=1)
+    spent_on = serializers.DateField()
+
+
+class VehicleExpenseSerializer(VehicleExpenseInputSerializer):
+    id = serializers.CharField()
+
+
+class VehicleBreakdownSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    reported_at = serializers.DateTimeField()
+    note = serializers.CharField()
+    returned_at = serializers.DateTimeField(allow_null=True)
+
+
 class VehicleSerializer(serializers.Serializer):
     id = serializers.CharField()
     name = serializers.CharField()
@@ -39,3 +56,7 @@ class VehicleSerializer(serializers.Serializer):
     out_of_service = serializers.BooleanField()
     next_due = serializers.DateField(allow_null=True)
     lessons = VehicleLessonSerializer(many=True)
+    expenses = VehicleExpenseSerializer(many=True)
+    breakdowns = VehicleBreakdownSerializer(many=True)
+    cost_this_month_paise = serializers.IntegerField()
+    breakdown_count = serializers.IntegerField()

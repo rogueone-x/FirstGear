@@ -50,6 +50,7 @@ type Lesson = {
   pickup_address: string | null
   number: number | null          // 12, as in "lesson 12 of 20"
   can_move: boolean
+  can_cancel: boolean
   cancel_uses_lesson: boolean    // drives the warning before cancelling
   changed_by_school: boolean
 }
@@ -64,7 +65,7 @@ type AttentionItem = {
 }
 ```
 
-The server decides `can_move` and `cancel_uses_lesson`. Screens never work out the Cutoff themselves.
+The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens never work out the Cutoff themselves.
 
 ## Login
 
@@ -109,7 +110,7 @@ GET /learners/me/home
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `POST /lessons/{id}/move` | L O | Move to a chosen option |
-| `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
+| `POST /lessons/{id}/cancel` | L O | Cancel an upcoming confirmed lesson; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson; optional note. Ratings are added in ticket 22 |
 | `POST /lessons/{id}/no-show` | I | |
 | `GET /instructors/me/today` | I | Today's lessons in order and next working day. Weakest skills are added in ticket 22 |
@@ -136,6 +137,7 @@ Ticket 22 adds ratings and weakest skills. Report breakdown calls
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
+- Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
 
 ```json
@@ -285,9 +287,9 @@ command in the same process as the replaced Clock.
 | `PUT /checklist/{id}` | O | Tick off theory or simulator |
 | `GET`, `POST /instructors` | O | List instructors with live on-shift status and today's lessons; create profile |
 | `GET`, `PUT /instructors/{id}` | O | Read/update profile, vehicle types, shifts and breaks |
-| `GET /vehicles` | O | Vehicle list with papers, next due date and lesson history |
-| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services and lesson history; renew due dates |
-| `POST /vehicles/{id}/expenses` | O | |
+| `GET /vehicles` | O | Vehicle list with papers, lessons, expenses, breakdowns and monthly cost |
+| `GET`, `PUT /vehicles/{id}` | O | Read vehicle papers, services, lessons, expenses and breakdowns; renew due dates |
+| `POST /vehicles/{id}/expenses` | O | Record a vehicle expense |
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
 | `GET /business?period=` | O | `today`, `week` or `month` |
@@ -301,7 +303,7 @@ command in the same process as the replaced Clock.
 `null` when not recorded. `next_due` is the earliest recorded date. `lessons`
 lists non-cancelled lessons, latest first, each with `id`, learner and instructor
 references, `starts_at` and `ends_at`. `out_of_service` means an open breakdown.
-Expenses and fines remain for later tickets.
+Fines remain for a later ticket.
 
 `PUT /vehicles/{id}` accepts `{ "due_dates": { "insurance": "2028-01-17" } }`
 with one or more dates; omitted kinds stay unchanged. Renewal adds a due-date
@@ -316,6 +318,23 @@ RC, PUC and permit items name upcoming drafted or confirmed lessons after
 expiry. Those papers are valid through their due date; a late service raises
 an item but does not block free times. Vehicle actions target
 `/office/vehicles/{id}`.
+
+### Vehicle costs (ticket 32)
+
+The vehicle list and detail also include `expenses` (latest `spent_on` first;
+each `{ id, kind, amount_paise, spent_on }`), `breakdowns` (latest
+`reported_at` first; each `{ id, reported_at, note, returned_at }`),
+`cost_this_month_paise` (sum of expenses dated in the current calendar month
+in Asia/Kolkata according to the application Clock), and `breakdown_count`
+(all recorded breakdowns, including returned vehicles). Amounts are whole
+paise; dates use `YYYY-MM-DD` and timestamps include an offset.
+
+`POST /vehicles/{id}/expenses` accepts
+`{ "kind": "fuel", "amount_paise": 12550, "spent_on": "2027-01-11" }`.
+`kind` is `fuel`, `repair`, `insurance` or `service`. It returns the recorded
+expense with its `id` and HTTP 201. The amount must be a positive whole number
+of paise; invalid amounts return 422 `INVALID` with `field: "amount_paise"`.
+Only Office can record expenses.
 
 `GET /day` defaults to the date of the replaceable clock in Asia/Kolkata; `date` is an
 optional `YYYY-MM-DD`. The board always covers 6 AM–8 PM local time. The response

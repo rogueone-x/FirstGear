@@ -1028,6 +1028,80 @@
                 }
             }
         },
+        "/api/lessons/{lesson_id}/cancel": {
+            "post": {
+                "operationId": "lessons_cancel_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "lesson_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "lessons"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CancelLesson"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LessonCancelled"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/lessons/{lesson_id}/complete": {
             "post": {
                 "operationId": "lessons_complete_create",
@@ -1574,6 +1648,61 @@
                 }
             }
         },
+        "/api/vehicles/{id}/expenses": {
+            "post": {
+                "operationId": "vehicles_expenses_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "vehicles"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VehicleExpenseInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VehicleExpense"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/vehicles/{vehicle_id}/breakdown": {
             "post": {
                 "operationId": "vehicles_breakdown_create",
@@ -1854,6 +1983,14 @@
                 ],
                 "type": "string",
                 "description": "* `INSTRUCTOR_FREE` - INSTRUCTOR_FREE\n* `VEHICLE_FREE` - VEHICLE_FREE\n* `LEARNER_FREE` - LEARNER_FREE\n* `ONE_A_DAY` - ONE_A_DAY\n* `VEHICLE_FIT` - VEHICLE_FIT\n* `INSTRUCTOR_QUALIFIED` - INSTRUCTOR_QUALIFIED\n* `INSTRUCTOR_ON_SHIFT` - INSTRUCTOR_ON_SHIFT\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR\n* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `LICENCE_VALID` - LICENCE_VALID"
+            },
+            "CancelLesson": {
+                "type": "object",
+                "properties": {
+                    "expected_uses_lesson": {
+                        "type": "boolean"
+                    }
+                }
             },
             "ChooseFix": {
                 "type": "object",
@@ -2507,6 +2644,16 @@
                     "now"
                 ]
             },
+            "KindAbaEnum": {
+                "enum": [
+                    "fuel",
+                    "repair",
+                    "insurance",
+                    "service"
+                ],
+                "type": "string",
+                "description": "* `fuel` - fuel\n* `repair` - repair\n* `insurance` - insurance\n* `service` - service"
+            },
             "LearnerHome": {
                 "type": "object",
                 "properties": {
@@ -2567,6 +2714,9 @@
                     "can_move": {
                         "type": "boolean"
                     },
+                    "can_cancel": {
+                        "type": "boolean"
+                    },
                     "cancel_uses_lesson": {
                         "type": "boolean"
                     },
@@ -2575,6 +2725,7 @@
                     }
                 },
                 "required": [
+                    "can_cancel",
                     "can_move",
                     "cancel_uses_lesson",
                     "changed_by_school",
@@ -2688,6 +2839,33 @@
                     "ends_at",
                     "starts_at"
                 ]
+            },
+            "LessonCancelled": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/LessonCancelledStatusEnum"
+                    },
+                    "uses_lesson": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "uses_lesson"
+                ]
+            },
+            "LessonCancelledStatusEnum": {
+                "enum": [
+                    "cancelled_by_learner",
+                    "cancelled_by_school"
+                ],
+                "type": "string",
+                "description": "* `cancelled_by_learner` - cancelled_by_learner\n* `cancelled_by_school` - cancelled_by_school"
             },
             "LessonKindEnum": {
                 "enum": [
@@ -3382,10 +3560,32 @@
                         "items": {
                             "$ref": "#/components/schemas/VehicleLesson"
                         }
+                    },
+                    "expenses": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleExpense"
+                        }
+                    },
+                    "breakdowns": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VehicleBreakdown"
+                        }
+                    },
+                    "cost_this_month_paise": {
+                        "type": "integer"
+                    },
+                    "breakdown_count": {
+                        "type": "integer"
                     }
                 },
                 "required": [
+                    "breakdown_count",
+                    "breakdowns",
+                    "cost_this_month_paise",
                     "due_dates",
+                    "expenses",
                     "id",
                     "lessons",
                     "model",
@@ -3394,6 +3594,78 @@
                     "out_of_service",
                     "registration",
                     "type"
+                ]
+            },
+            "VehicleBreakdown": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reported_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "returned_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "note",
+                    "reported_at",
+                    "returned_at"
+                ]
+            },
+            "VehicleExpense": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/KindAbaEnum"
+                    },
+                    "amount_paise": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "spent_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "id": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "id",
+                    "kind",
+                    "spent_on"
+                ]
+            },
+            "VehicleExpenseInput": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/KindAbaEnum"
+                    },
+                    "amount_paise": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "spent_on": {
+                        "type": "string",
+                        "format": "date"
+                    }
+                },
+                "required": [
+                    "amount_paise",
+                    "kind",
+                    "spent_on"
                 ]
             },
             "VehicleInput": {

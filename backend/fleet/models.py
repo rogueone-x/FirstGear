@@ -38,3 +38,19 @@ class Breakdown(Record):
 
     class Meta:
         db_table = "breakdowns"
+
+
+class VehicleExpense(Record):
+    class Kind(models.TextChoices):
+        FUEL = "fuel"
+        REPAIR = "repair"
+        INSURANCE = "insurance"
+        SERVICE = "service"
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="expenses")
+    kind = models.CharField(max_length=9, choices=Kind.choices)
+    amount_paise = models.PositiveBigIntegerField()
+    spent_on = models.DateField()
+
+    class Meta:
+        db_table = "vehicle_expenses"

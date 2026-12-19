@@ -1,4 +1,4 @@
-"""Course booking and the lesson projections learners see."""
+"""Lesson booking, cancellation, and the projections learners see."""
 
 from datetime import timedelta
 
@@ -6,7 +6,8 @@ from django.db import IntegrityError, connection, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 
-from common.errors import ApiError, not_found
+from common import clock
+from common.errors import ApiError, invalid, not_allowed, not_found
 from learners.models import Person
 from scheduling import engine, services
 from scheduling.models import Lesson, LessonChange, LessonKind, LessonStatus
@@ -113,9 +114,46 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
         raise SlotTaken() from exc
 
 
+def _can_cancel(lesson, now):
+    return lesson.status == LessonStatus.CONFIRMED and lesson.starts_at > now
+
+
+def _cancel_uses_lesson(lesson, now):
+    return (
+        _can_cancel(lesson, now)
+        and now > lesson.starts_at - CUTOFF
+        and not lesson.changed_by_school
+        and lesson.kind == LessonKind.COURSE
+    )
+
+
+@transaction.atomic
+def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None):
+    lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
+    if learner_id is not None and lesson.person_id != learner_id:
+        raise not_allowed()
+    now = clock.now()
+    if not _can_cancel(lesson, now):
+        raise invalid("Only an upcoming confirmed lesson can be cancelled.")
+    uses_lesson = learner_id is not None and _cancel_uses_lesson(lesson, now)
+    if expected_uses_lesson is not None and expected_uses_lesson != uses_lesson:
+        raise ApiError(
+            409,
+            "CANCELLATION_CHANGED",
+            "The cancellation consequence changed. Review it before confirming again.",
+        )
+    lesson.status = (
+        LessonStatus.CANCELLED_BY_SCHOOL
+        if learner_id is None
+        else LessonStatus.CANCELLED_BY_LEARNER
+    )
+    lesson.uses_lesson = uses_lesson
+    lesson.save(update_fields=["status", "uses_lesson"])
+    return lesson
+
+
 def lesson_data(lesson, now, number):
-    upcoming = lesson.status == LessonStatus.CONFIRMED and lesson.starts_at >= now
-    before_start = upcoming and lesson.starts_at > now
+    before_start = _can_cancel(lesson, now)
     after_cutoff = now > lesson.starts_at - CUTOFF
     return {
         "id": str(lesson.pk),
@@ -129,12 +167,8 @@ def lesson_data(lesson, now, number):
         "pickup_address": (lesson.person.pickup_address or None) if lesson.has_pickup else None,
         "number": number,
         "can_move": before_start and (lesson.changed_by_school or not after_cutoff),
-        "cancel_uses_lesson": (
-            before_start
-            and after_cutoff
-            and not lesson.changed_by_school
-            and lesson.kind == LessonKind.COURSE
-        ),
+        "can_cancel": before_start,
+        "cancel_uses_lesson": _cancel_uses_lesson(lesson, now),
         "changed_by_school": lesson.changed_by_school,
     }
 
