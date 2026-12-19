@@ -1,0 +1,195 @@
+# API contract
+
+REST and JSON under `/api`. This is the agreement that lets four people work at once: change it here first, then tell the others.
+
+## Conventions
+
+- Send `Authorization: Bearer <token>`.
+- Times are ISO 8601 with an offset. Money is whole paise, in fields ending `_paise`.
+- `me` means the logged-in learner or instructor.
+- **Roles:** L = Learner, I = Instructor, O = Office.
+- Refer to people, instructors and vehicles as `{ "id", "name" }`, so screens needn't look names up.
+
+Errors always look like this:
+
+```json
+{ "code": "SLOT_TAKEN", "message": "That time has just gone.", "options": [] }
+```
+
+| Status | Codes |
+|---|---|
+| 401, 403, 404 | `NOT_LOGGED_IN`, `NOT_ALLOWED`, `NOT_FOUND` |
+| 409 | `SLOT_TAKEN`, `PAST_CUTOFF`, `NEEDS_LICENCE`, `NO_LESSONS_LEFT`, `ALREADY_EXISTS`, `DRAFT_LAPSED` |
+| 422 | `INVALID`, with the field at fault |
+
+`SLOT_TAKEN` includes fresh `options`. `message` is safe to show to the user.
+
+## Shared shapes
+
+```ts
+type Option = {
+  instructor: Ref; vehicle: Ref
+  starts_at: string; ends_at: string
+  reason: string                 // "Same instructor, your usual time"
+}
+
+type Lesson = {
+  id: string
+  kind: "trial" | "course" | "extra" | "test"
+  status: "drafted" | "confirmed" | "completed" | "no_show"
+        | "cancelled_by_learner" | "cancelled_by_school"
+  learner: Ref; instructor: Ref; vehicle: Ref
+  starts_at: string; ends_at: string
+  pickup_address: string | null
+  number: number | null          // 12, as in "lesson 12 of 20"
+  can_move: boolean
+  cancel_uses_lesson: boolean    // drives the warning before cancelling
+  changed_by_school: boolean
+}
+
+type AttentionItem = {
+  key: string                    // stable, for example "licence-expiry:42"
+  kind: string
+  urgency: "now" | "soon"
+  title: string; detail: string
+  due_at: string | null
+  action: { label: string; target: string }
+}
+```
+
+The server decides `can_move` and `cancel_uses_lesson`. Screens never work out the Cutoff themselves.
+
+## Login
+
+| Method and path | Who | Does |
+|---|---|---|
+| `POST /login` | all | Email and password → token and role |
+| `GET /me` | L I O | Current user |
+| `POST /set-password` | all | From the link emailed on enrolment |
+
+## Learner
+
+| Method and path | Who | Does |
+|---|---|---|
+| `GET /learners/me/home` | L | Next step, next lesson, lessons left, banners |
+| `GET`, `PUT /learners/{id}/profile` | L O | Pick-up, woman instructor, "prefer" and "can't" times |
+| `GET /learners/{id}/lessons` | L O | Upcoming and past |
+| `GET /learners/{id}/draft` | L O | Drafted schedule and any unplaced lessons |
+| `POST /learners/{id}/draft/accept` | L O | Confirm every drafted lesson |
+| `POST /drafts` | O | Draft for several learners, in Priority order |
+| `GET /learners/{id}/progress` | L I O | Skills, weakest first, checklist and notes |
+| `GET /learners/{id}/licence` | L O | Licence dates, tests and documents |
+| `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
+| `POST /messages/{id}/seen` | L | Dismiss a banner |
+
+```json
+GET /learners/me/home
+{
+  "next_step": { "title": "Take your next lesson", "detail": "Tomorrow, 7:15 AM with Suresh", "target": "/learner/lessons/812" },
+  "tracks": { "training": "Lesson 12 of 20", "licence": "Driving test opens 17 January", "payment": "₹5,250 due before your test" },
+  "next_lesson": {},
+  "lessons_left": 9,
+  "banners": [{ "id": "55", "text": "Your 7:15 AM lesson is now in Car 3.", "lesson_id": "812" }]
+}
+```
+
+## Lessons
+
+| Method and path | Who | Does |
+|---|---|---|
+| `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
+| `POST /lessons` | L O | Book a lesson of kind `trial`, `course` or `extra` |
+| `POST /lessons/{id}/move` | L O | Move to a chosen option |
+| `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
+| `POST /lessons/{id}/complete` | I | Ratings and an optional note |
+| `POST /lessons/{id}/no-show` | I | |
+| `GET /instructors/me/today` | I | Lessons in order, each with weakest skills |
+
+- `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first.
+- Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
+- Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).
+
+```json
+POST /lessons/812/complete
+{ "ratings": [{ "skill_id": "7", "rating": "needs_work" }], "note": "Hill start still rolls back" }
+```
+
+## Recovery Plans
+
+| Method and path | Who | Does |
+|---|---|---|
+| `POST /vehicles/{id}/breakdown` | I O | Takes the vehicle out of service and builds the plan |
+| `POST /vehicles/{id}/return` | O | Back in service |
+| `POST /instructors/{id}/leave` | O | Records leave; builds a plan if it affects today |
+| `GET /recovery-plans/{id}` | O | |
+| `PUT /recovery-plans/{id}/items/{item}` | O | Choose another option: `{ "chosen": 1 }` |
+| `POST /recovery-plans/{id}/approve` | O | Apply every item with a choice, then tell learners |
+
+```json
+GET /recovery-plans/9
+{
+  "id": "9",
+  "cause": { "kind": "breakdown", "title": "Car 7 won't start" },
+  "waiting": { "learner": { "id": "31", "name": "Rohan" }, "phone": "+919800000031" },
+  "items": [
+    { "id": "1", "lesson": {}, "options": [], "chosen": 0, "decision_reason": null, "told": false },
+    { "id": "4", "lesson": {}, "options": [], "chosen": null,
+      "decision_reason": "Arjun practised in Car 7. Changing a test-day car needs your decision.", "told": false }
+  ]
+}
+```
+
+`approve` returns:
+
+```json
+{ "applied": ["1", "2", "3", "5"], "stale": [], "undecided": ["4"], "email_failed": [] }
+```
+
+A stale item comes back with new options, and the rest still go through. Approving twice is harmless, because applied items are skipped.
+
+## Office
+
+| Method and path | Who | Does |
+|---|---|---|
+| `GET /attention` | O | Attention Items, most urgent first |
+| `GET /day?date=` | O | Everything on the day board: vehicles, instructors and lessons |
+| `GET /search?q=` | O | By name or phone |
+| `GET /learners` | O | Enquiries and learners, with all three tracks |
+| `POST /enquiries` | O | `ALREADY_EXISTS` returns the matching person |
+| `POST /enquiries/{id}/follow-ups` | O | |
+| `POST /learners/{id}/enrol` | O L | Course and signature |
+| `POST /learners/{id}/documents` | L O | Upload |
+| `POST /documents/{id}/check` | O | |
+| `POST /learners/{id}/licences` | O | Recording a learner's licence triggers drafting |
+| `POST /learners/{id}/tests` | O | Book a learner's licence test or a driving test |
+| `POST /tests/{id}/result` | O | Passed or failed |
+| `POST /learners/{id}/payments` | O | |
+| `POST /learners/{id}/charges` | O | Government fees and licence services |
+| `POST /learners/{id}/payment-reminder` | O | |
+| `PUT /checklist/{id}` | O | Tick off theory or simulator |
+| `GET`, `POST`, `PUT /instructors` | O | Profile, shifts and breaks |
+| `GET`, `PUT /vehicles/{id}` | O | Papers, services, costs, breakdowns and fines |
+| `POST /vehicles/{id}/expenses` | O | |
+| `POST /fines` | O | Vehicle and time → suggested lesson |
+| `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
+| `GET /business?period=` | O | `today`, `week` or `month` |
+| `GET /business/export?period=` | O | CSV |
+
+## Practice tests, readiness and sharing
+
+| Method and path | Who | Does |
+|---|---|---|
+| `GET /practice-test` | L | 10 random questions, without answers |
+| `POST /practice-test` | L | Score, correct answers, and whether Theory-Ready |
+| `POST /learners/{id}/test-ready` | I | Confirm or withdraw |
+| `GET /instructors/me/hours` | I | Hours and pay for a month |
+| `POST`, `DELETE /learners/me/share-link` | L | Create or turn off |
+| `GET /shared/{token}` | anyone | Skills, lessons left, next step and balance due only |
+
+## Demo mode only
+
+| Method and path | Does |
+|---|---|
+| `POST /demo/clock` | Set the time |
+| `POST /demo/load` | Load a seed snapshot |
+| `POST /demo/login-as` | Log in as a seeded person |

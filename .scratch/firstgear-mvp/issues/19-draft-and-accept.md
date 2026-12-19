@@ -1,0 +1,17 @@
+# 19: Draft and accept a course
+
+**What to build:** As soon as a learner's licence is recorded, their whole course is scheduled. The learner reviews all the lessons and accepts them in one tap.
+
+**Blocked by:** 04 (Ranked times, reasons and Priority); 05 (Book a lesson safely); 18 (Learner's Licence dates)
+
+**Status:** ready-for-agent
+
+**Source:** build plan W03; stories 6, 7, 8, 11
+
+- [ ] Recording a licence drafts every lesson still to schedule, spread as described in the scheduling engine doc
+- [ ] Accept all confirms every drafted lesson, and any single lesson can be changed first
+- [ ] The screen shows when the draft lapses; after 24 hours its slots are released, and accepting gives `DRAFT_LAPSED`
+- [ ] A lapsed course can be drafted again
+- [ ] Office can draft for several learners at once, in Priority order
+- [ ] Without a licence, the learner is told why road lessons are closed and what to do next
+- [ ] Lessons that can't be placed stay unscheduled and are shown as such

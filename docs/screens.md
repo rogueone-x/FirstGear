@@ -1,0 +1,120 @@
+# Screens
+
+What each screen shows, what it does, and how it behaves when things aren't normal. Principles and reasoning are in the [UX mental model](ux-mental-model.md).
+
+## Rules for every screen
+
+- **One main button.** Everything else is quieter.
+- **Say what happens.** "Cancel lesson, uses 1 of 9", not "OK".
+- **Colour is never the only signal.** Pair it with words or a pattern.
+- **Loading** keeps the layout still. **Errors** say what to do next and keep what was typed.
+- **Empty** screens say what will appear and how to get started.
+- Phone screens work at 360 px wide, with touch targets of at least 44 px.
+- Use [glossary](../GLOSSARY.md) words, but plain ones for learners: "Late cancellation", not "Cutoff".
+
+## Learner (phone)
+
+Bottom tabs: **Home · Lessons · Progress · Licence & Bill**
+
+### Home
+- **Shows:** banners, next step, next lesson, lessons left, and the three tracks in one line each.
+- **Main button:** whatever the next step needs.
+
+| Situation | Next step shown |
+|---|---|
+| Documents or signature missing | "Finish joining" |
+| No learner's licence yet | "Prepare for your learner's licence test" → practice tests |
+| Drafted schedule waiting | "Your 20 lessons are ready" → review |
+| Lessons under way | Next lesson |
+| Balance due, driving test within 7 days | "Pay the rest before your test" |
+| Test-Ready, no test booked | "We're booking your driving test" |
+| Driving test booked | Date, time and car |
+| Failed | "Book extra lessons" |
+| Passed | Review request and next course |
+
+If several apply, show the highest in this order: pay before test, test booked, finish joining, schedule waiting, then the rest.
+
+### Lessons
+- **Shows:** upcoming, then past. Each has the date, time, instructor, vehicle and pick-up.
+- **Drafted schedule:** a full list with **Accept all 20**. Any can be moved first. It shows when the draft lapses.
+- **Move:** the best slot is selected, with its reason. **See other free times** opens the list.
+- **Full time:** "7:00 AM is full. Closest: 7:45 AM today, 7:00 AM Wednesday."
+- **Under 3 hours to go:** Move is replaced by "It's less than 3 hours away, so this can't be moved." Cancel still works and warns first.
+- **Changed by the school:** old and new details side by side, with "You can move or cancel this free of charge."
+- **Slot just taken:** "That time has just gone", with fresh options.
+
+### Progress
+- **Shows:** skills weakest first with level in words, instructor notes, checklist, practice tests.
+- **Practice test:** one question per screen, 10 in all, then the score and what was wrong.
+- **Share my progress:** creates a link. Says exactly what the viewer will see, and can be turned off.
+
+### Licence & Bill
+- **Shows:** documents, learner's licence dates, earliest driving test date, and tests.
+- **Bill:** school fee, GST, government fees as their own section, payments and balance. Prints cleanly.
+
+## Instructor (phone)
+
+Bottom tabs: **Today · My hours**
+
+### Today
+- **Shows:** lessons in order, the next one expanded: learner, time, vehicle, pick-up address, phone, and three weakest skills.
+- **Main button:** **Complete lesson**. Others: **No-show**, **Report breakdown**.
+- **Complete:** tap skills practised, choose a level for each, add a note if needed, save. Pre-selects the weakest skills. Target: under 20 seconds.
+- **Report breakdown:** confirm the vehicle, then "Office has been told. 5 lessons are being moved." It updates once Office approves.
+- **First lesson with a learner:** "New to you", with the last instructor's note.
+- **Test-Ready:** offered on the learner's card once no skill is at Needs work.
+- **Empty:** "No lessons today", with the next working day.
+
+### My hours
+- **Shows:** completed lessons, hours and pay for the month.
+
+## Office (desktop)
+
+Top navigation: **Today · Learners · Instructors · Vehicles · Business**, with search always visible.
+
+### Today
+Based on prototype variant C, with parts of B.
+
+- **Top:** Attention Items as a row, most urgent first. Selecting one opens it below.
+- **Middle:** the day board, vehicles against 6 AM to 8 PM. A switch shows instructors instead.
+- **Bottom:** the selected Recovery Plan. Each lesson shows what changes, why this fix, and a way to choose another.
+- **Waiting learner:** a banner with **Call**, above the plan.
+- **Main button:** **Approve 4 and notify**. The number is how many are ready.
+
+| Lesson on the board | Look |
+|---|---|
+| Normal | Plain block |
+| Affected, at its old place | Striped |
+| Proposed | Outlined, joined by a line to its old place |
+| Needs a decision | Solid, labelled "Decide" |
+| Moved and told | Tick |
+
+- **After approving:** "4 learners told. 1 lesson still needs you." Email failures are named, with a Call button.
+- **Nothing wrong:** "Nothing needs fixing", with the day board.
+- **Moving by hand:** select a lesson, then choose a slot. Dragging isn't needed.
+
+### Learners
+- **List:** name, phone, course, and where they are on each track. Filters: enquiries, waiting for licence, ready for test, owes money.
+- **New enquiry:** one short form. A known phone number opens the existing record.
+- **Learner page:** tracks and next step on top, then lessons, progress, documents, licence, bill and history.
+- **Enrol:** asks only for what is missing.
+
+### Instructors
+- **List:** who is on shift now, today's lessons and hours this month.
+- **Instructor page:** vehicle types, shifts, breaks, leave, pay rate.
+- **Add leave for today:** opens a Recovery Plan on Today.
+
+### Vehicles
+- **List:** status, next thing due, cost this month, breakdowns.
+- **Vehicle page:** papers and service dates, expenses, breakdowns, fines, and who used it when.
+- **Add a fine:** enter vehicle and time, see the lesson, then confirm or correct it.
+
+### Business
+- **Switch:** today, this week, this month.
+- **Shows:** income by course and by payment method, who owes money, cost and breakdowns per vehicle, first-try pass rate, enquiries that became learners, and hours and pay.
+- **Export:** CSV, or print to PDF.
+- Label every figure with its period. Show "Not enough data yet" instead of 0% when nothing has happened.
+
+## Shared progress link
+
+Read-only, phone-first, no login: first name, lessons left, skills, next step and balance due. It never shows phone, address, documents or payment history. Once turned off: "This link is no longer active."

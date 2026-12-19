@@ -8,3 +8,39 @@ First Gear is a centralized platform for managing driving school operations, inc
 - Aadith Anil – Member
 - Amala B – Member
 - Ajul T.M – Member
+
+## About this build
+
+A web app that runs a driving school: from a person's first enquiry to the day they pass their driving test. Built by four people in a 24-hour hackathon, as a functional prototype with a demo video.
+
+**The idea in one line:** a learner's **Journey** and the school's **Day** meet at the **Lesson**, and anything that threatens either becomes an **Attention Item** with a suggested fix.
+
+## Read in this order
+
+| # | Document | Answers |
+|---|---|---|
+| 1 | [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md) | What were we asked for? |
+| 2 | [GLOSSARY.md](GLOSSARY.md) | What do our words mean? |
+| 3 | [UX mental model](docs/ux-mental-model.md) | How should it feel, and why? |
+| 4 | [Spec](.scratch/firstgear-mvp/spec.md) | What must it do? 90 user stories |
+| 5 | [Architecture](docs/architecture.md) | How do the parts fit together? |
+| 6 | [Data model](docs/data-model.md) | What do we store? |
+| 7 | [Scheduling engine](docs/scheduling-engine.md) | How are slots chosen and repaired? |
+| 8 | [API contract](docs/api-contract.md) | How do the screens talk to the server? |
+| 9 | [Screens](docs/screens.md) | What is on each screen, in every state? |
+| 10 | [Build plan](docs/build-plan.md) | Who builds what, in which order? |
+| 11 | [Demo and seed data](docs/demo-and-seed.md) | What do we show, and with what data? |
+
+[docs/adr/](docs/adr/) records decisions that would otherwise look odd. [Suggestion.md](Suggestion.md) is the team's original proposal, kept for reference: where it differs, the documents above win.
+
+## If two documents disagree
+
+The problem statement wins, then the spec, then the rest. Fix the one that is wrong instead of working around it.
+
+## Prototype
+
+`prototype/office-today/index.html` is a throwaway mock-up of the Car 7 breakdown. Open it in a browser. Use it as a reference for layout and behaviour, and don't copy its code.
+
+## Tickets
+
+The work is split into 46 tickets in `.scratch/firstgear-mvp/issues/`. Take any ticket whose blockers are done, lowest number first. They came from the [build plan](docs/build-plan.md); where the two differ on what blocks what, follow the tickets.

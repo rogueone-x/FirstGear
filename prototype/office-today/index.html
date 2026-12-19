@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: does attention item -> Recovery Plan -> Approve read clearly at a glance?
+     Three variants of Office Today, switchable via ?variant=A|B|C. In-memory only; nothing is sent. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE: Office Today</title>
+<style>
+:root{--ink:#16222e;--mut:#5b6976;--line:#d5dce2;--bg:#edf1f4;--card:#fff;--act:#0b57a4;--bad:#b3261e;--badbg:#fdecea;--chg:#8a5a00;--chgbg:#fff0c2;--chgln:#e0a100;--ok:#1b6e3c;--okbg:#e2f3e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #f2b200;outline-offset:2px}
+.top{display:flex;align-items:center;gap:22px;background:var(--ink);color:#fff;padding:0 20px;height:52px}
+.top b{font-size:16px}.top nav{display:flex;gap:4px;flex:1}.top nav span{padding:6px 11px;border-radius:6px;color:#c3ced8}.top nav .on{background:#fff;color:var(--ink);font-weight:600}
+.top input{background:#26384a;border:0;border-radius:6px;padding:7px 11px;width:220px;color:#fff}.top input::placeholder{color:#b5c1cc}
+.btn{border:1px solid #aeb9c3;background:#fff;border-radius:7px;padding:7px 13px;font-weight:600}.btn:disabled{background:#e4e9ed;color:var(--mut);border-color:#d5dce2;cursor:default}.btn.pri{background:var(--act);border-color:var(--act);color:#fff}.btn.big{font-size:16px;padding:12px 22px}.btn.done{background:var(--okbg);border-color:#a5d3b5;color:var(--ok)}
+.mut{color:var(--mut)}.small{font-size:12.5px}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.chg{background:var(--chgbg);color:#5c3c00;border-radius:4px;padding:1px 6px;font-weight:600}
+s{color:var(--mut)}select{border:1px solid #aeb9c3;border-radius:6px;background:#fff;padding:5px 7px;max-width:100%}
+/* board */
+.board{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.hd,.row{display:grid;grid-template-columns:112px 1fr;border-bottom:1px solid #e7ecf0}.row:last-child{border:0}
+.hd{height:26px;font-size:12px;color:var(--mut)}.hd div{position:relative}.hd i{position:absolute;font-style:normal;top:5px;padding-left:3px}
+.lab{padding:0 10px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line);line-height:1.2;font-weight:600;font-size:13px}.lab small{font-weight:400;color:var(--mut)}
+.trk{position:relative;background:repeating-linear-gradient(90deg,#e7ecf0 0 1px,transparent 1px calc(100%/14))}
+.row.down .lab{background:var(--badbg);color:var(--bad)}.row.off .trk{background:#eef1f3}.row.off .lab{color:var(--mut)}
+.bl{position:absolute;top:3px;bottom:3px;border-radius:4px;background:#dbe6f0;padding:1px 4px;font-size:11.5px;line-height:1.2;overflow:hidden;white-space:nowrap;display:flex;flex-direction:column;justify-content:center}
+.bl.new{background:var(--chgbg);box-shadow:inset 0 0 0 2px var(--chgln);font-weight:600}.bl.old{background:repeating-linear-gradient(45deg,#f8d3cf 0 5px,#fdecea 5px 10px);color:#7c1a14}.bl.need{background:var(--bad);color:#fff;font-weight:600}.bl.moved{background:#bfe3cc;font-weight:600}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:2}
+/* A */
+.A{display:grid;grid-template-columns:430px 1fr;gap:16px;padding:16px 20px}
+.it{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;width:100%;text-align:left;padding:10px 14px;display:block}.it.hot{border:2px solid var(--bad);padding:14px}
+.pl{border-top:1px solid #e7ecf0;padding:9px 0}.pl .l1{display:flex;gap:8px;justify-content:space-between;align-items:baseline}.pl select{margin-top:5px}
+/* B */
+.B{max-width:1080px;margin:0 auto;padding:26px 20px}.B h1{font-size:30px;line-height:1.2;letter-spacing:-.01em}
+.B table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;margin:18px 0}.B th{font-size:12.5px;color:var(--mut);text-align:left;font-weight:500;padding:10px 14px}.B td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:top}.B tr.need td{background:var(--badbg)}
+.B .t{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}.call{display:flex;gap:14px;align-items:center;background:#fff;border-left:5px solid var(--bad);padding:12px 16px;margin-top:16px}.call div{flex:1}
+.nx{display:flex;gap:10px;margin-top:8px}.nx .it{margin:0;flex:1}
+/* C */
+.C{padding:14px 20px 250px}.chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.chip{background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px 13px}.chip.hot{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:600}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--chgln);box-shadow:0 -6px 22px #16222e22;padding:12px 20px 74px;z-index:5}.dock .h{display:flex;align-items:center;gap:14px;margin-bottom:10px}.dock .h h2{flex:1;font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.cd{border:1px solid var(--line);border-top:4px solid var(--chgln);border-radius:6px;padding:8px 10px}.cd.need{border-top-color:var(--bad);background:var(--badbg)}.cd.fin{border-top-color:var(--ok)}
+.wire{position:absolute;width:2px;background:var(--chgln);z-index:3}.wrap{position:relative}
+/* switcher */
+#sw{position:fixed;z-index:9;bottom:14px;left:50%;transform:translateX(-50%);background:#111;color:#fff;border-radius:30px;display:flex;align-items:center;gap:6px;padding:6px 10px;box-shadow:0 4px 16px #0006;white-space:nowrap}#sw button{background:#333;color:#fff;border:0;border-radius:20px;padding:6px 13px}#sw span{padding:0 8px}
+#st{position:fixed;z-index:9;bottom:66px;left:50%;transform:translateX(-50%);background:#111;color:#cfe;padding:12px 16px;border-radius:8px;font:12px/1.5 monospace;white-space:pre;max-height:60vh;overflow:auto}
+</style></head><body><div id="app"></div><pre id="st" hidden></pre><div id="sw"></div>
+<script>
+// times are minutes since midnight
+const T=(h,m=0)=>h*60+m, f=t=>{const h=Math.floor(t/60);return (h%12||12)+':'+String(t%60).padStart(2,'0')+(h<12?' AM':' PM')};
+const INST=[['Suresh','6 AM–2 PM'],['Anil','6 AM–2 PM'],['Deepa','6 AM–2 PM'],['Farhan','6 AM–2 PM'],['Ganesh','6 AM–2 PM'],['Meera','12–8 PM'],['Sunil','12–8 PM'],['Lakshmi','12–8 PM'],['Pooja','12–8 PM'],['Vikram','On leave']];
+const VEH=[...Array(12)].map((_,i)=>'Car '+(i+1)).concat([...Array(6)].map((_,i)=>'Scooter '+(i+1)));
+const L=[];const add=(who,inst,veh,start,dur=45)=>L.push({id:L.length,who,inst,veh,start,dur});
+[['Isha',T(7,30)],['Nikhil',T(8,30)],['Tara',T(9,30)],['Om',T(11)]].forEach(x=>add(x[0],'Anil','Car 1',x[1]));
+[['Sana',T(6,15)],['Ritu',T(7,15)],['Asha',T(8,30)],['Divya',T(10)]].forEach(x=>add(x[0],'Deepa','Car 2',x[1]));
+[['Kabir',T(6,30)],['Yash',T(7,30)],['Manoj',T(8,30)],['Zoya',T(10,30)]].forEach(x=>add(x[0],'Farhan','Car 5',x[1]));
+[['Aman',T(6,30)],['Jay',T(7)],['Ved',T(7,30)],['Leena',T(8,15)],['Sid',T(9)]].forEach(x=>add(x[0],'Ganesh','Scooter 1',x[1],30));
+[['Gauri',T(15)],['Hema',T(18,15)]].forEach(x=>add(x[0],'Meera','Car 4',x[1]));
+[['Raj',T(14)],['Uma',T(16,30)],['Neil',T(17,30)],['Dev',T(18,30)]].forEach(x=>add(x[0],'Sunil','Car 6',x[1]));
+[['Pallavi',T(13)],['Mira',T(16)],['Jaya',T(17,15)],['Ila',T(18,30)]].forEach(x=>add(x[0],'Lakshmi','Car 8',x[1]));
+[['Tej',T(16,30)],['Bina',T(17,15)],['Arya',T(18)]].forEach(x=>add(x[0],'Pooja','Scooter 2',x[1],30));
+// Car 7's day. opts[0] is the engine's pick; need=true means Office must choose.
+const C7=[
+ {who:'Rohan',inst:'Suresh',start:T(6,15),dur:45,tag:'Waiting at the gate',opts:[{inst:'Anil',veh:'Car 9',start:T(6,30),why:'Suresh is stuck with Car 7. Anil is free until 7:30'},{inst:'Suresh',veh:'Car 9',start:T(12,15),why:'Same instructor, but this afternoon'}]},
+ {who:'Priya',inst:'Suresh',start:T(7,15),dur:45,tag:'Lesson 12 of 20',opts:[{inst:'Suresh',veh:'Car 3',start:T(7,15),why:'Same instructor, same time'},{inst:'Suresh',veh:'Car 12',start:T(7,15),why:'Same instructor, same time, larger car'}]},
+ {who:'Neha',inst:'Suresh',start:T(8,30),dur:45,tag:'Lesson 4 of 20',opts:[{inst:'Suresh',veh:'Car 3',start:T(8,30),why:'Same instructor, same time'},{inst:'Suresh',veh:'Car 12',start:T(8,30),why:'Same instructor, same time, larger car'}]},
+ {who:'Arjun',inst:'Suresh',start:T(11),dur:60,tag:'Driving test at the RTO',need:true,ask:'Arjun practised in Car 7. Changing a test-day car needs your decision.',opts:[{inst:'Suresh',veh:'Car 3',start:T(11),why:'Same model as Car 7'},{inst:'Suresh',veh:'Car 9',start:T(11),why:'Arjun has driven it twice, different model'}]},
+ {who:'Kavya',inst:'Meera',start:T(17),dur:45,tag:'Woman instructor: must',opts:[{inst:'Meera',veh:'Car 3',start:T(17),why:'Same instructor, same time'},{inst:'Meera',veh:'Car 10',start:T(17),why:'Same instructor, same time'}]}];
+C7.forEach(x=>{x.veh='Car 7'});
+const OTHER=[['Meet enquiry: Sneha, car course','Nobody has called back in 26 hours','Call'],['Scooter 4 insurance runs out in 6 days','It will be blocked from lessons on Sunday','Renew'],['Harsh owes ₹3,750','Driving test is in 5 days','Send reminder'],['Kiran\'s learner\'s licence runs out in 26 days','No driving test booked','Book test']];
+OTHER[0][0]='Sneha enquired about the car course';
+const fresh=()=>({pick:C7.map(x=>x.need?null:0),sent:C7.map(()=>false),called:false,other:OTHER.map(()=>false)});
+let S=fresh();
+const N=['A','B','C'],NAME={A:'Problems beside instructor board',B:'One decision at a time',C:'Vehicle board first'};
+let V=new URLSearchParams(location.search).get('variant');if(!N.includes(V))V='A';
+const cur=i=>S.pick[i]==null?null:C7[i].opts[S.pick[i]];
+const ready=()=>C7.map((_,i)=>i).filter(i=>S.pick[i]!=null&&!S.sent[i]);
+const left=()=>S.sent.filter(x=>!x).length;
+const undecided=()=>C7.filter((_,i)=>S.pick[i]==null).length;
+const title=()=>left()==0?'Car 7: every lesson is sorted':left()==5?"Car 7 won't start":"Car 7: "+left()+' lesson still needs you';
+const sum=()=>left()==0?'5 learners told by email and app banner. Car 7 is off the road.':left()<5?`${5-left()} learners told by email and app banner.`:`5 lessons affected. ${5-undecided()} have a fix`+(undecided()?', 1 needs your decision.':'.');
+const appr=(big='')=>ready().length?`<button class="btn pri ${big}" data-a="approve">Approve ${ready().length} and notify</button>`:left()?`<button class="btn ${big}" disabled>Choose a car for Arjun first</button>`:`<span class="btn done ${big}">✓ All learners told</span>`;
+const call=()=>S.called?`<span class="btn done">✓ Called Rohan</span>`:`<button class="btn" data-a="call">Call Rohan</button>`;
+const sel=i=>S.sent[i]?'<span class="ok">✓ Told</span>':`<select data-pick="${i}" aria-label="Fix for ${C7[i].who}">${S.pick[i]==null?'<option value="">Choose…</option>':''}${C7[i].opts.map((o,k)=>`<option value="${k}" ${S.pick[i]===k?'selected':''}>${o.veh}, ${o.inst}, ${f(o.start)}</option>`).join('')}</select>`;
+const diff=i=>{const x=C7[i],o=cur(i);if(!o)return '<b class="bad">Needs your decision</b>';const d=(a,b)=>a===b?'':`<s>${a}</s> → <span class="chg">${b}</span>`;return [d(x.veh,o.veh),d(x.inst,o.inst),d(f(x.start),f(o.start))].filter(Boolean).join('<br>')};
+const same=i=>{const x=C7[i],o=cur(i);return o?o.why:x.ask};
+const hdr=()=>`<header class="top"><b>FirstGear</b><nav><span class="on">Today</span><span>Learners</span><span>Instructors</span><span>Vehicles</span><span>Business</span></nav><input aria-label="Find a learner" placeholder="Find a learner"><span>Mon, 6:17 AM</span></header>`;
+const pos=(s,d)=>`left:${(s-360)/8.4}%;width:${d/8.4}%`;
+function board(key){
+ const rows=key=='inst'?INST.map(x=>x[0]):VEH.slice(0,14), h=key=='inst'?46:30;
+ const B=L.map(x=>({...x,c:''}));
+ C7.forEach((x,i)=>{const o=cur(i);
+  if(S.sent[i]){B.push({...x,...o,c:'moved'});return}
+  if(key=='veh'){B.push({...x,c:o?'old':'need'});if(o)B.push({...x,...o,c:'new'})}
+  else if(!o)B.push({...x,c:'need'});
+  else{if(o.inst!=x.inst||o.start!=x.start)B.push({...x,c:'old'});B.push({...x,...o,c:'new'})}});
+ let wires='';
+ if(key=='veh')C7.forEach((x,i)=>{const o=cur(i);if(!o||S.sent[i])return;const a=VEH.indexOf('Car 7'),b=VEH.indexOf(o.veh),t=Math.min(a,b),n=Math.abs(a-b);wires+=`<div class="wire" style="left:calc(112px + (100% - 112px)*${(o.start+x.dur/2-360)/840});top:${26+(t+1)*h-3}px;height:${(n-1)*h+6}px"></div>`});
+ return `<div class="board wrap"><div class="hd"><div></div><div>${[...Array(14)].map((_,i)=>`<i style="left:${i/14*100}%">${(i+6)%12||12}${i<6?'a':'p'}</i>`).join('')}</div></div>${rows.map(r=>{
+  const sub=key=='inst'?INST.find(x=>x[0]==r)[1]:r=='Car 7'?"Won't start":r=='Car 11'?'At garage':'';
+  const cl=r=='Car 7'?'down':(r=='Vikram'||r=='Car 11')?'off':'';
+  return `<div class="row ${cl}" style="height:${h}px"><div class="lab">${r}${sub?`<small>${sub}</small>`:''}</div><div class="trk"><div class="now" style="left:${17/8.4}%"></div>${B.filter(b=>b[key]==r).map(b=>`<div class="bl ${b.c}" title="${b.who}, ${f(b.start)}, ${b.inst}, ${b.veh}" style="${pos(b.start,b.dur)}"><span>${b.who}</span>${key=='inst'?`<span>${b.veh.replace('Scooter','Sc')}</span>`:''}</div>`).join('')}</div></div>`}).join('')}${wires}</div>`}
+const others=()=>OTHER.map((o,i)=>`<div class="it"><div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><b>${o[0]}</b><div class="mut small">${o[1]}</div></div>${S.other[i]?'<span class="ok">✓ Done</span>':`<button class="btn" data-o="${i}">${o[2]}</button>`}</div></div>`).join('');
+
+function VariantA(){return hdr()+`<main class="A"><section><div class="it hot"><h2 class="${left()?'bad':'ok'}">${title()}</h2><p>${sum()}</p>
+ <div style="display:flex;gap:8px;margin:12px 0">${appr()}${call()}</div>
+ ${C7.map((x,i)=>`<div class="pl"><div class="l1"><b>${f(x.start)} ${x.who}</b><span class="mut small">${x.tag}</span></div><div>${diff(i)}</div><div class="mut small">${same(i)}</div>${sel(i)}</div>`).join('')}</div>${others()}</section>
+ <section><div style="display:flex;justify-content:space-between;margin-bottom:8px"><h2>Today's lessons</h2><span class="small mut"><span class="chg">Yellow</span> proposed, not sent yet</span></div>${board('inst')}</section></main>`}
+
+function VariantB(){return hdr()+`<main class="B"><p class="mut">Most urgent of ${4-S.other.filter(Boolean).length+(left()?1:0)}</p><h1 class="${left()?'':'ok'}">${title()}</h1><p style="font-size:17px">${sum()}</p>
+ ${S.sent[0]?'':`<div class="call"><div><b>Rohan is waiting at the gate now.</b> The lesson was due at 6:15. Call before the email goes out.</div>${call()}</div>`}
+ <table><thead><tr><th>Lesson</th><th>What changes</th><th>Why this fix</th><th>Change it</th></tr></thead><tbody>${C7.map((x,i)=>`<tr class="${S.pick[i]==null?'need':''}"><td><div class="t">${f(x.start)}</div><b>${x.who}</b><div class="mut small">${x.tag}</div></td><td>${diff(i)}</td><td style="max-width:270px">${same(i)}</td><td>${sel(i)}</td></tr>`).join('')}</tbody></table>
+ <div style="display:flex;justify-content:flex-end">${appr('big')}</div><h3 style="margin-top:26px">After this</h3><div class="nx" style="flex-wrap:wrap">${OTHER.map((o,i)=>`<div class="it" style="flex:1 1 45%"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>${o[0]}</b><div class="mut small">${o[1]}</div></div>${S.other[i]?'<span class="ok">✓ Done</span>':`<button class="btn" data-o="${i}">${o[2]}</button>`}</div></div>`).join('')}</div></main>`}
+
+function VariantC(){return hdr()+`<main class="C"><div class="chips"><span class="chip ${left()?'hot':''}">${title()}</span>${OTHER.map((o,i)=>S.other[i]?'':`<button class="chip" data-o="${i}">${o[0]}</button>`).join('')}</div>${board('veh')}</main>
+ <section class="dock"><div class="h"><h2>${title()} <span class="mut" style="font-size:14px;font-weight:400">${sum()}</span></h2>${call()}${appr()}</div>
+ <div class="cards">${C7.map((x,i)=>`<div class="cd ${S.sent[i]?'fin':S.pick[i]==null?'need':''}"><b>${f(x.start)} ${x.who}</b><div class="small">${diff(i)}</div><div class="mut small" style="margin:3px 0 5px">${same(i)}</div>${sel(i)}</div>`).join('')}</div></section>`}
+
+function render(){
+ document.getElementById('app').innerHTML={A:VariantA,B:VariantB,C:VariantC}[V]();
+ document.getElementById('sw').innerHTML=`<button data-v="-1" aria-label="Previous variant">←</button><span>${V} (${NAME[V]})</span><button data-v="1" aria-label="Next variant">→</button><button data-a="reset">Reset</button><button data-a="state">State</button>`;
+ document.getElementById('st').textContent=JSON.stringify({variant:V,calledRohan:S.called,carSevenLessons:C7.map((x,i)=>({who:x.who,fix:cur(i)?`${cur(i).veh}, ${cur(i).inst}, ${f(cur(i).start)}`:null,told:S.sent[i]}))},null,1);
+}
+function go(d){V=N[(N.indexOf(V)+d+3)%3];try{history.replaceState(0,'','?variant='+V)}catch(e){}render();scrollTo(0,0)}
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(b.dataset.v)return go(+b.dataset.v);if(b.dataset.o)S.other[b.dataset.o]=true;
+ if(a=='approve')ready().forEach(i=>S.sent[i]=true);if(a=='call')S.called=true;if(a=='reset')S=fresh();
+ if(a=='state'){const s=document.getElementById('st');s.hidden=!s.hidden}render()});
+addEventListener('change',e=>{const i=e.target.dataset.pick;if(i!=null&&e.target.value!==''){S.pick[i]=+e.target.value;render()}});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key=='ArrowLeft')go(-1);if(e.key=='ArrowRight')go(1)});
+if(new URLSearchParams(location.search).get('demo')=='approved')ready().forEach(i=>S.sent[i]=true);
+render();
+</script></body></html>
