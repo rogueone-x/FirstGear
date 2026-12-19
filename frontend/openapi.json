@@ -631,7 +631,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Instructor"
+                                    "$ref": "#/components/schemas/LeaveRecorded"
                                 }
                             }
                         },
@@ -653,6 +653,7 @@
         "/api/instructors/{id}/leave/{leave_id}": {
             "put": {
                 "operationId": "instructors_leave_update",
+                "description": "Today's lessons join or drop out of the plan as the leave now affects them.",
                 "parameters": [
                     {
                         "in": "path",
@@ -694,7 +695,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Instructor"
+                                    "$ref": "#/components/schemas/LeaveRecorded"
                                 }
                             }
                         },
@@ -3218,6 +3219,78 @@
                     "starts_at"
                 ]
             },
+            "LeaveRecorded": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "is_woman": {
+                        "type": "boolean"
+                    },
+                    "vehicle_types": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "hourly_rate_paise": {
+                        "type": "integer"
+                    },
+                    "on_shift_now": {
+                        "type": "boolean"
+                    },
+                    "todays_lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AffectedLesson"
+                        }
+                    },
+                    "shifts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Shift"
+                        }
+                    },
+                    "leave": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Leave"
+                        }
+                    },
+                    "affected_lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AffectedLesson"
+                        }
+                    },
+                    "recovery_plan_id": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "The plan for today's lessons. Null if none needs a fix."
+                    }
+                },
+                "required": [
+                    "affected_lessons",
+                    "hourly_rate_paise",
+                    "id",
+                    "is_woman",
+                    "leave",
+                    "name",
+                    "on_shift_now",
+                    "phone",
+                    "recovery_plan_id",
+                    "shifts",
+                    "todays_lessons",
+                    "vehicle_types"
+                ]
+            },
             "LessonCancelled": {
                 "type": "object",
                 "properties": {
@@ -3692,10 +3765,26 @@
                         "type": "string"
                     },
                     "vehicle": {
-                        "$ref": "#/components/schemas/Ref"
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Ref"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Null for an absence."
+                    },
+                    "instructor": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Ref"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Null for a breakdown."
                     }
                 },
                 "required": [
+                    "instructor",
                     "kind",
                     "title",
                     "vehicle"
@@ -3703,10 +3792,11 @@
             },
             "RecoveryCauseKindEnum": {
                 "enum": [
-                    "breakdown"
+                    "breakdown",
+                    "absence"
                 ],
                 "type": "string",
-                "description": "* `breakdown` - Breakdown"
+                "description": "* `breakdown` - Breakdown\n* `absence` - Absence"
             },
             "RecoveryItem": {
                 "type": "object",

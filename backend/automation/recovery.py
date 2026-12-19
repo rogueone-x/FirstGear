@@ -43,6 +43,31 @@ def return_vehicle(vehicle_id):
     return vehicle
 
 
+@transaction.atomic
+def record_leave(instructor_id, data):
+    """Record leave, and plan for the lessons it affects today. Returns the instructor, with the
+    plan's id if there is one.
+    """
+    fleet.hold_all_in_service()  # Before the instructor, as `approve` does
+    return _leave_recorded(instructors.add_leave(instructor_id, data))
+
+
+@transaction.atomic
+def correct_leave(instructor_id, leave_id, data):
+    """As `record_leave`, keeping the plan's fixes for the lessons that are still affected."""
+    fleet.hold_all_in_service()
+    return _leave_recorded(instructors.update_leave(instructor_id, leave_id, data))
+
+
+def _leave_recorded(leave):
+    plan = _plan_for_absence(leave)
+    instructor = leave.instructor
+    return {
+        **instructors.detail(instructor, affected_lessons=instructors.affected(instructor)),
+        "recovery_plan_id": plan and plan.pk,
+    }
+
+
 def approve(plan_id, user):
     lessons.release_expired_drafts(clock.now())
     return _approve(plan_id, user)
@@ -77,7 +102,10 @@ def _approve(plan_id, user):
             continue
         lessons.move_by_school(item.lesson, option, user, reason=title(plan))
         item.applied_at = clock.now()
-        item.save(update_fields=["applied_at"])
+        # Its new place meets every Need, so no other plan has to fix it either.
+        RecoveryItem.objects.filter(
+            lesson=item.lesson, applied_at=None, plan__closed_at=None
+        ).update(applied_at=item.applied_at)
         result["applied"].append(item.pk)
     # Nothing is chosen for Office here, or a second tap could approve a fix they never saw.
     _find_options([item for item in items if item.applied_at is None], plan, _load_school())
@@ -91,6 +119,7 @@ def choose(plan_id, item_id, chosen):
     Fixes it leaves possible stay as they are. A lesson whose fix it takes gets a new one, for
     Office to see before approving.
     """
+    fleet.hold_all_in_service()  # As `approve` does, because it may mark this plan's items too
     plan, items = _lock_plan(plan_id)
     picked = next((item for item in items if item.pk == item_id), None)
     if picked is None:
@@ -103,14 +132,22 @@ def choose(plan_id, item_id, chosen):
     picked.save(update_fields=["chosen", "decision_reason"])
 
     others = [item for item in items if item.is_open and item != picked]
-    decided = [picked, *(item for item in others if item.chosen is not None)]
+    _recheck([picked, *others], plan, leave_to_office={picked.pk})
+
+
+def _recheck(items, plan, leave_to_office=frozenset(), choose_for=frozenset()):
+    """Keep the fixes that still hold, earlier items first, and look again for all the others.
+
+    A lesson that loses its fix gets a new one, as do those in `choose_for`.
+    """
+    decided = [item for item in items if item.chosen is not None]
     holding = engine.fixes_that_hold([_fix(item) for item in decided], _load_school())
     displaced = {item.pk for item in decided if item.lesson_id not in holding.fixes}
     _find_options(
-        [item for item in [picked, *others] if item.chosen is None or item.pk in displaced],
+        [item for item in items if item.chosen is None or item.pk in displaced],
         plan,
         holding.school,
-        choose_for=displaced - {picked.pk},
+        choose_for=(displaced | choose_for) - leave_to_office,
     )
 
 
@@ -119,12 +156,16 @@ def _lock_plan(plan_id):
     plan = get_object_or_404(RecoveryPlan.objects.select_for_update(), pk=plan_id)
     if plan.closed_at:
         raise invalid("This plan is closed.")
+    return plan, _lock_items(plan)
+
+
+def _lock_items(plan):
     items = (
-        plan.items.select_related("lesson__person", "lesson__vehicle")
+        plan.items.select_related("lesson__person", "lesson__vehicle", "lesson__draft")
         .select_for_update(of=("self", "lesson"))
         .order_by("lesson_id")
     )
-    return plan, sorted(items, key=lambda item: item.pk)
+    return sorted(items, key=lambda item: item.pk)
 
 
 def _search_days():
@@ -140,6 +181,7 @@ def _disrupted(lesson, undecided=False):
     return engine.Disrupted(
         request=build_request(lesson.person_id, *_search_days(), replacing=lesson.pk),
         instructor_id=lesson.instructor_id,
+        vehicle_id=lesson.vehicle_id,
         starts_at=lesson.starts_at,
         is_test=lesson.kind == LessonKind.TEST,
         undecided=undecided,
@@ -165,65 +207,103 @@ def _find_options(items, plan, school, choose_for=frozenset()):
     """Look again for what could fix these lessons. Office decides, except for `choose_for`."""
     by_lesson = {item.lesson_id: item for item in items}
     disrupted = [_disrupted(item.lesson, undecided=item.pk not in choose_for) for item in items]
-    for repair in engine.repair_breakdown(disrupted, school):
+    for repair in engine.repair_lessons(disrupted, school):
         item = by_lesson[repair.disrupted.request.replacing]
-        for field, value in _proposal(repair, item.lesson, plan.breakdown.vehicle).items():
-            setattr(item, field, value)
+        item.options = OptionSerializer(repair.options, many=True).data
+        item.chosen = repair.chosen
+        item.decision_reason = _decision_reason(repair, item.lesson, plan)
         item.save(update_fields=["options", "chosen", "decision_reason"])
 
 
-def _proposal(repair, lesson, vehicle):
-    """What a Recovery Plan's item says about the engine's answer for its lesson."""
-    return {
-        "options": OptionSerializer(repair.options, many=True).data,
-        "chosen": repair.chosen,
-        "decision_reason": _decision_reason(repair, lesson, vehicle),
-    }
+def _rest_of_today(schedule):
+    """Those of these lessons that could still take place today, in the order of the Day."""
+    now = timezone.localtime(clock.now())
+    midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
+    affected = (
+        schedule.without_expired_drafts(now)
+        .filter(status__in=UPCOMING, ends_at__gt=now, starts_at__lt=midnight)
+        .select_related("person", "vehicle", "draft")
+        .order_by("pk")
+        .select_for_update(of=("self",))
+    )
+    return sorted(affected, key=lambda lesson: (lesson.starts_at, lesson.pk))
+
+
+def _add_items(plan, affected):
+    """Items with nothing proposed yet."""
+    return [
+        RecoveryItem.objects.create(plan=plan, lesson=lesson, options=[]) for lesson in affected
+    ]
 
 
 def _plan_for_breakdown(breakdown):
-    vehicle = breakdown.vehicle
-    now = timezone.localtime(clock.now())
-    midnight = datetime.combine(now.date() + timedelta(days=1), time.min, now.tzinfo)
-    affected = {
-        lesson.pk: lesson
-        for lesson in vehicle.lessons.without_expired_drafts(now).filter(
-            status__in=UPCOMING,
-            ends_at__gt=now,
-            starts_at__lt=midnight,
-        ).select_related("person").order_by("pk").select_for_update(of=("self",))
-    }
-    repairs = engine.repair_breakdown(
-        [_disrupted(lesson) for lesson in affected.values()], _load_school()
-    )
     plan = RecoveryPlan.objects.create(cause=RecoveryPlan.Cause.BREAKDOWN, breakdown=breakdown)
-    # Placed by Priority, but listed in the order of the Day.
-    for repair in sorted(repairs, key=lambda repair: repair.disrupted.starts_at):
-        lesson = affected[repair.disrupted.request.replacing]
-        RecoveryItem.objects.create(
-            plan=plan, lesson=lesson, **_proposal(repair, lesson, vehicle)
-        )
+    items = _add_items(plan, _rest_of_today(breakdown.vehicle.lessons))
+    _find_options(items, plan, _load_school(), choose_for={item.pk for item in items})
     return plan
 
 
-def _decision_reason(repair, lesson, vehicle):
+def _plan_for_absence(leave):
+    """The plan for the lessons that the leave affects today, or None if none needs a fix."""
+    affected = _rest_of_today(instructors.lessons_during(leave))
+    plan = RecoveryPlan.objects.select_for_update().filter(leave=leave).first()
+    if plan is None:
+        if not affected:
+            return None
+        plan = RecoveryPlan.objects.create(cause=RecoveryPlan.Cause.ABSENCE, leave=leave)
+
+    kept = _drop_outdated(plan, affected)
+    planned = {item.lesson_id for item in kept}
+    new = _add_items(plan, [lesson for lesson in affected if lesson.pk not in planned])
+    # A lesson missed on an earlier day of the leave stays as it was, for Office to deal with.
+    to_fix = [item for item in kept if item.lesson.ends_at > clock.now()] + new
+    without_options = {item.pk for item in to_fix if not item.options}
+    _recheck(to_fix, plan, choose_for=without_options)
+
+    plan.closed_at = None if kept or new else clock.now()
+    plan.save(update_fields=["closed_at"])
+    return plan if affected else None
+
+
+def _drop_outdated(plan, affected):
+    """Remove what no longer fits the leave, which may have been corrected since the plan was made.
+    Returns the items still to fix.
+    """
+    during = set(instructors.lessons_during(plan.leave).values_list("pk", flat=True))
+    affected_ids = {lesson.pk for lesson in affected}
+    kept = []
+    for item in _lock_items(plan):
+        can_go_ahead = item.is_open and item.lesson_id not in during
+        moved_into_leave = not item.is_open and item.lesson_id in affected_ids
+        if can_go_ahead or moved_into_leave:
+            item.delete()
+        elif item.is_open:
+            kept.append(item)
+    return kept
+
+
+def _decision_reason(repair, lesson, plan):
     """Why Office has to decide, or nothing if a fix was chosen."""
     if repair.chosen is not None:
         return ""
+    vehicle = lesson.vehicle
     if repair.disrupted.is_test:
         reserved = f"{vehicle.name} is reserved for {lesson.person.name}'s driving test"
         if repair.options:
-            return f"{reserved}. Changing a test-day car needs your decision."
+            changing = "instructor" if plan.leave else "car"
+            return f"{reserved}. Changing a test-day {changing} needs your decision."
         return f"{reserved}, and no other {vehicle.type} and instructor can make that time."
     if repair.options:
         return "The options have changed, so this needs your decision."
+    other = "instructor" if plan.leave else f"{vehicle.type}, instructor"
     return (
-        f"No other {vehicle.type}, instructor or time in the next {RECOVERY_DAYS.days} days "
-        "meets every Need."
+        f"No other {other} or time in the next {RECOVERY_DAYS.days} days meets every Need."
     )
 
 
 def title(plan):
+    if plan.leave:
+        return f"{plan.leave.instructor.name} is on leave"
     return f"{plan.breakdown.vehicle.name} won't start"
 
 
@@ -250,18 +330,19 @@ def summary(plan):
 
 def plan_details(plan_id):
     plan = get_object_or_404(
-        RecoveryPlan.objects.select_related("breakdown__vehicle"), pk=plan_id
+        RecoveryPlan.objects.select_related("breakdown__vehicle", "leave__instructor"), pk=plan_id
     )
     items = list(
         plan.items.select_related("lesson__person", "lesson__instructor", "lesson__vehicle")
-        .order_by("pk")
+        .order_by("lesson__starts_at", "pk")
     )
     return {
         "id": plan.pk,
         "cause": {
             "kind": plan.cause,
             "title": title(plan),
-            "vehicle": ref(plan.breakdown.vehicle),
+            "vehicle": ref(plan.breakdown.vehicle) if plan.breakdown else None,
+            "instructor": ref(plan.leave.instructor) if plan.leave else None,
         },
         "closed_at": plan.closed_at,
         "waiting": _waiting(plan, items),
@@ -281,11 +362,11 @@ def plan_details(plan_id):
 
 
 def _waiting(plan, items):
-    """The first learner whose lesson should have started, for Office to call."""
+    """The first learner whose lesson should be under way, for Office to call."""
     if plan.closed_at:
         return None
     for item in items:
-        if item.is_open and item.lesson.starts_at <= clock.now():
+        if item.is_open and item.lesson.starts_at <= clock.now() < item.lesson.ends_at:
             person = item.lesson.person
             return {"learner": ref(person), "phone": person.phone}
     return None

@@ -204,6 +204,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description Today's lessons join or drop out of the plan as the leave now affects them. */
         put: operations["instructors_leave_update"];
         post?: never;
         delete?: never;
@@ -979,6 +980,21 @@ export interface components {
             ends_at: string;
             reason?: string;
         };
+        LeaveRecorded: {
+            id: string;
+            name: string;
+            phone: string;
+            is_woman: boolean;
+            vehicle_types: string[];
+            hourly_rate_paise: number;
+            on_shift_now: boolean;
+            todays_lessons: components["schemas"]["AffectedLesson"][];
+            shifts: components["schemas"]["Shift"][];
+            leave: components["schemas"]["Leave"][];
+            affected_lessons: components["schemas"]["AffectedLesson"][];
+            /** @description The plan for today's lessons. Null if none needs a fix. */
+            recovery_plan_id: string | null;
+        };
         LessonCancelled: {
             id: string;
             status: components["schemas"]["LessonCancelledStatusEnum"];
@@ -1129,13 +1145,17 @@ export interface components {
         RecoveryCause: {
             kind: components["schemas"]["RecoveryCauseKindEnum"];
             title: string;
-            vehicle: components["schemas"]["Ref"];
+            /** @description Null for an absence. */
+            vehicle: components["schemas"]["Ref"] | null;
+            /** @description Null for a breakdown. */
+            instructor: components["schemas"]["Ref"] | null;
         };
         /**
          * @description * `breakdown` - Breakdown
+         *     * `absence` - Absence
          * @enum {string}
          */
-        RecoveryCauseKindEnum: "breakdown";
+        RecoveryCauseKindEnum: "breakdown" | "absence";
         RecoveryItem: {
             id: string;
             lesson: components["schemas"]["DayLesson"];
@@ -1723,7 +1743,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Instructor"];
+                    "application/json": components["schemas"]["LeaveRecorded"];
                 };
             };
             default: {
@@ -1757,7 +1777,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Instructor"];
+                    "application/json": components["schemas"]["LeaveRecorded"];
                 };
             };
             default: {

@@ -103,7 +103,7 @@ Based on prototype variant C, with parts of B.
 ### Instructors
 - **List:** who is on shift now, today's lessons and hours this month.
 - **Instructor page:** vehicle types, shifts, breaks, leave, pay rate.
-- **Add leave for today:** opens a Recovery Plan on Today.
+- **Add leave for today:** opens its Recovery Plan if it affects a lesson. Lessons on later days raise an Attention Item.
 
 ### Vehicles
 - **List:** status, next thing due, cost this month, breakdowns.

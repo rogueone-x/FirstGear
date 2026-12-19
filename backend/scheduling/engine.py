@@ -217,10 +217,11 @@ class Placement(NamedTuple):
 
 @dataclass(frozen=True)
 class Disrupted:
-    """A lesson whose vehicle has broken down."""
+    """A lesson that has lost its vehicle or its instructor."""
 
     request: Request  # What to replace it with: `first_day` is today, `last_day` the latest allowed
     instructor_id: int
+    vehicle_id: int
     starts_at: datetime
     is_test: bool
     undecided: bool = False  # Only find its options: Office is to choose, so it takes no slot
@@ -499,16 +500,17 @@ def _with_taken(school: School, request: Request, option: Option) -> School:
     return replace(school, bookings=[*school.bookings, booking])
 
 
-def repair_breakdown(lessons: list[Disrupted], school: School) -> list[Repair]:
+def repair_lessons(lessons: list[Disrupted], school: School) -> list[Repair]:
     """Find each lesson another slot, most urgent learner first, as if those before had moved.
 
-    The broken-down vehicle must already be out of service in `school`. As in `place_together`,
-    every lesson keeps its old slot too, since Office may yet refuse the move. Undecided lessons
-    come last, so that they are offered only what the others leave.
+    In `school`, the broken-down vehicle must already be out of service, or the absent instructor
+    on leave. As in `place_together`, every lesson keeps its old slot too, since Office may yet
+    refuse the move. Undecided lessons come last, so that they are offered only what the others
+    leave.
     """
     repairs = []
     for lesson in sorted(lessons, key=lambda l: (l.undecided, _turn(l.request, school))):
-        options = _varied(_breakdown_rounds(lesson, school))
+        options = _varied(_rounds(lesson, school))
         if options and not lesson.is_test and not lesson.undecided:
             repairs.append(Repair(lesson, options[: 1 + MOST_ALTERNATIVES], 0))
             school = _with_taken(school, lesson.request, options[0])
@@ -517,13 +519,18 @@ def repair_breakdown(lessons: list[Disrupted], school: School) -> list[Repair]:
     return repairs
 
 
-def _breakdown_rounds(lesson: Disrupted, school: School) -> list[Option]:
+def _rounds(lesson: Disrupted, school: School) -> list[Option]:
     """What the first successful round finds, best first. See "Use 3" in the scheduling doc."""
     request = lesson.request
     today = replace(request, last_day=request.first_day)
     options = find_slots(today, school).options
     same_time = [option for option in options if option.starts_at == lesson.starts_at]
-    found = [o for o in same_time if o.instructor.id == lesson.instructor_id] or same_time
+    # Only one of the two can be kept: whichever the lesson hasn't lost.
+    found = [
+        option
+        for option in same_time
+        if option.instructor.id == lesson.instructor_id or option.vehicle.id == lesson.vehicle_id
+    ] or same_time
     if not found and not lesson.is_test:  # The RTO sets the time of a test, not the school
         length = timedelta(minutes=request.minutes)
         too_late = request.busy(Span(lesson.starts_at, lesson.starts_at + length)).start < school.now

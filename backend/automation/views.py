@@ -11,9 +11,11 @@ from automation.serializers import (
     AttentionItemSerializer,
     BreakdownReportedSerializer,
     ChooseFixSerializer,
+    LeaveRecordedSerializer,
     RecoveryPlanSerializer,
 )
 from common.serializers import RefSerializer
+from instructors.serializers import LeaveInputSerializer
 
 
 class AttentionView(APIView):
@@ -50,6 +52,32 @@ class ReturnVehicleView(APIView):
     @extend_schema(request=None, responses=RefSerializer)
     def post(self, request, vehicle_id):
         return Response(RefSerializer(recovery.return_vehicle(vehicle_id)).data)
+
+
+class LeaveView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(request=LeaveInputSerializer, responses={201: LeaveRecordedSerializer})
+    def post(self, request, id):
+        form = LeaveInputSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        recorded = recovery.record_leave(id, form.validated_data)
+        return Response(LeaveRecordedSerializer(recorded).data, status=201)
+
+
+class LeaveDetailView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        request=LeaveInputSerializer,
+        responses=LeaveRecordedSerializer,
+        description="Today's lessons join or drop out of the plan as the leave now affects them.",
+    )
+    def put(self, request, id, leave_id):
+        form = LeaveInputSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        corrected = recovery.correct_leave(id, leave_id, form.validated_data)
+        return Response(LeaveRecordedSerializer(corrected).data)
 
 
 class RecoveryPlanView(APIView):

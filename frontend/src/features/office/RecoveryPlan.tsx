@@ -141,7 +141,7 @@ export function RecoveryPlan() {
     })),
     onMutate: () => choose.reset(),
     onSettled: () => Promise.all(
-      [['recovery-plan', planId], ['attention'], ['office-day'], ['vehicles'], ['vehicle']]
+      [['recovery-plan', planId], ['attention'], ['office-day'], ['vehicles'], ['vehicle'], ['instructors']]
         .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     ),
   })
@@ -169,6 +169,7 @@ export function RecoveryPlan() {
   }
 
   const { cause, closed_at, items, waiting } = plan.data
+  const { vehicle, instructor } = cause
   const ready = items.filter((item) => item.is_open && item.chosen !== null).length
   const busy = choose.isPending || approve.isPending || returnVehicle.isPending
   return (
@@ -205,17 +206,24 @@ export function RecoveryPlan() {
           Approve {ready}
         </Button>
       )}
-      {!closed_at && (
+      {!closed_at && vehicle && (
         <div className="space-y-2">
           <Button variant="outline" className="h-11" disabled={busy}
-            onClick={() => returnVehicle.mutate(cause.vehicle.id)}>
-            Return {cause.vehicle.name} to service
+            onClick={() => returnVehicle.mutate(vehicle.id)}>
+            Return {vehicle.name} to service
           </Button>
           <p className="text-sm text-muted-foreground">
             Use this once it is fixed. Lessons that haven’t moved go ahead in it, and this plan closes.
           </p>
           {returnVehicle.isError && <p role="alert">{returnVehicle.error.message}</p>}
         </div>
+      )}
+      {!closed_at && instructor && (
+        <p className="text-sm text-muted-foreground">
+          If {instructor.name} can teach after all, change the leave in{' '}
+          <Link className="text-primary underline" to="/office/instructors">Instructors</Link>.
+          Lessons that haven’t moved and no longer clash with it go ahead.
+        </p>
       )}
     </section>
   )
