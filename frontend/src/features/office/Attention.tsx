@@ -4,17 +4,18 @@ import { Link } from 'react-router'
 import { api, unwrap } from '@/shared/api/client'
 import { useToken } from '@/shared/session'
 
-export function Attention() {
+export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) {
   const token = useToken()
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const attention = useQuery({
     queryKey: ['attention', token],
     queryFn: () => unwrap(api.GET('/api/attention')),
     enabled: token !== null,
-    refetchInterval: 5000,
+    refetchInterval: 4_000,
   })
   const items = attention.data ?? []
   const selected = items.find((item) => item.key === selectedKey)
+    ?? items.find((item) => item.kind === 'breakdown')
 
   return (
     <section className="space-y-5" aria-labelledby="attention-title">
@@ -30,8 +31,12 @@ export function Attention() {
             <button
               key={item.key}
               type="button"
-              aria-pressed={selectedKey === item.key}
-              onClick={() => setSelectedKey(item.key)}
+               aria-pressed={selected?.key === item.key}
+               onClick={() => {
+                 setSelectedKey(item.key)
+                 onPlan?.(item.kind === 'breakdown'
+                   ? item.action.target.split('/').at(-1) ?? null : null)
+               }}
               className="min-w-56 rounded-lg border bg-card p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span className="block text-sm font-medium uppercase">{item.urgency}</span>
@@ -40,7 +45,7 @@ export function Attention() {
           ))}
         </div>
       )}
-      {selected && (
+       {selected && selected.kind !== 'breakdown' && (
         <article className="space-y-2 rounded-lg border bg-card p-4">
           <h3 className="font-semibold">{selected.title}</h3>
           <p>{selected.detail}</p>

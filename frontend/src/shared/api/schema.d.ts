@@ -831,6 +831,7 @@ export interface components {
             ends_at: string;
             status: components["schemas"]["StatusEnum"];
             kind: components["schemas"]["LessonKindEnum"];
+            changed_by_school: boolean;
             phone: string;
             pickup_address: string | null;
             skills: components["schemas"]["SkillLevel"][];

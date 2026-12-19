@@ -77,6 +77,7 @@ def today(instructor_id):
                 "ends_at": lesson.ends_at,
                 "status": lesson.status,
                 "kind": lesson.kind,
+                "changed_by_school": lesson.changed_by_school,
                 "phone": lesson.person.phone,
                 "skills": skills[lesson.pk],
                 "new_to_you": lesson.new_to_you,

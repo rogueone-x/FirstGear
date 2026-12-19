@@ -103,6 +103,9 @@ export function Today() {
               {isOpen && (
                 <div className="space-y-3 border-t p-4">
                   <p>{time(lesson.starts_at)}–{time(lesson.ends_at)} · {lesson.vehicle.name}</p>
+                  {lesson.changed_by_school && <p role="status" className="font-semibold">
+                    Office approved a change to this lesson. Check its new time and vehicle.
+                  </p>}
                   {lesson.new_to_you && <p className="font-semibold">New to you</p>}
                   {lesson.last_note && <p className="break-words">Last note: {lesson.last_note}</p>}
                   {focus.length > 0 && (
