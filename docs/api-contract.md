@@ -148,7 +148,7 @@ lesson.
 |---|---|---|
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
-| `POST /lessons/{id}/move` | L O | Move a course draft lesson to a chosen option |
+| `GET`, `POST /lessons/{id}/move` | L O | Get ranked replacement times or move to a chosen option |
 | `POST /lessons/{id}/cancel` | L O | Cancel an upcoming confirmed lesson; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson with optional ratings and a lesson note |
 | `POST /lessons/{id}/no-show` | I | |
@@ -181,8 +181,8 @@ Report breakdown calls
 - With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.
 - A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
-- Ticket 19 moves keep the same lesson id and draft expiry, and return the updated drafted Lesson. The old slot is kept until the new one is secured. The new lesson, including any pick-up, cannot begin before the hold expires. Confirmed lesson moves are ticket 12.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
+- For a move, `GET /lessons/{id}/move` returns `{ "options": Option[], "closest": [] }`, covering seven school-calendar days either side of the existing start, never in the past. It excludes the existing start for a confirmed lesson and the existing slot for a drafted lesson. `POST` moves the same lesson in place without using it up, and returns the updated Lesson with the same status. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson. A draft keeps its original expiry, and neither its lesson nor its pick-up may start before that expiry.
 - The lesson list returns `{ "upcoming": Lesson[], "past": Lesson[], "today": "2027-01-11", "still_to_schedule": 2 }`. `today` comes from the school clock in Asia/Kolkata; `still_to_schedule` is null without an active enrolment. Upcoming confirmed lessons are earliest first; history is most recent first. Unaccepted drafts are on the separate draft endpoint.
 - Cancellation can include `{ "expected_uses_lesson": false }` (or `true`) to confirm the displayed consequence. If it changes before submission, the server returns `409 CANCELLATION_CHANGED` without cancelling; reload the lesson and ask the learner to confirm again. Exactly three hours before start is still free. Office cancellations and cancellations of school-changed lessons never use a lesson.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]`. See the [allowed overrides](scheduling-engine.md#needs-never-broken).

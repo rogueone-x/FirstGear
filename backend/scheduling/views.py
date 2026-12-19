@@ -121,6 +121,39 @@ class BookLessonView(APIView):
         return Response(LearnerLessonSerializer(lesson).data, status=201)
 
 
+class MoveLessonView(APIView):
+    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
+
+    @extend_schema(responses={200: SlotsSerializer, 409: ErrorSerializer, 422: ErrorSerializer})
+    def get(self, request, lesson_id):
+        learner_id = request.user.person_id if request.user.role == Role.LEARNER else None
+        return Response(SlotsSerializer(lessons.move_options(lesson_id, learner_id=learner_id)).data)
+
+    @extend_schema(
+        request=MoveLessonSerializer,
+        responses={200: LearnerLessonSerializer, 409: ErrorSerializer, 422: ErrorSerializer},
+    )
+    def post(self, request, lesson_id):
+        data = MoveLessonSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        learner_id = request.user.person_id if request.user.role == Role.LEARNER else None
+        try:
+            lesson = lessons.move_lesson(
+                lesson_id, user=request.user, learner_id=learner_id, **data.validated_data,
+            )
+        except lessons.SlotTaken:
+            fresh = lessons.move_options(
+                lesson_id, learner_id=learner_id, near=data.validated_data["starts_at"],
+            )
+            raise ApiError(
+                409,
+                "SLOT_TAKEN",
+                "That time is no longer available. Your current lesson is still booked.",
+                options=OptionSerializer(fresh.options, many=True).data,
+            ) from None
+        return Response(LearnerLessonSerializer(lesson).data)
+
+
 class CancelLessonView(APIView):
     permission_classes = [only(Role.LEARNER, Role.OFFICE)]
 
@@ -137,20 +170,6 @@ class CancelLessonView(APIView):
             **data.validated_data,
         )
         return Response(LessonCancelledSerializer(lesson).data)
-
-
-class MoveLessonView(APIView):
-    permission_classes = [only(Role.LEARNER, Role.OFFICE)]
-
-    @extend_schema(
-        request=MoveLessonSerializer, responses={200: LearnerLessonSerializer, 409: ErrorSerializer}
-    )
-    def post(self, request, lesson_id):
-        data = MoveLessonSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        learner_id = request.user.person_id if request.user.role == Role.LEARNER else None
-        lesson = drafts.move(lesson_id, request.user, learner_id, **data.validated_data)
-        return Response(LearnerLessonSerializer(lesson).data)
 
 
 class DraftView(APIView):

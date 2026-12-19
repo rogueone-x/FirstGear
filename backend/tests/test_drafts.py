@@ -81,11 +81,10 @@ def test_change_one_draft_then_accept_all(priya, rohan, office, log_in):
     record(log_in(office), priya)
     scheduled = draft(learner, priya)
     first, second = scheduled["lessons"]
-    query = {"learner_id": priya.person_id, "from": TUESDAY, "to": TUESDAY, "replacing": first["id"]}
-    options = learner.get("/api/slots", query).json()["options"]
-    alternative = next(option for option in options if option["starts_at"] != first["starts_at"])
-    body = selection(priya, alternative)
     url = f"/api/lessons/{first['id']}/move"
+    options = learner.get(url).json()["options"]
+    alternative = next(option for option in options if datetime.fromisoformat(option["starts_at"]).date() == TUESDAY)
+    body = selection(priya, alternative)
     assert log_in(rohan).post(url, body).status_code == 403
     moved = learner.post(url, body)
     assert moved.status_code == 200, moved.json()
@@ -100,7 +99,7 @@ def test_change_one_draft_then_accept_all(priya, rohan, office, log_in):
     assert [lesson["id"] for lesson in upcoming] == [first["id"], second["id"]]
     assert [lesson["starts_at"] for lesson in upcoming] == [alternative["starts_at"], second["starts_at"]]
     assert all(lesson["status"] == "confirmed" for lesson in upcoming)
-    assert learner.post(url, body).status_code == 422
+    assert learner.get(url).status_code == 200
 
 
 def test_accept_rechecks_needs_and_does_not_confirm_a_partial_draft(priya, office, log_in):

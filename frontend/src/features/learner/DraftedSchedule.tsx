@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { BookLesson } from '@/features/learner/BookLesson'
 import type { useDraft } from '@/features/learner/courseDraft'
 import { LessonCard } from '@/features/learner/LessonCard'
+import { MoveLesson } from '@/features/learner/MoveLesson'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
 
@@ -21,6 +21,7 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
       client.invalidateQueries({ queryKey: ['learner-home'] }),
       client.invalidateQueries({ queryKey: ['learner-schedule', learnerId] }),
       client.invalidateQueries({ queryKey: ['course-slots', learnerId] }),
+      client.invalidateQueries({ queryKey: ['move-slots'], refetchType: 'none' }),
     ])
   }
 
@@ -63,8 +64,8 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
         <div key={lesson.id} className="grid gap-2">
           <LessonCard lesson={lesson} />
           {lesson.can_move && editing === lesson.id ? (
-            <BookLesson learnerId={learnerId} today={draft.data.today} replacing={lesson}
-              onClose={() => setEditing(null)} onBooked={async () => {
+            <MoveLesson lessonId={lesson.id}
+              onClose={() => setEditing(null)} onMoved={async () => {
                 await refresh()
                 setEditing(null)
                 setNotice('Draft lesson changed.')

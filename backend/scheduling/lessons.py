@@ -1,4 +1,4 @@
-"""Lesson booking, cancellation, and the projections learners see."""
+"""Lesson booking, moving, cancellation, and the projections learners see."""
 
 from datetime import timedelta
 
@@ -13,6 +13,8 @@ from scheduling import engine, services
 from scheduling.models import Lesson, LessonChange, LessonKind, LessonStatus
 
 CUTOFF = timedelta(hours=3)
+MOVE_WINDOW = timedelta(days=7)
+CUTOFF_MESSAGE = "You can only move a lesson up to 3 hours before it starts."
 OVERLAP_CONSTRAINTS = ("no_instructor_overlap", "no_vehicle_overlap", "no_person_overlap")
 BOOKING_LOCK = 1
 
@@ -42,21 +44,22 @@ def release_expired_drafts(now):
 
 def move_by_school(lesson, option, user, reason):
     """Move a lesson for the school, and record it. The caller locks and checks the new slot."""
-    move_lesson(lesson, option, user, reason, by_school=True)
+    _save_move(lesson, option, user, reason, by_school=True)
 
 
-def move_lesson(lesson, option, user, reason, *, by_school=False):
-    LessonChange.objects.create(
-        lesson=lesson,
-        old_instructor_id=lesson.instructor_id,
-        new_instructor_id=option.instructor.id,
-        old_vehicle_id=lesson.vehicle_id,
-        new_vehicle_id=option.vehicle.id,
-        old_starts_at=lesson.starts_at,
-        new_starts_at=option.starts_at,
-        changed_by=user,
-        reason=reason,
-    )
+def _save_move(lesson, option, user, reason=None, *, by_school=False):
+    if reason is not None:
+        LessonChange.objects.create(
+            lesson=lesson,
+            old_instructor_id=lesson.instructor_id,
+            new_instructor_id=option.instructor.id,
+            old_vehicle_id=lesson.vehicle_id,
+            new_vehicle_id=option.vehicle.id,
+            old_starts_at=lesson.starts_at,
+            new_starts_at=option.starts_at,
+            changed_by=user,
+            reason=reason,
+        )
     lesson.instructor_id, lesson.vehicle_id = option.instructor.id, option.vehicle.id
     lesson.starts_at, lesson.ends_at = option.starts_at, option.ends_at
     lesson.changed_by_school = lesson.changed_by_school or by_school
@@ -139,6 +142,90 @@ def _can_cancel(lesson, now):
     return lesson.status == LessonStatus.CONFIRMED and lesson.starts_at > now
 
 
+def _past_move_cutoff(lesson, now):
+    return not lesson.changed_by_school and now > lesson.starts_at - CUTOFF
+
+
+def _check_move(lesson, now, learner_id):
+    if learner_id is not None and lesson.person_id != learner_id:
+        raise not_allowed()
+    if lesson.status == LessonStatus.DRAFTED and lesson.draft and lesson.draft.expires_at <= now:
+        raise ApiError(409, "DRAFT_LAPSED", "This draft has lapsed. Ask Office to draft it again.")
+    if not _can_move_status(lesson, now):
+        raise invalid("Only an upcoming drafted or confirmed lesson can be moved.")
+    if _past_move_cutoff(lesson, now):
+        raise ApiError(409, "PAST_CUTOFF", CUTOFF_MESSAGE)
+
+
+def _move_days(lesson):
+    day = lesson.starts_at.astimezone(services.IST).date()
+    return day - MOVE_WINDOW, day + MOVE_WINDOW
+
+
+def move_options(lesson_id, *, learner_id, near=None):
+    lesson = get_object_or_404(Lesson, pk=lesson_id)
+    _check_move(lesson, clock.now(), learner_id)
+    first, last = _move_days(lesson)
+    slots = services.free_times(lesson.person_id, first, last, lesson.pk, near)
+    options = [
+        option for option in slots.options
+        if not _same_slot(lesson, option.instructor.id, option.vehicle.id, option.starts_at)
+    ]
+    if near is not None:
+        # Sort by proximity first, keeping the engine's ranking for equally close options.
+        options.sort(key=lambda option: abs(option.starts_at - near))
+        by_time = {}
+        for option in options:
+            by_time.setdefault(option.starts_at, option)
+        options = list(by_time.values())[:3]
+    return engine.Slots(options, [])
+
+
+def _same_slot(lesson, instructor_id, vehicle_id, starts_at):
+    if lesson.starts_at != starts_at:
+        return False
+    return lesson.status == LessonStatus.CONFIRMED or (
+        lesson.instructor_id == instructor_id and lesson.vehicle_id == vehicle_id
+    )
+
+
+def move_lesson(lesson_id, *, user, learner_id, instructor_id, vehicle_id, starts_at):
+    day = starts_at.astimezone(services.IST).date()
+    release_expired_drafts(clock.now())
+    try:
+        with transaction.atomic():
+            lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
+            _check_move(lesson, clock.now(), learner_id)
+            first, last = _move_days(lesson)
+            if _same_slot(lesson, instructor_id, vehicle_id, starts_at) or not first <= day <= last:
+                raise SlotTaken()
+            old_day = lesson.starts_at.astimezone(services.IST).date()
+            lock_days([old_day, day])
+
+            request = services.replacement_request(lesson, day, day)
+            school = services.load_school(day, day)
+            option = engine.check_slot(
+                engine.Slot(request, instructor_id, vehicle_id, starts_at), school
+            )
+            now = clock.now()
+            _check_move(lesson, now, learner_id)
+            if option is None or request.busy(engine.Span(option.starts_at, option.ends_at)).start < now:
+                raise SlotTaken()
+
+            # Keep the original reservation until the replacement has been validated.
+            drafted = lesson.status == LessonStatus.DRAFTED
+            _save_move(lesson, option, user, "Draft time changed" if drafted else None)
+            if drafted:
+                return lesson_data(lesson, now, None)
+            enrolment = services.active_enrolment(lesson.person)
+            left, _ = course_counts(enrolment, now)
+            return lesson_data(lesson, now, _next_number(lesson, enrolment, left))
+    except IntegrityError as exc:
+        if not is_overlap(exc):
+            raise
+        raise SlotTaken() from exc
+
+
 def _cancel_uses_lesson(lesson, now):
     return (
         _can_cancel(lesson, now)
@@ -173,9 +260,17 @@ def cancel_lesson(lesson_id, *, learner_id, expected_uses_lesson=None):
     return lesson
 
 
+def _can_move_status(lesson, now):
+    return _can_cancel(lesson, now) or (
+        lesson.status == LessonStatus.DRAFTED
+        and lesson.starts_at > now
+        and lesson.draft is not None
+        and lesson.draft.expires_at > now
+    )
+
+
 def lesson_data(lesson, now, number):
     before_start = _can_cancel(lesson, now)
-    after_cutoff = now > lesson.starts_at - CUTOFF
     return {
         "id": str(lesson.pk),
         "kind": lesson.kind,
@@ -187,10 +282,7 @@ def lesson_data(lesson, now, number):
         "ends_at": lesson.ends_at,
         "pickup_address": (lesson.person.pickup_address or None) if lesson.has_pickup else None,
         "number": number,
-        "can_move": (
-            (before_start or (lesson.status == LessonStatus.DRAFTED and lesson.starts_at > now))
-            and (lesson.changed_by_school or not after_cutoff)
-        ),
+        "can_move": _can_move_status(lesson, now) and not _past_move_cutoff(lesson, now),
         "can_cancel": before_start,
         "cancel_uses_lesson": _cancel_uses_lesson(lesson, now),
         "changed_by_school": lesson.changed_by_school,

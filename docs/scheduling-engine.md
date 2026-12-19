@@ -108,7 +108,7 @@ Starts when a learner's licence is recorded, or on enrolment if they already hav
 5. Save as `drafted`. They hold their slots for 24 hours.
 6. Lessons that can't be placed stay unscheduled and are shown in the learner's draft and Office's draft results.
 
-The learner accepts all of them in one tap. They can move a drafted lesson before accepting. Confirmed lesson moves are ticket 12.
+The learner accepts all of them in one tap. They can move a drafted lesson before accepting, or move a confirmed lesson after acceptance.
 
 ## Use 2: move a lesson
 

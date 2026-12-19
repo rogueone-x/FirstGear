@@ -3,11 +3,11 @@
 from dataclasses import replace
 from datetime import date, timedelta
 
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 
 from common import clock
-from common.errors import ApiError, invalid, not_allowed, not_found
+from common.errors import ApiError, invalid, not_found
 from config.school import DRAFT_HOLD
 from learners.models import Person
 from licensing.services import current_licence
@@ -60,7 +60,7 @@ def draft_data(person, now):
         scheduled = [
             lessons.lesson_data(lesson, now, None)
             for lesson in draft.lessons.filter(status=LessonStatus.DRAFTED)
-            .select_related("person", "instructor", "vehicle")
+            .select_related("person", "instructor", "vehicle", "draft")
             .order_by("starts_at", "pk")
         ]
     return {
@@ -208,44 +208,3 @@ def accept(learner_id, draft_id=None):
     draft.accepted_at = now
     draft.save(update_fields=["accepted_at"])
     return draft_data(person, now)
-
-
-def move(lesson_id, user, learner_id, instructor_id, vehicle_id, starts_at):
-    now = clock.now()
-    lessons.release_expired_drafts(now)
-    lesson = None
-    try:
-        with transaction.atomic():
-            person_id = get_object_or_404(Lesson.objects.only("person_id"), pk=lesson_id).person_id
-            if learner_id is not None and person_id != learner_id:
-                raise not_allowed()
-            Person.objects.select_for_update().get(pk=person_id)
-            lesson = get_object_or_404(
-                Lesson.objects.select_related("person", "enrolment__course", "draft", "vehicle")
-                .select_for_update(of=("self",)),
-                pk=lesson_id,
-            )
-            if lesson.status != LessonStatus.DRAFTED or not lesson.draft:
-                raise invalid("Only a drafted course lesson can be changed here.")
-            day = _local_day(starts_at)
-            lessons.lock_days([_local_day(lesson.starts_at), day])
-            now = clock.now()
-            if lesson.draft.expires_at <= now:
-                raise _lapsed()
-            if now >= lesson.starts_at or (
-                now > lesson.starts_at - lessons.CUTOFF and not lesson.changed_by_school
-            ):
-                raise ApiError(409, "PAST_CUTOFF", "It is too late to change this lesson.")
-            request = services.replacement_request(lesson, day, day)
-            school = services.load_school(day, day, now=now)
-            option = engine.check_slot(engine.Slot(request, instructor_id, vehicle_id, starts_at), school)
-            if option is None:
-                raise lessons.SlotTaken()
-            lessons.move_lesson(lesson, option, user, reason="Draft time changed")
-            return lessons.lesson_data(lesson, now, None)
-    except lessons.SlotTaken:
-        raise _slot_taken(lesson, starts_at) from None
-    except IntegrityError as error:
-        if not lessons.is_overlap(error):
-            raise
-        raise _slot_taken(lesson, starts_at) from error
