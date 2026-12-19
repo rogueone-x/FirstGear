@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instructors/me/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instructors_me_today_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/profile": {
         parameters: {
             query?: never;
@@ -94,6 +110,38 @@ export interface paths {
         get: operations["learners_profile_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{lesson_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lessons_complete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lessons/{lesson_id}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lessons_no_show_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -170,6 +218,9 @@ export interface components {
             /** Format: date-time */
             now: string;
         };
+        CompleteLesson: {
+            note?: string;
+        };
         Day: {
             /** Format: date */
             date: string;
@@ -235,6 +286,41 @@ export interface components {
             /** @description With INVALID: the field at fault. */
             field?: string;
         };
+        InstructorLesson: {
+            id: string;
+            learner: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            status: components["schemas"]["StatusEnum"];
+            kind: components["schemas"]["KindEnum"];
+            phone: string;
+            pickup_address: string | null;
+        };
+        InstructorToday: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            now: string;
+            /** Format: date */
+            next_working_day: string | null;
+            lessons: components["schemas"]["InstructorLesson"][];
+        };
+        /**
+         * @description * `trial` - Trial
+         *     * `course` - Course
+         *     * `extra` - Extra
+         *     * `test` - Test
+         * @enum {string}
+         */
+        KindEnum: "trial" | "course" | "extra" | "test";
+        LessonMarked: {
+            id: string;
+            status: string;
+            uses_lesson: boolean;
+        };
         LoadedSnapshot: {
             token: string;
             role: components["schemas"]["RoleEnum"];
@@ -299,6 +385,16 @@ export interface components {
          * @enum {string}
          */
         SnapshotEnum: "monday";
+        /**
+         * @description * `drafted` - Drafted
+         *     * `confirmed` - Confirmed
+         *     * `completed` - Completed
+         *     * `no_show` - No Show
+         *     * `cancelled_by_learner` - Cancelled By Learner
+         *     * `cancelled_by_school` - Cancelled By School
+         * @enum {string}
+         */
+        StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
         /**
          * @description * `now` - now
          *     * `soon` - soon
@@ -463,6 +559,33 @@ export interface operations {
             };
         };
     };
+    instructors_me_today_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructorToday"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     learners_profile_retrieve: {
         parameters: {
             query?: never;
@@ -480,6 +603,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lessons_complete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CompleteLesson"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonMarked"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lessons_no_show_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonMarked"];
                 };
             };
             default: {

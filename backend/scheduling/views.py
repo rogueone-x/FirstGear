@@ -7,13 +7,41 @@ from accounts.permissions import only
 from common import clock
 from common.errors import not_allowed
 from scheduling import services
+from scheduling.models import LessonStatus
 from scheduling.serializers import (
+    CompleteLessonSerializer,
     DayQuerySerializer,
     DaySerializer,
+    LessonMarkedSerializer,
     SlotsQuerySerializer,
     SlotsSerializer,
 )
 from scheduling.services import IST, day_board
+
+
+class CompleteLessonView(APIView):
+    permission_classes = [only(Role.INSTRUCTOR)]
+
+    @extend_schema(request=CompleteLessonSerializer, responses=LessonMarkedSerializer)
+    def post(self, request, lesson_id):
+        data = CompleteLessonSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        lesson = services.mark_lesson(
+            lesson_id,
+            request.user.instructor_id,
+            LessonStatus.COMPLETED,
+            data.validated_data.get("note"),
+        )
+        return Response(LessonMarkedSerializer(lesson).data)
+
+
+class NoShowLessonView(APIView):
+    permission_classes = [only(Role.INSTRUCTOR)]
+
+    @extend_schema(request=None, responses=LessonMarkedSerializer)
+    def post(self, request, lesson_id):
+        lesson = services.mark_lesson(lesson_id, request.user.instructor_id, LessonStatus.NO_SHOW)
+        return Response(LessonMarkedSerializer(lesson).data)
 
 
 class DayView(APIView):

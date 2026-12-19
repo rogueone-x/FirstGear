@@ -102,9 +102,22 @@ GET /learners/me/home
 | `POST /lessons` | L O | Book a lesson of kind `trial`, `course` or `extra` |
 | `POST /lessons/{id}/move` | L O | Move to a chosen option |
 | `POST /lessons/{id}/cancel` | L O | Returns whether it used up a lesson |
-| `POST /lessons/{id}/complete` | I | Ratings and an optional note |
+| `POST /lessons/{id}/complete` | I | Complete own lesson; optional note. Ratings are added in ticket 22 |
 | `POST /lessons/{id}/no-show` | I | |
-| `GET /instructors/me/today` | I | Lessons in order, each with weakest skills |
+| `GET /instructors/me/today` | I | Today's lessons in order and next working day. Weakest skills are added in ticket 22 |
+
+Instructor Today returns `{ "date", "now", "lessons", "next_working_day" }`, where
+`next_working_day` is a local date or null if no shift has available time outside
+leave within one year. Lessons include `id`, `learner` and `vehicle` references,
+`starts_at`, `ends_at`, `status`, `kind`, `phone`, and `pickup_address` (null when
+there is no pick-up).
+
+Complete accepts `{ "note": "..." }` or `{}`; No-show accepts `{}`. Both return
+`{ "id", "status", "uses_lesson" }`. Only the assigned instructor can change a
+confirmed lesson, and neither action is permitted before the start. A test never
+uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
+Ticket 22 adds ratings and weakest skills. Report breakdown stays disabled until
+ticket 06 supplies its screen and behavior.
 
 - `GET /slots` returns `{ "options": Option[], "closest": NearMiss[] }`, best first. Until ticket 04 it returns `options` alone, earliest first, without `reason`, and ignores `near`.
 - `from` and `to` are dates, both included, at most 14 days apart.

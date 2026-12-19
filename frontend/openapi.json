@@ -223,6 +223,41 @@
                 }
             }
         },
+        "/api/instructors/me/today": {
+            "get": {
+                "operationId": "instructors_me_today_retrieve",
+                "tags": [
+                    "instructors"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InstructorToday"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/learners/{learner_id}/profile": {
             "get": {
                 "operationId": "learners_profile_retrieve",
@@ -250,6 +285,105 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Profile"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/lessons/{lesson_id}/complete": {
+            "post": {
+                "operationId": "lessons_complete_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "lesson_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "lessons"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CompleteLesson"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LessonMarked"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/lessons/{lesson_id}/no-show": {
+            "post": {
+                "operationId": "lessons_no_show_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "lesson_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "lessons"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LessonMarked"
                                 }
                             }
                         },
@@ -481,6 +615,15 @@
                 "required": [
                     "now"
                 ]
+            },
+            "CompleteLesson": {
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": "string",
+                        "maxLength": 10000
+                    }
+                }
             },
             "Day": {
                 "type": "object",
@@ -719,6 +862,111 @@
                     "options"
                 ]
             },
+            "InstructorLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/StatusEnum"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/KindEnum"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "pickup_address": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "ends_at",
+                    "id",
+                    "kind",
+                    "learner",
+                    "phone",
+                    "pickup_address",
+                    "starts_at",
+                    "status",
+                    "vehicle"
+                ]
+            },
+            "InstructorToday": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "now": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "next_working_day": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "lessons": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InstructorLesson"
+                        }
+                    }
+                },
+                "required": [
+                    "date",
+                    "lessons",
+                    "next_working_day",
+                    "now"
+                ]
+            },
+            "KindEnum": {
+                "enum": [
+                    "trial",
+                    "course",
+                    "extra",
+                    "test"
+                ],
+                "type": "string",
+                "description": "* `trial` - Trial\n* `course` - Course\n* `extra` - Extra\n* `test` - Test"
+            },
+            "LessonMarked": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "uses_lesson": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "uses_lesson"
+                ]
+            },
             "LoadedSnapshot": {
                 "type": "object",
                 "properties": {
@@ -924,6 +1172,18 @@
                 ],
                 "type": "string",
                 "description": "* `monday` - monday"
+            },
+            "StatusEnum": {
+                "enum": [
+                    "drafted",
+                    "confirmed",
+                    "completed",
+                    "no_show",
+                    "cancelled_by_learner",
+                    "cancelled_by_school"
+                ],
+                "type": "string",
+                "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
             },
             "UrgencyEnum": {
                 "enum": [

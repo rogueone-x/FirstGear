@@ -5,6 +5,22 @@ from rest_framework import serializers
 
 from common.serializers import RefSerializer
 
+
+class CompleteLessonSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True, max_length=10000)
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and "ratings" in data:
+            raise serializers.ValidationError({"ratings": "Skill ratings are not available yet."})
+        return super().to_internal_value(data)
+
+
+class LessonMarkedSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    status = serializers.CharField()
+    uses_lesson = serializers.BooleanField()
+
+
 LONGEST_SEARCH = timedelta(days=14)  # A week either side of a day
 
 

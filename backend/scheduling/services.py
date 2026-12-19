@@ -4,18 +4,38 @@ import re
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from common import clock
-from common.errors import not_found
+from common.errors import invalid, not_allowed, not_found
 from fleet.models import Breakdown, Vehicle
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Person
 from scheduling import engine
-from scheduling.models import HOLDS_SLOT, PICKUP_BUFFER, Lesson, LessonStatus
+from scheduling.models import HOLDS_SLOT, PICKUP_BUFFER, Lesson, LessonKind, LessonStatus
 
 IST = ZoneInfo("Asia/Kolkata")
+
+
+@transaction.atomic
+def mark_lesson(lesson_id, instructor_id, status, note=None):
+    lesson = get_object_or_404(Lesson.objects.select_for_update(), pk=lesson_id)
+    if lesson.instructor_id != instructor_id:
+        raise not_allowed()
+    if lesson.status != LessonStatus.CONFIRMED:
+        raise invalid("Only a confirmed lesson can be marked.")
+    if lesson.starts_at > clock.now():
+        raise invalid("The lesson has not started yet.")
+    lesson.status = status
+    lesson.uses_lesson = lesson.kind != LessonKind.TEST
+    fields = ["status", "uses_lesson"]
+    if note is not None:
+        lesson.note = note
+        fields.append("note")
+    lesson.save(update_fields=fields)
+    return lesson
 
 
 def ref(record):
