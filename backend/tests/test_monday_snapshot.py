@@ -142,6 +142,15 @@ def test_car_7_monday_seed(demo_office):
     assert car_7[2].enrolment.next_lesson_number == 4
 
 
+def test_kiran_attention_after_loading_monday(demo_office):
+    client = load_snapshot(demo_office)
+    response = client.get("/api/attention")
+    assert response.status_code == 200
+    assert any(
+        item["kind"] == "licence-expiry" and "Kiran" in item["title"] for item in response.json()
+    )
+
+
 def test_priya_progress_is_derived_from_lessons(demo_office):
     load_snapshot(demo_office)
     enrolment = Enrolment.objects.get(person__name="Priya")

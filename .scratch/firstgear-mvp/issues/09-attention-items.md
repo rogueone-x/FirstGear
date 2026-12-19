@@ -4,14 +4,16 @@
 
 **Blocked by:** 02 (Load the Monday snapshot)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Source:** build plan W06, W16; story 60
 
-- [ ] Items are calculated from current state when read, so one disappears when its cause is fixed
-- [ ] Each item has a stable key, urgency, title, detail, deadline and suggested action
-- [ ] A Learner's Licence raises an item 30 days before it expires, and not at 31
-- [ ] A learner with no driving test booked raises an item from day 30 after issue, and not at day 29
-- [ ] Kiran's item appears in the `monday` snapshot
-- [ ] With nothing to fix, the screen says "Nothing needs fixing"
-- [ ] Adding a rule doesn't require changing existing rules
+- [x] Items are calculated from current state when read, so one disappears when its cause is fixed
+- [x] Each item has a stable key, urgency, title, detail, deadline and suggested action
+- [x] A Learner's Licence raises an item 30 days before it expires, and not at 31
+- [x] A learner with no driving test booked raises an item from day 30 after issue, and not at day 29
+- [x] Kiran's item appears in the `monday` snapshot
+- [x] With nothing to fix, the screen says "Nothing needs fixing"
+- [x] Adding a rule doesn't require changing existing rules
+
+Verified: 50 backend tests against PostgreSQL, including boundary, live-update, rule-registration and Monday snapshot API tests; the Car 7 seed test passed separately. Rendered the Office screen to check its empty state, row, selection and action.

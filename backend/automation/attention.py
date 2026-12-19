@@ -1,0 +1,151 @@
+"""Attention rules are independent producers; registering a rule doesn't change another."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from django.db.models import Exists, OuterRef, Subquery
+from django.utils import timezone
+
+from common import clock
+from licensing.models import Licence, RTOTest
+
+IST = ZoneInfo("Asia/Kolkata")
+EXPIRY_NOTICE_DAYS = 30
+TEST_WAIT_DAYS = 30
+
+
+@dataclass(frozen=True)
+class AttentionItem:
+    key: str
+    kind: str
+    urgency: str
+    title: str
+    detail: str
+    due_at: datetime | None
+    action: dict[str, str]
+
+
+Rule = Callable[[], list[AttentionItem]]
+_rules: list[Rule] = []
+
+
+def attention_rule(rule: Rule) -> Rule:
+    _rules.append(rule)
+    return rule
+
+
+def current_licences(today):
+    latest = (
+        Licence.objects.filter(
+            person_id=OuterRef("person_id"), kind="learners", issued_on__lte=today
+        )
+        .order_by("-issued_on", "-pk")
+        .values("pk")[:1]
+    )
+    full_licence = Licence.objects.filter(
+        person_id=OuterRef("person_id"), kind="full", issued_on__lte=today
+    )
+    passed_test = RTOTest.objects.filter(
+        person_id=OuterRef("person_id"), kind="driving", result="passed"
+    )
+    pending_test = RTOTest.objects.filter(
+        person_id=OuterRef("person_id"), kind="driving", result="pending"
+    )
+    return (
+        Licence.objects.filter(
+            kind="learners",
+            issued_on__lte=today,
+            person__enrolments__isnull=False,
+            pk=Subquery(latest),
+        )
+        .annotate(
+            has_full=Exists(full_licence),
+            has_passed=Exists(passed_test),
+            has_pending=Exists(pending_test),
+        )
+        .filter(has_full=False, has_passed=False)
+        .select_related("person")
+        .distinct()
+    )
+
+
+def local_today():
+    return timezone.localtime(clock.now(), IST).date()
+
+
+def item(licence, *, kind, today, title, detail, action):
+    return AttentionItem(
+        key=f"{kind}:{licence.person_id}",
+        kind=kind,
+        urgency="now" if licence.expires_on <= today else "soon",
+        title=title,
+        detail=detail,
+        due_at=datetime.combine(licence.expires_on, time.max, IST),
+        action={"label": action, "target": "/office/learners"},
+    )
+
+
+@attention_rule
+def licence_expiry():
+    today = local_today()
+    licences = current_licences(today).filter(
+        expires_on__lte=today + timedelta(days=EXPIRY_NOTICE_DAYS)
+    )
+    return [
+        item(
+            licence,
+            kind="licence-expiry",
+            today=today,
+            title=(
+                f"{licence.person.name}'s learner's licence has expired"
+                if licence.expires_on < today
+                else f"{licence.person.name}'s learner's licence is running out"
+            ),
+            detail=f"Expires on {licence.expires_on.isoformat()}.",
+            action="Review learner",
+        )
+        for licence in licences
+    ]
+
+
+@attention_rule
+def driving_test_open():
+    today = local_today()
+    licences = current_licences(today).filter(
+        issued_on__lte=today - timedelta(days=TEST_WAIT_DAYS),
+        has_pending=False,
+    )
+    return [
+        item(
+            licence,
+            kind="driving-test-open",
+            today=today,
+            title=(
+                f"{licence.person.name} needs a valid learner's licence for a driving test"
+                if licence.expires_on < today
+                else f"{licence.person.name} can book a driving test"
+            ),
+            detail=(
+                f"The learner's licence expired on {licence.expires_on.isoformat()}."
+                if licence.expires_on < today
+                else f"The test opened on {(licence.issued_on + timedelta(days=TEST_WAIT_DAYS)).isoformat()}."
+            ),
+            action="Review learner" if licence.expires_on < today else "Book driving test",
+        )
+        for licence in licences
+    ]
+
+
+def attention_items():
+    items = [item for rule in _rules for item in rule()]
+    return sorted(
+        items,
+        key=lambda item: (
+            0 if item.urgency == "now" else 1,
+            item.due_at is None,
+            item.due_at or datetime.max.replace(tzinfo=IST),
+            item.key,
+        ),
+    )

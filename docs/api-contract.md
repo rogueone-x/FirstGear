@@ -153,6 +153,14 @@ A stale item comes back with new options, and the rest still go through. Approvi
 | Method and path | Who | Does |
 |---|---|---|
 | `GET /attention` | O | Attention Items, most urgent first |
+
+`GET /attention` returns an array of `AttentionItem`. The licence rules consider the
+latest learner's licence issued on or before today for each enrolled person. A full
+licence issued by today or a passed driving test resolves both rules. A pending driving
+test suppresses the booking item; a failed test does not. Expired learner's licences
+remain visible until resolved. Both items are due at the end of the licence expiry
+date in Asia/Kolkata, are `now` on or after that date and `soon` before it, and are
+sorted by urgency, deadline and stable key. Actions link to the Office learner list.
 | `GET /day?date=` | O | Everything on the day board: vehicles, instructors and lessons |
 | `GET /search?q=` | O | By name or phone |
 | `GET /learners` | O | Enquiries and learners, with all three tracks |

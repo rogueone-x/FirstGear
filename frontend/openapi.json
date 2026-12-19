@@ -5,6 +5,44 @@
         "version": "1"
     },
     "paths": {
+        "/api/attention": {
+            "get": {
+                "operationId": "attention_list",
+                "tags": [
+                    "attention"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AttentionItem"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/demo/clock": {
             "post": {
                 "operationId": "demo_clock_create",
@@ -263,6 +301,58 @@
     },
     "components": {
         "schemas": {
+            "Action": {
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string"
+                    },
+                    "target": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "label",
+                    "target"
+                ]
+            },
+            "AttentionItem": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "urgency": {
+                        "$ref": "#/components/schemas/UrgencyEnum"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "due_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/Action"
+                    }
+                },
+                "required": [
+                    "action",
+                    "detail",
+                    "due_at",
+                    "key",
+                    "kind",
+                    "title",
+                    "urgency"
+                ]
+            },
             "Clock": {
                 "type": "object",
                 "properties": {
@@ -469,6 +559,14 @@
                 ],
                 "type": "string",
                 "description": "* `monday` - monday"
+            },
+            "UrgencyEnum": {
+                "enum": [
+                    "now",
+                    "soon"
+                ],
+                "type": "string",
+                "description": "* `now` - now\n* `soon` - soon"
             }
         },
         "securitySchemes": {
