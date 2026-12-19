@@ -64,6 +64,7 @@ class RecoveryPlanSerializer(serializers.Serializer):
     cause = RecoveryCauseSerializer()
     closed_at = serializers.DateTimeField(allow_null=True)
     waiting = WaitingLearnerSerializer(allow_null=True)
+    unreached = WaitingLearnerSerializer(many=True)
     items = RecoveryItemSerializer(many=True)
 
 

@@ -174,5 +174,5 @@ In Django, write these as `ExclusionConstraint` with `deferrable=Deferrable.DEFE
 |---|---|
 | `recovery_plans` | cause (`breakdown`, `absence`), breakdown_id or leave_id (each unique, exactly one set), closed_at |
 | `recovery_items` | plan_id, lesson_id, options (JSON, best first), chosen, decision_reason, applied_at |
-| `messages` | person_id, lesson_id, kind, subject, body, email_status (`sent`, `failed`, `skipped`), seen_at |
+| `messages` | person_id, optional lesson_id and recovery_plan_id, kind, subject, body, email_status (`pending`, `sent`, `failed`, `skipped`), seen_at |
 | `share_links` | person_id, token (random), turned_off_at |

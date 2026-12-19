@@ -14,6 +14,7 @@ from .test_slots import add_lesson
 def test_car_7_scene_twice_from_monday(demo_office, mailoutbox):  # noqa: F811
     office = demo_office
     for _ in range(2):
+        emails_before = len(mailoutbox)
         office = load_snapshot(office)
         suresh_login = office.post("/api/demo/login-as", {"email": "instructor@example.com"})
         suresh = client_for(suresh_login.json()["token"])
@@ -64,4 +65,7 @@ def test_car_7_scene_twice_from_monday(demo_office, mailoutbox):  # noqa: F811
         assert office.post(f"/api/vehicles/{car['id']}/return").status_code == 200
         assert not any(item["kind"] in ("breakdown", "breakdown-later")
                        for item in office.get("/api/attention").json())
-        assert mailoutbox == []  # Delivery is ticket 11, not part of this scene.
+        assert sorted(email.to[0] for email in mailoutbox[emails_before:]) == [
+            "arjun@example.invalid", "kavya@example.invalid", "neha@example.invalid",
+            "priya@example.invalid", "rohan@example.invalid",
+        ]

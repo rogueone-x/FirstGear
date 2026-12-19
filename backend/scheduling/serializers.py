@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from common.serializers import OffsetDateTimeField, RefSerializer
 from learning.models import Level
+from notifications.serializers import BannerSerializer
 from scheduling.engine import OVERRIDABLE, Need
 from scheduling.models import LessonKind, LessonStatus
 
@@ -180,6 +181,7 @@ class LearnerHomeSerializer(serializers.Serializer):
     lessons_left = serializers.IntegerField()
     drafted_lessons = serializers.IntegerField()
     road_lesson_notice = serializers.CharField(allow_null=True)
+    banners = BannerSerializer(many=True)
 
 
 class DraftSerializer(serializers.Serializer):

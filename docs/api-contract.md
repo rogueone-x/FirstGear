@@ -91,7 +91,7 @@ The server decides `can_move`, `can_cancel` and `cancel_uses_lesson`. Screens ne
 | `GET /learners/{id}/progress` | L I O | Rated skills, weakest first, and instructor notes. Checklist comes later |
 | `GET /learners/{id}/licence` | L O | Licence dates, tests and documents |
 | `GET /learners/{id}/bill` | L O | Charges, GST, government fees, payments, balance |
-| `POST /messages/{id}/seen` | L | Dismiss a banner |
+| `POST /messages/{id}/seen` | L | Dismiss an owned banner; returns 204, including if already dismissed |
 
 Profile `PUT` replaces `pickup_address` (empty for no pick-up), `woman_instructor_must`,
 and `availability` (an empty list clears the weekly times). Optional `pickup_area`
@@ -285,7 +285,7 @@ GET /recovery-plans/9
 - Approving twice is harmless, because applied items are skipped.
 - An item's `is_open` is false once its lesson has moved, been cancelled or taken place. Only open items can be chosen for or approved.
 - An item's `told` is true once its fix is applied, and its `lesson` then shows the new place.
-- In ticket 10, `told` marks application only; learner messages and email are ticket 11.
+- `told` marks application, not email delivery. Approving a plan saves one Home banner per learner whose lesson moved in that approval and sends its email after commit. `unreached` gives `{ learner, phone }` for learners whose latest email for this plan failed or had no address.
   Office Today says how many fixes moved, not how many learners were notified.
 - The plan stays open when every item is applied, until the vehicle returns. Choosing or approving in a closed plan is `INVALID`.
 

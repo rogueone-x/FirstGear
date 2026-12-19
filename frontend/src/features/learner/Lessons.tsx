@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import { BookLesson } from '@/features/learner/BookLesson'
 import { useDraft } from '@/features/learner/courseDraft'
 import { DraftedSchedule } from '@/features/learner/DraftedSchedule'
@@ -10,6 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { useMe } from '@/shared/useMe'
 
 export function Lessons() {
+  const { hash } = useLocation()
   const { data: me } = useMe()
   const learnerId = me?.learner?.id
   const draft = useDraft(learnerId)
@@ -27,6 +29,19 @@ export function Lessons() {
   })
   const remaining = draft.data ? draft.data.still_to_schedule : schedule.data?.still_to_schedule
   const canBook = draft.data && !draft.data.road_lesson_notice && (remaining ?? 0) > 0
+  const linkedId = /^#lesson-(\d+)$/.exec(hash)?.[1]
+  const linkedLessonIsVisible = Boolean(linkedId && (
+    schedule.data?.upcoming.some((lesson) => lesson.id === linkedId)
+    || schedule.data?.past.some((lesson) => lesson.id === linkedId)
+    || (draft.data?.status === 'ready' && draft.data.lessons.some((lesson) => lesson.id === linkedId))
+  ))
+
+  useEffect(() => {
+    if (!linkedLessonIsVisible) return
+    const target = document.getElementById(`lesson-${linkedId}`)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'start' })
+  }, [linkedId, linkedLessonIsVisible])
 
   async function refreshLessons() {
     await Promise.all([
@@ -89,7 +104,7 @@ export function Lessons() {
             <h2 id="upcoming-lessons" className="font-semibold">Upcoming</h2>
             {schedule.data.upcoming.length === 0 && <p className="text-muted-foreground">No upcoming lessons.</p>}
             {schedule.data.upcoming.map((lesson) => (
-              <div key={lesson.id} className="grid gap-2">
+              <div key={lesson.id} id={`lesson-${lesson.id}`} tabIndex={-1} className="grid gap-2">
                 <LessonCard lesson={lesson} />
                 {moving === lesson.id ? (
                   <MoveLesson lessonId={lesson.id} onMoved={onMoved} onClose={() => setMoving(null)} />
@@ -136,7 +151,9 @@ export function Lessons() {
           <section className="grid gap-2" aria-labelledby="past-lessons">
             <h2 id="past-lessons" className="font-semibold">Past</h2>
             {schedule.data.past.length === 0 && <p className="text-muted-foreground">No lesson history yet.</p>}
-            {schedule.data.past.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} />)}
+            {schedule.data.past.map((lesson) => (
+              <div key={lesson.id} id={`lesson-${lesson.id}`} tabIndex={-1}><LessonCard lesson={lesson} /></div>
+            ))}
           </section>
         </>
       )}

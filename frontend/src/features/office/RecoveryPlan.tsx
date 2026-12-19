@@ -177,7 +177,7 @@ export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
     )
   }
 
-  const { cause, closed_at, items, waiting } = plan.data
+  const { cause, closed_at, items, unreached, waiting } = plan.data
   const { vehicle, instructor } = cause
   const ready = items.filter((item) => item.is_open && item.chosen !== null).length
   const busy = choose.isPending || approve.isPending || returnVehicle.isPending
@@ -187,7 +187,20 @@ export function RecoveryPlan({ dockedPlanId }: { dockedPlanId?: string }) {
       <h1 id="plan-title" className="text-2xl font-semibold">Recovery Plan: {cause.title}</h1>
       {closed_at
         ? <p role="status">This plan is closed.</p>
-        : <p>Lessons move only when you approve. Learners aren’t messaged yet, so call anyone whose lesson moves.</p>}
+        : <p>Lessons move only when you approve. Learners get an email and a Home message when their lesson moves.</p>}
+      {unreached.length > 0 && (
+        <section className="space-y-2 rounded-lg border p-4" aria-label="Learners to call">
+          <h2 className="font-semibold">Couldn’t reach these learners by email</h2>
+          <ul className="space-y-2">
+            {unreached.map(({ learner, phone }) => (
+              <li key={learner.id} className="flex flex-wrap items-center gap-2">
+                <span>{learner.name}</span>
+                <Button asChild variant="outline" className="h-11"><a href={`tel:${phone}`} aria-label={`Call ${learner.name}`}>Call {phone}</a></Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {waiting && (
         <p className="rounded-lg border p-4">
           <b>{waiting.learner.name} is waiting now.</b>{' '}
