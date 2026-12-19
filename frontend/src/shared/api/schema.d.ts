@@ -904,6 +904,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice-test/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["practice_test_answer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recovery-plans/{plan_id}": {
         parameters: {
             query?: never;
@@ -2178,6 +2194,14 @@ export interface components {
          * @enum {string}
          */
         PlanContactEmailStatusEnum: "pending" | "sent" | "failed" | "skipped";
+        PracticeAnswer: {
+            token: string;
+            question_index: number;
+            option_index: number;
+        };
+        PracticeFeedback: {
+            correct_option: number;
+        };
         PracticeResult: {
             score: number;
             passed: boolean;
@@ -4625,6 +4649,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    practice_test_answer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeAnswer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeFeedback"];
                 };
             };
             default: {

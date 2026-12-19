@@ -13,6 +13,8 @@ from learning.serializers import (
     ChecklistCountSerializer,
     ChecklistItemSerializer,
     ConfirmDrivingSerializer,
+    PracticeAnswerSerializer,
+    PracticeFeedbackSerializer,
     PracticeResultSerializer,
     PracticeTestSerializer,
     ProgressSerializer,
@@ -35,6 +37,17 @@ class PracticeView(APIView):
         form.is_valid(raise_exception=True)
         result = practice.submit(request.user.person_id, **form.validated_data)
         return Response(PracticeResultSerializer(result).data)
+
+
+class PracticeAnswerView(APIView):
+    permission_classes = [only(Role.LEARNER)]
+
+    @extend_schema(request=PracticeAnswerSerializer, responses=PracticeFeedbackSerializer)
+    def post(self, request):
+        form = PracticeAnswerSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        feedback = practice.check_answer(request.user.person_id, **form.validated_data)
+        return Response(PracticeFeedbackSerializer(feedback).data)
 
 
 class ChecklistView(APIView):

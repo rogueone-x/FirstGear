@@ -1,4 +1,4 @@
-from learning.models import Question
+from learning.models import PracticeAttempt, Question
 
 
 def test_practice(priya, office, log_in, clock, mailoutbox):
@@ -25,3 +25,33 @@ def test_practice(priya, office, log_in, clock, mailoutbox):
         assert client.post(path, body, format="json").status_code == 422
         assert school.get("/api/learners").json()[0]["theory_ready"] is ready
     assert not mailoutbox
+
+
+def test_answer_feedback_does_not_submit_the_test(priya, rohan, office, log_in):
+    client = log_in(priya)
+    path = "/api/practice-test"
+    test = client.get(path).json()
+    bank = dict(Question.objects.values_list("text", "answer"))
+    correct = [bank[question["text"]] for question in test["questions"]]
+    wrong = (correct[0] + 1) % len(test["questions"][0]["options"])
+    body = {"token": test["token"], "question_index": 0, "option_index": wrong}
+    feedback_path = f"{path}/answer"
+
+    assert log_in(office).post(feedback_path, body).status_code == 403
+    assert log_in(rohan).post(feedback_path, body).json()["field"] == "token"
+    assert client.post(feedback_path, {**body, "question_index": 10}).json()["field"] == (
+        "question_index"
+    )
+    invalid_option = len(test["questions"][0]["options"])
+    assert client.post(feedback_path, {**body, "option_index": invalid_option}).json()[
+        "field"
+    ] == "option_index"
+    assert client.post(feedback_path, body).json() == {"correct_option": correct[0]}
+    assert client.post(feedback_path, {**body, "option_index": correct[0]}).json() == {
+        "correct_option": correct[0]
+    }
+    assert not PracticeAttempt.objects.filter(person_id=priya.person_id).exists()
+
+    result = client.post(path, {"token": test["token"], "answers": [wrong, *correct[1:]]})
+    assert result.json() == {"score": 9, "correct": correct, "passed": True, "theory_ready": False}
+    assert client.post(feedback_path, body).status_code == 422

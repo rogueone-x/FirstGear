@@ -3096,6 +3096,51 @@
                 }
             }
         },
+        "/api/practice-test/answer": {
+            "post": {
+                "operationId": "practice_test_answer_create",
+                "tags": [
+                    "practice-test"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PracticeAnswer"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PracticeFeedback"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/recovery-plans/{plan_id}": {
             "get": {
                 "operationId": "recovery_plans_retrieve",
@@ -7396,6 +7441,39 @@
                 ],
                 "type": "string",
                 "description": "* `pending` - Pending\n* `sent` - Sent\n* `failed` - Failed\n* `skipped` - Skipped"
+            },
+            "PracticeAnswer": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "question_index": {
+                        "type": "integer",
+                        "maximum": 9,
+                        "minimum": 0
+                    },
+                    "option_index": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "option_index",
+                    "question_index",
+                    "token"
+                ]
+            },
+            "PracticeFeedback": {
+                "type": "object",
+                "properties": {
+                    "correct_option": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "correct_option"
+                ]
             },
             "PracticeResult": {
                 "type": "object",

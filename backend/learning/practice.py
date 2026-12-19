@@ -26,15 +26,32 @@ def start(person_id):
     return {"token": token, "questions": questions, "pass_mark": school.PRACTICE_PASS_MARK}
 
 
-@transaction.atomic
-def submit(person_id, token, answers):
+def _test_details(person_id, token):
     try:
         owner, test_id, ids = signer.unsign_object(token)
     except BadSignature:
         raise invalid("Start a new test.", "token") from None
+    if owner != person_id or len(ids) != 10:
+        raise invalid("Start a new test.", "token")
+    return test_id, ids
+
+
+def check_answer(person_id, token, question_index, option_index):
+    test_id, ids = _test_details(person_id, token)
+    question = Question.objects.filter(pk=ids[question_index]).first()
+    if question is None or PracticeAttempt.objects.filter(test_id=test_id).exists():
+        raise invalid("Start a new test.", "token")
+    if not 0 <= option_index < len(question.options):
+        raise invalid("Choose a listed option.", "option_index")
+    return {"correct_option": question.answer}
+
+
+@transaction.atomic
+def submit(person_id, token, answers):
+    test_id, ids = _test_details(person_id, token)
     Person.objects.select_for_update().get(pk=person_id)
     questions = Question.objects.in_bulk(ids)
-    if owner != person_id or len(questions) != 10 or PracticeAttempt.objects.filter(test_id=test_id).exists():
+    if len(questions) != 10 or PracticeAttempt.objects.filter(test_id=test_id).exists():
         raise invalid("Start a new test.", "token")
     correct = []
     for index, pk in enumerate(ids):

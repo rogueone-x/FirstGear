@@ -789,7 +789,10 @@ Repeated confirmation preserves the original confirmer until withdrawal.
 
 Learner `GET /practice-test` returns `{token,pass_mark,questions:[{topic,text,options}]}`
 with ten distinct random questions. The signed single-use token binds only the
-learner, test ID and ordered question IDs. Submit `{token,answers}` with ten
+learner, test ID and ordered question IDs. `POST /practice-test/answer` takes
+`{token,question_index,option_index}` (zero-based indices) and returns
+`{correct_option}` for that question without submitting the attempt.
+Submit `{token,answers}` with ten
 zero-based option indices in order. Invalid or reused token or invalid option
 returns 422 INVALID (`token`, `answers` or `answers.i`). Returns
 `{score,passed,correct: number[],theory_ready}`. The pass mark is 7/10 in
@@ -798,6 +801,7 @@ returns 422 INVALID (`token`, `answers` or `answers.i`). Returns
 | Method and path | Who | Does |
 |---|---|---|
 | `GET /practice-test` | L | 10 random questions, without answers |
+| `POST /practice-test/answer` | L | Feedback on one question |
 | `POST /practice-test` | L | Score, correct answers, and whether Theory-Ready |
 | `POST /learners/{id}/test-ready` | I | Confirm or withdraw |
 | `GET /instructors/me/hours` | I | Hours and pay for a month |

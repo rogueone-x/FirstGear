@@ -17,6 +17,16 @@ class PracticeTestSerializer(serializers.Serializer):
     pass_mark = serializers.IntegerField()
 
 
+class PracticeAnswerSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    question_index = serializers.IntegerField(min_value=0, max_value=9)
+    option_index = serializers.IntegerField(min_value=0)
+
+
+class PracticeFeedbackSerializer(serializers.Serializer):
+    correct_option = serializers.IntegerField()
+
+
 class SubmissionSerializer(serializers.Serializer):
     token = serializers.CharField()
     answers = serializers.ListField(child=serializers.IntegerField(), min_length=10, max_length=10)
