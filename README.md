@@ -67,6 +67,33 @@ docker compose exec -T api python manage.py spectacular --format openapi-json > 
 cd frontend && npm run types
 ```
 
+## Test data
+
+To fill the database with a busy month at FirstGear, ending today:
+
+```
+docker compose exec api python manage.py seed_data
+```
+
+It stops if the database already has data. Add `--reset` to **delete everything** and start again,
+which is also how to bring the dates up to date on a later day. It needs `DEMO_MODE=true`.
+
+Every seeded person can log in with the password `firstgear-demo`. Office, Suresh (instructor) and
+Priya (learner) use the emails above. Everyone else is their name at `example.invalid`, such as
+`deepa@example.invalid`.
+
+| Scene in the problem statement | Look at |
+|---|---|
+| A nervous beginner calls | Enquiries: Sneha (forgotten), Rahul (trial tomorrow), Meghna (trial done, ready to join), Karan (just turned 18). Ishaan has just enrolled: no documents, and lessons to accept |
+| The 7 AM rush | 15 learners before 9 AM, today and tomorrow. Vikram called in sick, Car 11 is at the garage, Kavya must have a woman instructor, Rohan has a pick-up, Yash is on Extra Lessons. Yesterday: Manoj cancelled late, Zoya in time, Om didn't show up |
+| Lesson 12 of 20 | Priya: weak at reverse parking and hill start, Suresh goes on leave in 4 days, and her parent has a progress link. Aarav to Juhi take the online test next week, and 4 of the 10 are Theory-Ready |
+| Licence to test day | Kiran's licence is running out, Lata's has expired, Nikhil can book, Arjun's test is tomorrow in Car 7, Harsh still owes, Varun failed, Tanvi passed |
+| Car 7 won't start | Log in as Suresh before his lessons start and report it. Car 5's service, Scooter 4's insurance and Car 12's PUC need attention. Two fines are unsettled: Car 2's matches a lesson, Car 9's doesn't |
+| The end of the month | Business: about four months of fees, payments, dues, running costs, breakdowns and test results |
+
+The data uses the real clock. If you set the demo clock, restart the API to go back to real time.
+For filming, use the [fixed snapshots](docs/demo-and-seed.md) instead.
+
 ## Learner's Licence dates
 
 Office opens **People**, selects a person, then **Licence and tests**, and records their licence number and issue

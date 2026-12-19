@@ -288,7 +288,7 @@ def seed_lessons(instructors, vehicles, enrolments):
         create(RTOTest, person=enrolments[name].person, kind="driving", test_on=test_date)
 
 
-def _baseline(at):
+def baseline(at):
     if not settings.DEMO_MODE:
         raise RuntimeError("Snapshots can only be loaded in demo mode.")
 
@@ -309,13 +309,13 @@ def _baseline(at):
 
 @transaction.atomic
 def load_start():
-    office, _, _, _ = _baseline(START)
+    office, _, _, _ = baseline(START)
     return office
 
 
 @transaction.atomic
 def load_monday():
-    office, instructors, vehicles, courses = _baseline(MONDAY)
+    office, instructors, vehicles, courses = baseline(MONDAY)
     create(
         Leave,
         instructor=instructors["Vikram"],

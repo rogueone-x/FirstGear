@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 
 from accounts.models import Role, User
 from instructors.models import Instructor
@@ -17,7 +18,10 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, **options):
-        User.objects.filter(email__in=EMAILS).update(is_active=settings.DEMO_MODE)
+        # seed_data gives its made-up people, all at example.invalid, the same public password.
+        User.objects.filter(
+            Q(email__in=EMAILS) | Q(email__endswith="@example.invalid")
+        ).update(is_active=settings.DEMO_MODE)
         if not settings.DEMO_MODE:
             self.stdout.write("Demo mode is off, so the demo logins are off too.")
             return
