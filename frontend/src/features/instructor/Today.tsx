@@ -1,3 +1,8 @@
+import { Badge } from '@/shared/ui/badge'
+import { Empty, EmptyDescription } from '@/shared/ui/empty'
+import { ChevronDown } from 'lucide-react'
+import { Card } from '@/shared/ui/card'
+import { Loading } from '@/shared/ui/feedback'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ReportBreakdown } from '@/features/instructor/ReportBreakdown'
@@ -59,8 +64,8 @@ export function Today() {
 
   return (
     <section className="min-w-0 space-y-4" aria-labelledby="instructor-today-title">
-      <h1 id="instructor-today-title" className="text-2xl font-semibold">Today</h1>
-      {today.isPending && <p role="status">Loading your lessons…</p>}
+      <h1 id="instructor-today-title">Today</h1>
+      {today.isPending && <Loading>Loading your lessons…</Loading>}
       {today.isError && (
         <div role="alert">
           <p>Could not load your lessons. {today.error.message}</p>
@@ -74,14 +79,14 @@ export function Today() {
         cancel={() => setRatingLesson(null)}
         save={body => mark.mutate({ id: ratingLesson.id, action: 'complete', body })} />}
       {today.isSuccess && lessons.length === 0 && (
-        <div className="space-y-2 rounded-lg border p-4">
-          <p>No lessons today</p>
-          <p>
+        <Empty className="gap-2 border bg-card p-6">
+          <p className="font-semibold">No lessons today</p>
+          <EmptyDescription>
             {today.data.next_working_day
               ? `Next working day: ${dateFormat.format(new Date(`${today.data.next_working_day}T12:00:00+05:30`))}`
               : 'No upcoming working day is scheduled in the next year.'}
-          </p>
-        </div>
+          </EmptyDescription>
+        </Empty>
       )}
       <div className="space-y-3">
         {lessons.map((lesson) => {
@@ -90,25 +95,26 @@ export function Today() {
           const canMark = lesson.status === 'confirmed' && today.data !== undefined &&
             new Date(lesson.starts_at).getTime() <= new Date(today.data.now).getTime()
           return (
-            <article key={lesson.id} className="min-w-0 rounded-lg border bg-card">
-              <button
+            <Card asChild key={lesson.id} className="gap-0 py-0"><article>
+              <Button
                 type="button"
-                className="flex min-h-14 w-full items-center justify-between gap-2 p-4 text-left"
+                variant="ghost" className="min-h-16 w-full justify-start rounded-none p-4 text-left"
                 aria-expanded={isOpen}
                 onClick={() => setSelection({ next: nextId, id: isOpen ? null : lesson.id })}
               >
                 <span className="min-w-0 break-words font-semibold">
                   {time(lesson.starts_at)} · {lesson.learner.name}
                 </span>
-                <span className="shrink-0 text-sm">{lesson.status.replaceAll('_', ' ')}</span>
-              </button>
+                <Badge variant="outline" className="ml-auto">{lesson.status.replaceAll('_', ' ')}</Badge>
+                <ChevronDown className={isOpen ? "rotate-180" : ""} />
+              </Button>
               {isOpen && (
-                <div className="space-y-3 border-t p-4">
+                <div className="space-y-4 border-t p-4">
                   <p>{time(lesson.starts_at)}–{time(lesson.ends_at)} · {lesson.vehicle.name}</p>
                   {lesson.changed_by_school && <p role="status" className="font-semibold">
                     Office approved a change to this lesson. Check its new time and vehicle.
                   </p>}
-                  {lesson.new_to_you && <p className="font-semibold">New to you</p>}
+                  {lesson.new_to_you && <Badge>New to you</Badge>}
                   {lesson.last_note && <p className="break-words">Last note: {lesson.last_note}</p>}
                   {focus.length > 0 && (
                     <div className="rounded-lg bg-muted p-3 text-sm">
@@ -139,7 +145,7 @@ export function Today() {
                   {lesson.status !== 'no_show' && lesson.kind !== 'trial' && <TestReady id={lesson.learner.id} />}
                 </div>
               )}
-            </article>
+            </article></Card>
           )
         })}
       </div>

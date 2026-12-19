@@ -1,3 +1,7 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Label } from '@/shared/ui/label'
+import { Input } from '@/shared/ui/input'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap } from '@/shared/api/client'
@@ -15,17 +19,17 @@ const time = (value: string) => new Intl.DateTimeFormat('en-IN', {
 }).format(new Date(value))
 
 export function HoursSummary({ data }: { data: HoursData }) {
-  return <section className="space-y-3 rounded-lg border bg-card p-4">
+  return <Card asChild className="grid gap-3 p-4 sm:p-5"><section>
     <h2 className="text-lg font-semibold">{data.instructor.name}</h2>
-    <p>{data.completed_lessons} completed lessons · {data.minutes / 60} hours · {money(data.pay_paise)}</p>
-    <p>Hourly rate: {money(data.hourly_rate_paise)}</p>
+    <p className="rounded-lg bg-muted p-4 text-base font-medium tabular-nums">{data.completed_lessons} completed lessons · {data.minutes / 60} hours · {money(data.pay_paise)}</p>
+    <p className="text-muted-foreground">Hourly rate: {money(data.hourly_rate_paise)}</p>
     {data.lessons.length === 0
       ? <p>No completed lessons this month.</p>
       : <ul className="divide-y">{data.lessons.map((lesson) =>
-          <li key={lesson.id} className="py-2">
+          <li key={lesson.id} className="py-3">
             {lesson.learner.name} · {time(lesson.starts_at)}–{time(lesson.ends_at)} · {lesson.minutes} minutes
           </li>)}</ul>}
-  </section>
+  </section></Card>
 }
 
 export function Hours() {
@@ -38,14 +42,14 @@ export function Hours() {
     })),
     enabled: token !== null,
   })
-  return <main className="space-y-4">
-    <h1 className="text-2xl font-semibold">My hours</h1>
-    <label className="block">Month
-      <input className="ml-2 rounded-md border bg-background p-2" type="month"
+  return <div className="space-y-4">
+    <h1>My hours</h1>
+    <Label>Month
+      <Input type="month"
         value={month || query.data?.month || ''} onChange={(event) => setMonth(event.target.value)} />
-    </label>
-    {query.isPending && <p role="status">Loading hours…</p>}
-    {query.isError && <p role="alert">Could not load your hours. {query.error.message}</p>}
+    </Label>
+    {query.isPending && <Loading>Loading hours…</Loading>}
+    {query.isError && <ErrorMessage>Could not load your hours. {query.error.message}</ErrorMessage>}
     {query.data && <HoursSummary data={query.data} />}
-  </main>
+  </div>
 }

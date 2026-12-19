@@ -1,3 +1,5 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage } from '@/shared/ui/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { useDraft } from '@/features/learner/courseDraft'
@@ -41,7 +43,7 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
   if (draft.isPending) return <p role="status">Checking for a drafted schedule…</p>
   if (draft.isError) return (
     <div className="grid gap-2">
-      <p role="alert">{draft.error.message}</p>
+      <ErrorMessage>{draft.error.message}</ErrorMessage>
       <Button variant="outline" className="h-11" onClick={() => void draft.refetch()}>Retry draft</Button>
     </div>
   )
@@ -51,10 +53,10 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
   if (status === 'none' || (status === 'accepted' && !remaining && !notice)) return null
 
   return (
-    <section className="grid gap-3 rounded-lg border p-3" id="draft-schedule" aria-labelledby="draft-title">
+    <Card asChild className="grid gap-3 p-4 sm:p-5"><section id="draft-schedule" aria-labelledby="draft-title">
       <h2 id="draft-title" className="font-semibold">Drafted schedule</h2>
       {notice && <p role="status">{notice}</p>}
-      {accept.isError && <p role="alert">{accept.error.message}</p>}
+      {accept.isError && <ErrorMessage>{accept.error.message}</ErrorMessage>}
       {status === 'lapsed' && <p>This draft has lapsed. Ask Office to draft your course again.</p>}
       {status === 'ready' && expiresAt && (
         <p>Accept before <time dateTime={expiresAt}>{expiryFormat.format(new Date(expiresAt))} IST</time>.</p>
@@ -83,6 +85,6 @@ export function DraftedSchedule({ learnerId, draft }: { learnerId: string; draft
           {accept.isPending ? 'Confirming…' : `Accept all ${lessons.length}`}
         </Button>
       )}
-    </section>
+    </section></Card>
   )
 }

@@ -1,5 +1,11 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage, Loading } from '@/shared/ui/feedback'
+import { Label } from '@/shared/ui/label'
+import { Textarea } from '@/shared/ui/textarea'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { profileKey, useLearnerProfile } from '@/features/learner/learnerProfile'
 import { lessonTime } from '@/features/learner/lessonTime'
@@ -46,52 +52,54 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
   })
 
   return (
-    <section className="grid min-w-0 gap-4 rounded-lg border p-4">
+    <Card asChild className="grid min-w-0 gap-4 p-4 sm:p-5"><section>
       <h2 className="text-lg font-semibold">Lesson needs and preferences</h2>
       <form onChange={() => { if (!save.isPending) save.reset() }} onSubmit={handleSubmit((values) => save.mutate(values))}>
         <fieldset disabled={save.isPending} className="grid min-w-0 gap-4">
-          <label className="grid gap-1 text-sm font-medium">
+          <Label className="gap-2">
             Pick-up address (optional)
-            <textarea className="min-h-20 w-full rounded-md border bg-transparent p-2" maxLength={1000}
+            <Textarea className="min-h-20" maxLength={1000}
               {...register('pickup_address')} />
             <span className="font-normal text-muted-foreground">Leave blank if no pick-up is needed.</span>
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
+          </Label>
+          <Label className="gap-2">
             Pick-up area (optional)
             <Input className="h-11" maxLength={100} {...register('pickup_area')} />
             <span className="font-normal text-muted-foreground">Helps us suggest instructors who are nearby.</span>
-          </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-            <input type="checkbox" className="size-4 shrink-0" {...register('woman_instructor_must')} />
+          </Label>
+          <Label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+            <Controller control={control} name="woman_instructor_must" render={({ field }) => (
+              <Checkbox ref={field.ref} checked={field.value} onBlur={field.onBlur} onCheckedChange={field.onChange} />
+            )} />
             I need a woman instructor
-          </label>
+          </Label>
           <div className="grid gap-2 text-sm">
             <h3 className="font-semibold">Weekly times</h3>
             <p>“Can’t do” and a woman instructor marked as a need are required for the times offered. “Prefer” is used when possible.</p>
             <p className="text-muted-foreground">Times repeat every week in India Standard Time.</p>
           </div>
           {fields.map((field, index) => (
-            <fieldset key={field.id} className="grid min-w-0 gap-2 rounded-md border p-2">
+            <fieldset key={field.id} className="grid min-w-0 gap-2 rounded-lg bg-muted/50 p-4">
               <legend className="px-1 text-sm font-medium">Weekly time {index + 1}</legend>
-              <label className="grid gap-1 text-sm">Choice
-                <select className="min-h-11 w-full rounded-md border bg-background p-2" {...register(`availability.${index}.kind`)}>
+              <Label className="gap-2">Choice
+                <NativeSelect {...register(`availability.${index}.kind`)}>
                   <option value="cant">Can’t do (required)</option>
                   <option value="prefer">Prefer (when possible)</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-sm">Day
-                <select className="min-h-11 w-full rounded-md border bg-background p-2"
+                </NativeSelect>
+              </Label>
+              <Label className="gap-2">Day
+                <NativeSelect
                   {...register(`availability.${index}.weekday`, { valueAsNumber: true })}>
                   {weekdays.map((day, value) => <option key={day} value={value}>{day}</option>)}
-                </select>
-              </label>
+                </NativeSelect>
+              </Label>
               <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-                <label className="grid min-w-0 gap-1 text-sm">Start time
+                <Label className="grid min-w-0 gap-1 text-sm">Start time
                   <Input type="time" step={1} required className="h-11 min-w-0" {...register(`availability.${index}.from_time`)} />
-                </label>
-                <label className="grid min-w-0 gap-1 text-sm">End time
+                </Label>
+                <Label className="grid min-w-0 gap-1 text-sm">End time
                   <Input type="time" step={1} required className="h-11 min-w-0" {...register(`availability.${index}.to_time`)} />
-                </label>
+                </Label>
               </div>
               <Button type="button" variant="outline" className="h-11" aria-label={`Remove weekly time ${index + 1}`}
                 onClick={() => { remove(index); save.reset() }}>Remove time</Button>
@@ -101,7 +109,7 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
             onClick={() => { append({ kind: 'cant', weekday: 0, from_time: '', to_time: '' }); save.reset() }}>
             Add a weekly time
           </Button>
-          {save.isError && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
+          {save.isError && <ErrorMessage className="text-sm text-destructive">{save.error.message}</ErrorMessage>}
           {save.isSuccess && <p role="status" className="text-sm">Preferences saved.</p>}
           <Button type="submit" className="h-11" disabled={!isDirty || save.isPending}>{save.isPending ? 'Saving…' : 'Save preferences'}</Button>
         </fieldset>
@@ -120,7 +128,7 @@ export function PreferencesEditor({ profile }: { profile: Profile }) {
           </ul>
         </div>
       )}
-    </section>
+    </section></Card>
   )
 }
 
@@ -130,11 +138,11 @@ export function Preferences() {
   return (
     <div className="grid min-w-0 gap-4">
       <Link to="/learner" className="justify-self-start py-2 text-primary underline">Back to Home</Link>
-      <h1 className="text-2xl font-semibold">Preferences</h1>
-      {profile.isPending && <p role="status">Loading preferences…</p>}
+      <h1>Preferences</h1>
+      {profile.isPending && <Loading>Loading preferences…</Loading>}
       {profile.isError && (
         <>
-          <p role="alert">{profile.error.message}</p>
+          <ErrorMessage>{profile.error.message}</ErrorMessage>
           <Button variant="outline" className="h-11" onClick={() => void profile.refetch()}>Try again</Button>
         </>
       )}

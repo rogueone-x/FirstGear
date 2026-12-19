@@ -1,10 +1,12 @@
+import { Card } from '@/shared/ui/card'
+import { ErrorMessage } from '@/shared/ui/feedback'
 import { plainDate, type LicenceDates } from '@/features/learner/licenceDates'
 import { Button } from '@/shared/ui/button'
 
 export function LicenceDatesCard({ dates }: { dates: LicenceDates }) {
   const { licence } = dates
   return (
-    <section aria-labelledby="licence-heading" className="grid gap-4 rounded-lg border p-4">
+    <Card asChild className="grid gap-4 p-4 sm:p-5"><section aria-labelledby="licence-heading">
       <h2 id="licence-heading" className="text-lg font-semibold">
         {dates.has_licence_track ? "Learner's Licence" : 'Full licence'}
       </h2>
@@ -47,14 +49,14 @@ export function LicenceDatesCard({ dates }: { dates: LicenceDates }) {
           ? 'The licence requirement for road lessons is met. Lessons still depend on available times and course requirements.'
           : 'Road lessons cannot be booked until Office records a valid licence.'}
       </p>
-    </section>
+    </section></Card>
   )
 }
 
 export function LicenceLoadError({ message, retry }: { message: string; retry: () => void }) {
   return (
     <div className="grid justify-items-start gap-3">
-      <p role="alert" className="text-sm text-destructive">{message}</p>
+      <ErrorMessage className="text-sm text-destructive">{message}</ErrorMessage>
       <Button variant="outline" className="h-11" onClick={retry}>Try again</Button>
     </div>
   )

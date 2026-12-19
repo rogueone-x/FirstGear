@@ -10,5 +10,5 @@ export function StepTarget({ id, children }: { id: string; children: ReactNode }
       ref.current?.scrollIntoView({ block: 'start' })
     }
   }, [hash, id])
-  return <div id={id} tabIndex={-1} ref={ref}>{children}</div>
+  return <div className="min-w-0 scroll-mt-4 rounded-xl focus-visible:ring-2 focus-visible:ring-ring" id={id} tabIndex={-1} ref={ref}>{children}</div>
 }

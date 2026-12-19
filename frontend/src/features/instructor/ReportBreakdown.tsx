@@ -1,3 +1,6 @@
+import { TriangleAlert } from 'lucide-react'
+import { Alert } from '@/shared/ui/alert'
+import { ErrorMessage } from '@/shared/ui/feedback'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap } from '@/shared/api/client'
@@ -27,25 +30,26 @@ export function ReportBreakdown({ vehicle }: { vehicle: components['schemas']['R
   if (report.isSuccess) {
     const changed = today.data?.lessons.filter((lesson) => lesson.changed_by_school).length ?? 0
     return (
-      <p role="status" className="rounded-md border p-3">
+      <Alert role="status"><div>
         <b>Office has been told.</b>{' '}
         {changed > 0
           ? `${changed} ${changed === 1 ? 'lesson has' : 'lessons have'} moved after Office approved. Check your updated Today lessons.`
           : affected(report.data.affected_lessons)}
-      </p>
+      </div></Alert>
     )
   }
   if (!confirming) {
     return (
-      <Button variant="outline" className="min-h-11" onClick={() => setConfirming(true)}>
+      <Button variant="ghost" className="min-h-11" onClick={() => setConfirming(true)}>
+        <TriangleAlert />
         Report breakdown
       </Button>
     )
   }
   return (
-    <div role="group" aria-label={`Report ${vehicle.name}`} className="space-y-3 rounded-md border p-3">
+    <div role="group" aria-label={`Report ${vehicle.name}`} className="space-y-3 rounded-lg border border-destructive/40 p-4">
       <p><b>Is it {vehicle.name}?</b> It will go out of service until Office returns it.</p>
-      {report.isError && <p role="alert" className="text-sm text-destructive">{report.error.message}</p>}
+      {report.isError && <ErrorMessage className="text-sm text-destructive">{report.error.message}</ErrorMessage>}
       <div className="flex flex-wrap gap-2">
         <Button variant="destructive" className="min-h-11" disabled={report.isPending}
           onClick={() => report.mutate()}>
