@@ -1991,6 +1991,9 @@
                     "wants": {
                         "type": "string"
                     },
+                    "self_reported_licence_status": {
+                        "$ref": "#/components/schemas/EnquirySelfReportedLicenceStatusEnum"
+                    },
                     "pickup_address": {
                         "type": "string"
                     },
@@ -2017,6 +2020,7 @@
                     "name",
                     "phone",
                     "pickup_address",
+                    "self_reported_licence_status",
                     "source",
                     "wants"
                 ]
@@ -2050,6 +2054,9 @@
                     "wants": {
                         "$ref": "#/components/schemas/TypeEnum"
                     },
+                    "self_reported_licence_status": {
+                        "$ref": "#/components/schemas/EnquiryInputSelfReportedLicenceStatusEnum"
+                    },
                     "pickup_address": {
                         "type": "string"
                     }
@@ -2057,9 +2064,29 @@
                 "required": [
                     "name",
                     "phone",
+                    "self_reported_licence_status",
                     "source",
                     "wants"
                 ]
+            },
+            "EnquiryInputSelfReportedLicenceStatusEnum": {
+                "enum": [
+                    "none",
+                    "learners",
+                    "full"
+                ],
+                "type": "string",
+                "description": "* `none` - No licence\n* `learners` - Learner's licence\n* `full` - Full driving licence"
+            },
+            "EnquirySelfReportedLicenceStatusEnum": {
+                "enum": [
+                    "unknown",
+                    "none",
+                    "learners",
+                    "full"
+                ],
+                "type": "string",
+                "description": "* `unknown` - Unknown\n* `none` - No licence\n* `learners` - Learner's licence\n* `full` - Full driving licence"
             },
             "Error": {
                 "type": "object",

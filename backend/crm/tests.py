@@ -1,3 +1,1 @@
-from django.test import TestCase
-
-# Create your tests here.
+# Enquiry API tests live in tests/test_enquiries.py.

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from common.models import VehicleType
+from learners.models import Person
 
 
 class EnquiryInputSerializer(serializers.Serializer):
@@ -9,6 +10,13 @@ class EnquiryInputSerializer(serializers.Serializer):
     email = serializers.EmailField(required=False, allow_blank=True)
     source = serializers.ChoiceField(choices=["call", "walk_in", "whatsapp"])
     wants = serializers.ChoiceField(choices=VehicleType.choices)
+    self_reported_licence_status = serializers.ChoiceField(
+        choices=[
+            choice
+            for choice in Person.ReportedLicenceStatus.choices
+            if choice[0] != Person.ReportedLicenceStatus.UNKNOWN
+        ]
+    )
     pickup_address = serializers.CharField(required=False, allow_blank=True)
 
 
@@ -35,6 +43,9 @@ class EnquirySerializer(serializers.Serializer):
     email = serializers.CharField(allow_blank=True)
     source = serializers.CharField(allow_blank=True)
     wants = serializers.CharField(allow_blank=True)
+    self_reported_licence_status = serializers.ChoiceField(
+        choices=Person.ReportedLicenceStatus.choices
+    )
     pickup_address = serializers.CharField(allow_blank=True)
     is_enquiry = serializers.BooleanField()
     created_at = serializers.DateTimeField()

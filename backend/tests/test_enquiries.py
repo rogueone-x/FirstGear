@@ -11,6 +11,7 @@ DATA = {
     "email": "asha@example.invalid",
     "source": "call",
     "wants": "car",
+    "self_reported_licence_status": "learners",
     "pickup_address": "Demo Street",
 }
 
@@ -20,14 +21,29 @@ def office_api(log_in, office):
     return log_in(office)
 
 
-def test_create_and_open_enquiry(office_api, mailoutbox):
-    response = office_api.post("/api/enquiries", DATA)
+@pytest.mark.parametrize("status", ["none", "learners", "full"])
+def test_create_and_open_enquiry(office_api, mailoutbox, status):
+    data = {**DATA, "self_reported_licence_status": status}
+    response = office_api.post("/api/enquiries", data)
     assert response.status_code == 201
     person = response.json()
-    assert {key: person[key] for key in DATA} == {**DATA, "phone": "+919876543210"}
+    assert {key: person[key] for key in data} == {**data, "phone": "+919876543210"}
     assert person["is_enquiry"] and person["follow_ups"] == []
     assert office_api.get(f"/api/enquiries/{person['id']}").json() == person
     assert mailoutbox == []
+
+
+@pytest.mark.parametrize("status", [None, "unknown", "expired"])
+def test_new_enquiry_requires_reported_status(office_api, status):
+    data = DATA.copy()
+    if status is None:
+        del data["self_reported_licence_status"]
+    else:
+        data["self_reported_licence_status"] = status
+    response = office_api.post("/api/enquiries", data)
+    assert response.status_code == 422
+    assert response.json()["field"] == "self_reported_licence_status"
+    assert not Person.objects.exists()
 
 
 @pytest.mark.parametrize(
@@ -46,12 +62,13 @@ def test_create_and_open_enquiry(office_api, mailoutbox):
 )
 def test_known_phone_opens_existing_record(office_api, phone):
     created = office_api.post("/api/enquiries", DATA).json()
-    result = office_api.post("/api/enquiries", {**DATA, "phone": phone, "name": "Different"})
+    changed = {**DATA, "phone": phone, "name": "Different", "self_reported_licence_status": "full"}
+    result = office_api.post("/api/enquiries", changed)
     assert result.status_code == 409
     assert result.json()["code"] == "ALREADY_EXISTS"
     assert result.json()["options"] == [created]
     assert Person.objects.count() == 1
-    assert Person.objects.get().name == "Asha"
+    assert office_api.get(f"/api/enquiries/{created['id']}").json() == created
 
 
 @pytest.mark.parametrize("phone", ["123", "++919876543210", "abc9876543210", "+44 9876543210"])
@@ -120,6 +137,7 @@ def test_known_learner_also_returns_existing_person(office_api, priya):
     response = office_api.post("/api/enquiries", {**DATA, "phone": priya.person.phone})
     assert response.status_code == 409
     assert response.json()["options"][0]["id"] == str(priya.person_id)
+    assert response.json()["options"][0]["self_reported_licence_status"] == "unknown"
 
 
 def test_no_note_and_unknown_person_are_refused(office_api):

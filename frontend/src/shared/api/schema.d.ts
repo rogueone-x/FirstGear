@@ -624,6 +624,7 @@ export interface components {
             email: string;
             source: string;
             wants: string;
+            self_reported_licence_status: components["schemas"]["EnquirySelfReportedLicenceStatusEnum"];
             pickup_address: string;
             is_enquiry: boolean;
             /** Format: date-time */
@@ -636,8 +637,24 @@ export interface components {
             email?: string;
             source: components["schemas"]["SourceEnum"];
             wants: components["schemas"]["TypeEnum"];
+            self_reported_licence_status: components["schemas"]["EnquiryInputSelfReportedLicenceStatusEnum"];
             pickup_address?: string;
         };
+        /**
+         * @description * `none` - No licence
+         *     * `learners` - Learner's licence
+         *     * `full` - Full driving licence
+         * @enum {string}
+         */
+        EnquiryInputSelfReportedLicenceStatusEnum: "none" | "learners" | "full";
+        /**
+         * @description * `unknown` - Unknown
+         *     * `none` - No licence
+         *     * `learners` - Learner's licence
+         *     * `full` - Full driving licence
+         * @enum {string}
+         */
+        EnquirySelfReportedLicenceStatusEnum: "unknown" | "none" | "learners" | "full";
         Error: {
             code: string;
             /** @description Safe to show to the user. */

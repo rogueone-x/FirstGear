@@ -2,10 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, ApiError, unwrap } from '@/shared/api/client'
+import type { components } from '@/shared/api/schema'
 import { useToken } from '@/shared/session'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+
+type LicenceStatus = components['schemas']['EnquiryInput']['self_reported_licence_status']
+const licenceLabels = {
+  none: 'No licence',
+  learners: "Learner's licence",
+  full: 'Full driving licence',
+  unknown: 'Unknown',
+}
 
 export function Enquiries() {
   const navigate = useNavigate()
@@ -15,11 +24,12 @@ export function Enquiries() {
   const [email, setEmail] = useState('')
   const [source, setSource] = useState<'call' | 'walk_in' | 'whatsapp'>('call')
   const [wants, setWants] = useState<'car' | 'scooter'>('car')
+  const [licence, setLicence] = useState<LicenceStatus | ''>('')
   const [pickup, setPickup] = useState('')
   const [error, setError] = useState('')
   const create = useMutation({
-    mutationFn: () => unwrap(api.POST('/api/enquiries', {
-      body: { name, phone, email, source, wants, pickup_address: pickup },
+    mutationFn: (status: LicenceStatus) => unwrap(api.POST('/api/enquiries', {
+      body: { name, phone, email, source, wants, self_reported_licence_status: status, pickup_address: pickup },
     })),
     onSuccess: (person) => {
       void queryClient.invalidateQueries({ queryKey: ['learners'] })
@@ -39,7 +49,7 @@ export function Enquiries() {
   function submit(event: FormEvent) {
     event.preventDefault()
     setError('')
-    create.mutate()
+    if (licence) create.mutate(licence)
   }
   return (
     <section className="max-w-xl space-y-4">
@@ -61,6 +71,14 @@ export function Enquiries() {
           <select id="enquiry-wants" className="h-11 w-full rounded-lg border bg-background px-3"
             value={wants} onChange={(e) => setWants(e.target.value as typeof wants)}>
             <option value="car">Car</option><option value="scooter">Scooter</option>
+          </select></div>
+        <div className="space-y-1"><Label htmlFor="enquiry-licence">Licence status (self-reported)</Label>
+          <select id="enquiry-licence" required className="h-11 w-full rounded-lg border bg-background px-3"
+            value={licence} onChange={(e) => setLicence(e.target.value as LicenceStatus)}>
+            <option value="" disabled>Select licence status</option>
+            <option value="none">{licenceLabels.none}</option>
+            <option value="learners">{licenceLabels.learners}</option>
+            <option value="full">{licenceLabels.full}</option>
           </select></div>
         <div className="space-y-1"><Label htmlFor="enquiry-pickup">Pick-up address (optional)</Label>
           <Input id="enquiry-pickup" value={pickup} onChange={(e) => setPickup(e.target.value)} /></div>
@@ -104,6 +122,7 @@ export function EnquiryDetail() {
           <p>{person.data.is_enquiry ? 'Enquiry' : 'Learner'} · {person.data.phone}</p>
           <p>Email: {person.data.email || 'Not provided'}</p>
           <p>Source: {person.data.source || 'Not provided'} · Vehicle: {person.data.wants || 'Not provided'}</p>
+          <p>Licence status (self-reported): {licenceLabels[person.data.self_reported_licence_status]}</p>
           <p>Pick-up: {person.data.pickup_address || 'Not provided'}</p>
           <h2 className="text-lg font-semibold">Follow-ups</h2>
           {person.data.follow_ups.length === 0 && <p>No follow-ups recorded.</p>}

@@ -34,6 +34,7 @@ def person_details(person):
         "email": person.email,
         "source": person.source,
         "wants": person.wants,
+        "self_reported_licence_status": person.self_reported_licence_status,
         "pickup_address": person.pickup_address,
         "is_enquiry": not person.enrolments.exists(),
         "created_at": person.created_at,
