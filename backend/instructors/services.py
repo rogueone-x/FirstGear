@@ -10,7 +10,7 @@ from common import clock
 from instructors.models import Instructor, Leave, Shift
 from learning.services import lesson_skills, with_handover
 from scheduling import engine
-from scheduling.models import Lesson, LessonStatus
+from scheduling.models import UPCOMING, Lesson, LessonStatus
 from scheduling.services import _instructor, ref
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -118,7 +118,15 @@ def lesson_ref(lesson):
     }
 
 
+def lessons_during(leave):
+    """The instructor's lessons that may still take place, though the leave overlaps them."""
+    return leave.instructor.lessons.filter(
+        status__in=UPCOMING, busy__overlap=(leave.starts_at, leave.ends_at)
+    )
+
+
 def affected(instructor):
+    """Confirmed lessons that clash with any of the instructor's shifts, breaks, leave or types."""
     schedule = _instructor(instructor)
     return [
         lesson_ref(lesson)
@@ -196,8 +204,7 @@ def add_leave(instructor_id, data):
     instructor = get_object_or_404(
         Instructor.objects.select_for_update(), pk=instructor_id
     )
-    Leave.objects.create(instructor=instructor, **data)
-    return detail(instructor, affected_lessons=affected(instructor))
+    return Leave.objects.create(instructor=instructor, **data)
 
 
 @transaction.atomic
@@ -210,4 +217,4 @@ def update_leave(instructor_id, leave_id, data):
         if field in data:
             setattr(absence, field, data[field])
     absence.save()
-    return detail(instructor, affected_lessons=affected(instructor))
+    return absence
