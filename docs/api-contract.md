@@ -158,8 +158,8 @@ lesson.
 
 | Method and path | Who | Does |
 |---|---|---|
-| `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
-| `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
+| `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `kind`, `near` and `replacing` |
+| `POST /lessons` | L O | Book a course lesson, or a Trial Lesson (Office only) |
 | `GET`, `POST /lessons/{id}/move` | L O | Get ranked replacement times or move to a chosen option |
 | `POST /lessons/{id}/cancel` | L O | Cancel an upcoming lesson, which must be confirmed if a learner asks; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson with optional ratings and a lesson note |
@@ -181,8 +181,8 @@ has a `skill_id` from the vehicle's curriculum and one of the three Progress
 levels. Invalid, duplicate or wrong-vehicle ratings return 422 and leave the
 lesson unchanged. The note is visible to the learner. No-show accepts `{}`. Both return
 `{ "id", "status", "uses_lesson" }`. Only the assigned instructor can change a
-confirmed lesson, and neither action is permitted before the start. A test never
-uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
+confirmed lesson, and neither action is permitted before the start. A test or
+trial never uses a course lesson. A repeated or conflicting transition is refused with `INVALID`.
 Report breakdown calls
 `POST /vehicles/{id}/breakdown`.
 
@@ -191,7 +191,7 @@ Report breakdown calls
 - `from` and `to` are dates, both included, at most 14 days apart.
 - Each time is offered once for each free instructor, naming one free vehicle. Otherwise a week of identical cars would be thousands of options.
 - With `replacing`, the search keeps that lesson's length, vehicle type and pick-up. It must be the learner's own drafted or confirmed lesson.
-- A learner with no course in progress gets `NOT_FOUND`, unless `replacing` is given.
+- A person with no course in progress gets `NOT_FOUND` for a course search unless `replacing` is given.
 - Booking and moving send back `instructor_id`, `vehicle_id` and `starts_at` from an option. The server checks them again.
 - To book, also send `learner_id` and `kind: "course"`. Success returns the confirmed Lesson with status 201. `SLOT_TAKEN` offers fresh options for the selected date and the following six days. A course with no unscheduled lessons returns `NO_LESSONS_LEFT`.
 - For a learner's move, `GET /lessons/{id}/move` returns `{ "options": MoveOption[] }`, covering seven school-calendar days either side of the existing start, never in the past. It excludes the existing start for a confirmed lesson and the existing slot for a drafted lesson. `POST` moves the same lesson in place without using it up, and returns the updated Lesson with the same status. `SLOT_TAKEN` leaves the original booking in place and offers up to three available starts nearest the attempted time. The cutoff is inclusive at three hours before the original start; after that, `PAST_CUTOFF` applies unless the school changed the lesson. A draft keeps its original expiry, and neither its lesson nor its pick-up may start before that expiry.
@@ -201,6 +201,29 @@ Report breakdown calls
 - Office can move or cancel any drafted or confirmed lesson that hasn't started, at any time, and must send a `reason`. It is recorded with who made the change, and the learner doesn't see it. A move marks the lesson `changed_by_school`.
 - For Office, `GET /lessons/{id}/move` looks at one `day`, by default the lesson's own. Options that break an overridable Need come last. At the lesson's own time, every free vehicle is offered, so that Office can change only the vehicle. A driving test keeps its time, so only its vehicle and instructor can change.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]` when moving, after agreeing it with the learner. See the [allowed overrides](scheduling-engine.md#needs-never-broken). Any other Need is refused with `INVALID`, and a learner gets `NOT_ALLOWED`. A slot that breaks a Need not listed gets `SLOT_TAKEN`, with that day's options.
+
+### Trial Lessons (ticket 26)
+
+Office uses `GET /slots?kind=trial` with the Enquiry's person ID as `learner_id`
+and the usual date range. `kind` defaults to `course`; when moving an existing
+trial, use `replacing` without `kind=trial`. Trial searches use the vehicle
+wanted on the Enquiry: 30 minutes for a scooter or 45 minutes for a car, with
+the normal 15-minute busy buffer if there's a pick-up. The same Needs apply.
+`LICENCE_VALID` in `closest` explains a search blocked by the licence.
+
+Send `kind: "trial"`, that same `learner_id`, and the selected `instructor_id`,
+`vehicle_id` and `starts_at` to `POST /lessons`. The response is a confirmed
+Lesson (201) with `number: null`. Booking rechecks the recorded Learner's
+Licence for the lesson date (`409 NEEDS_LICENCE`) and the other Needs
+(`409 SLOT_TAKEN`, with fresh trial options for the date and the following
+six days). A previously booked trial, including a cancelled one, returns
+`409 ALREADY_EXISTS` on search or booking. A person who has already enrolled
+or has no vehicle wanted cannot book a new trial (`422 INVALID`).
+
+Trials are free, have no enrolment, and never use or reserve an included
+lesson. Move, cancel, complete and no-show use the regular lesson endpoints.
+The trial remains in the Enquiry detail and the person's lesson history after
+enrolment.
 
 ```json
 POST /lessons/812/complete
@@ -285,7 +308,7 @@ sorted by urgency, deadline and stable key. Actions link to the Office learner l
 | `GET /search?q=` | O | By name or phone |
 | `GET /learners` | O | Enquiries and learners, with all three tracks |
 | `POST /enquiries` | O | `ALREADY_EXISTS` returns the matching person |
-| `GET /enquiries/{id}` | O | Open an existing person's enquiry details and follow-ups |
+| `GET /enquiries/{id}` | O | Open an existing person's enquiry details, follow-ups and Trial Lesson |
 | `POST /enquiries/{id}/follow-ups` | O | |
 | `POST /learners/{id}/enrol` | O L | Course and signature |
 | `POST /learners/{id}/documents` | L O | Upload |
@@ -343,7 +366,8 @@ with the existing person's complete details as the first element of `options`;
 it never overwrites that person.
 
 An enquiry detail is `{ id, name, phone, email, source, wants, self_reported_licence_status, pickup_address,
-is_enquiry, created_at, follow_ups }`, with follow-ups `{ id, note, by, created_at }`
+is_enquiry, created_at, follow_ups, today, trial_lesson }`. `today` is the school
+date in Asia/Kolkata; `trial_lesson` is a Lesson or `null`. Follow-ups are `{ id, note, by, created_at }`
 and `by` as `{ id, email }`. `POST /enquiries/{id}/follow-ups` takes `{ "note": "..." }`
 and returns the new follow-up with status 201. An unfollowed person without an
 enrolment raises a `now` Attention Item at exactly 24 hours after creation; its
@@ -370,7 +394,8 @@ removes the item on the next read.
 ```
 
 `POST /learners/{id}/licences` accepts `number`, `issued_on`, and optional `kind`
-(defaults to `learners`). Office can correct the latest record of that kind by
+(defaults to `learners`). The ID is the person ID, including for an Enquiry.
+Office can correct the latest record of that kind by
 posting again (200); the first record returns 201. Learner's expiry is calculated
 as six calendar months, clamping to the last day of the target month. Full licences
 require an explicit `expires_on`. Future issue dates are refused. Refresher enrolments

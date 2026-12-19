@@ -8,9 +8,10 @@ import { Input } from '@/shared/ui/input'
 
 const BATCH = 8
 
-export function BookLesson({ learnerId, today, onBooked }: {
+export function BookLesson({ learnerId, today, kind = 'course', onBooked }: {
   learnerId: string
   today: string
+  kind?: 'course' | 'trial'
   onBooked: () => Promise<void>
 }) {
   const dateId = useId()
@@ -19,16 +20,16 @@ export function BookLesson({ learnerId, today, onBooked }: {
   const [limit, setLimit] = useState(BATCH)
   const [freshOptions, setFreshOptions] = useState<Option[] | null>(null)
   const slots = useQuery({
-    queryKey: ['course-slots', learnerId, date],
+    queryKey: [`${kind}-slots`, learnerId, date],
     queryFn: ({ signal }) => unwrap(api.GET('/api/slots', {
-      params: { query: { learner_id: learnerId, from: date, to: date } }, signal,
+      params: { query: { learner_id: learnerId, kind, from: date, to: date } }, signal,
     })),
     enabled: date !== '' && date >= today && freshOptions === null,
   })
   const booking = useMutation({
     mutationFn: (option: Option) => unwrap(api.POST('/api/lessons', { body: {
       learner_id: learnerId,
-      kind: 'course',
+      kind,
       instructor_id: option.instructor.id,
       vehicle_id: option.vehicle.id,
       starts_at: option.starts_at,
@@ -42,6 +43,9 @@ export function BookLesson({ learnerId, today, onBooked }: {
         setLimit(BATCH)
       }
       if (error instanceof ApiError && error.code === 'NO_LESSONS_LEFT') select(null)
+      if (error instanceof ApiError && error.code === 'ALREADY_EXISTS' && kind === 'trial') {
+        void onBooked()
+      }
     },
   })
   const options = freshOptions ?? (date && date >= today ? slots.data?.options : undefined)
@@ -52,7 +56,7 @@ export function BookLesson({ learnerId, today, onBooked }: {
       event.preventDefault()
       if (currentChoice && !booking.isPending) booking.mutate(currentChoice)
     }}>
-      <h3 className="font-semibold">Book a course lesson</h3>
+      <h3 className="font-semibold">{kind === 'trial' ? 'Book a Trial Lesson' : 'Book a course lesson'}</h3>
       <label htmlFor={dateId} className="text-sm">Search by date</label>
       <Input id={dateId} type="date" className="h-11 min-w-0" value={date} min={today} disabled={booking.isPending}
         onChange={(event) => {
@@ -76,7 +80,11 @@ export function BookLesson({ learnerId, today, onBooked }: {
         </>
       )}
       {options?.length === 0 && (
-        <p role="status" className="text-muted-foreground">No free times found. Try another date.</p>
+        <p role="status" className="text-muted-foreground">
+          {kind === 'trial' && slots.data?.closest.some((option) => option.breaks.includes('LICENCE_VALID'))
+            ? "A valid Learner's Licence is needed on the lesson date."
+            : 'No free times found. Try another date.'}
+        </p>
       )}
       {options && options.length > 0 && (
         <fieldset disabled={booking.isPending} className="grid min-w-0 gap-2">
@@ -101,7 +109,7 @@ export function BookLesson({ learnerId, today, onBooked }: {
         </fieldset>
       )}
       <Button type="submit" className="h-11" disabled={!currentChoice || booking.isPending}>
-        {booking.isPending ? 'Booking…' : 'Confirm booking'}
+        {booking.isPending ? 'Booking…' : kind === 'trial' ? 'Confirm Trial Lesson' : 'Confirm booking'}
       </Button>
     </form>
   )

@@ -11,7 +11,7 @@ from common import clock
 from common.errors import ApiError, ErrorSerializer, invalid, not_allowed
 from learners.models import Person
 from scheduling import drafts, lessons, services
-from scheduling.models import LessonStatus
+from scheduling.models import LessonKind, LessonStatus
 from scheduling.serializers import (
     AcceptDraftSerializer,
     BookLessonSerializer,
@@ -78,12 +78,16 @@ class DayView(APIView):
 class SlotsView(APIView):
     permission_classes = [only(Role.LEARNER, Role.OFFICE)]
 
-    @extend_schema(parameters=[SlotsQuerySerializer], responses=SlotsSerializer)
+    @extend_schema(
+        parameters=[SlotsQuerySerializer], responses={200: SlotsSerializer, 409: ErrorSerializer}
+    )
     def get(self, request):
         query = SlotsQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         asked = query.validated_data
-        if request.user.role == Role.LEARNER and asked["learner_id"] != request.user.person_id:
+        if request.user.role == Role.LEARNER and (
+            asked["kind"] == LessonKind.TRIAL or asked["learner_id"] != request.user.person_id
+        ):
             raise not_allowed()
         slots = services.free_times(
             asked["learner_id"],
@@ -91,6 +95,7 @@ class SlotsView(APIView):
             asked["to"],
             asked.get("replacing"),
             asked.get("near"),
+            kind=asked["kind"],
         )
         return Response(SlotsSerializer(slots).data)
 
@@ -106,15 +111,18 @@ class BookLessonView(APIView):
         data.is_valid(raise_exception=True)
         asked = data.validated_data
         learner_id = asked["learner_id"]
-        if request.user.role == Role.LEARNER and learner_id != request.user.person_id:
+        kind = asked["kind"]
+        if request.user.role == Role.LEARNER and (
+            kind == LessonKind.TRIAL or learner_id != request.user.person_id
+        ):
             raise not_allowed()
         try:
-            lesson = lessons.book_course_lesson(
-                learner_id, asked["instructor_id"], asked["vehicle_id"], asked["starts_at"]
+            lesson = lessons.book_lesson(
+                learner_id, asked["instructor_id"], asked["vehicle_id"], asked["starts_at"], kind
             )
         except lessons.SlotTaken:
             day = max(asked["starts_at"], clock.now()).astimezone(IST).date()
-            fresh = services.free_times(learner_id, day, day + timedelta(days=6))
+            fresh = services.free_times(learner_id, day, day + timedelta(days=6), kind=kind)
             raise ApiError(
                 409,
                 "SLOT_TAKEN",

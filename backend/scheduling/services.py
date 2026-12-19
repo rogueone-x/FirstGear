@@ -1,6 +1,7 @@
 """Scheduling inputs and read-only Day projection."""
 
 import re
+from dataclasses import replace
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -9,12 +10,14 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from common import clock
-from common.errors import invalid, not_allowed, not_found
+from common.errors import ApiError, invalid, not_allowed, not_found
+from common.models import VehicleType
 from config.school import DRIVING_TEST_MINUTES
 from fleet.models import Breakdown, Vehicle
 from instructors.models import Instructor, Leave, Shift
 from learners.models import Person
 from learning.services import record_ratings
+from licensing.services import current_licence
 from scheduling import engine
 from scheduling.models import (
     HOLDS_SLOT,
@@ -26,6 +29,7 @@ from scheduling.models import (
 )
 
 IST = ZoneInfo("Asia/Kolkata")
+TRIAL_MINUTES = {VehicleType.SCOOTER: 30, VehicleType.CAR: 45}
 
 
 @transaction.atomic
@@ -38,7 +42,7 @@ def mark_lesson(lesson_id, instructor_id, status, note=None, *, ratings=()):
     if lesson.starts_at > clock.now():
         raise invalid("The lesson has not started yet.")
     lesson.status = status
-    lesson.uses_lesson = lesson.kind != LessonKind.TEST
+    lesson.uses_lesson = lesson.kind not in (LessonKind.TEST, LessonKind.TRIAL)
     fields = ["status", "uses_lesson"]
     if note is not None:
         lesson.note = note
@@ -148,7 +152,7 @@ def day_board(date, now):
     }
 
 
-def free_times(learner_id, first_day, last_day, replacing=None, near=None):
+def free_times(learner_id, first_day, last_day, replacing=None, near=None, *, kind=LessonKind.COURSE):
     """The times a learner can have, best first, or the closest to it.
 
     Each time is offered once for each instructor who is free. Vehicles of one type are much
@@ -156,7 +160,11 @@ def free_times(learner_id, first_day, last_day, replacing=None, near=None):
     """
     now = clock.now()
     first_day = max(first_day, timezone.localtime(now).date())
-    request = build_request(learner_id, first_day, last_day, replacing, near)
+    if kind == LessonKind.TRIAL:
+        person = get_object_or_404(Person, pk=learner_id)
+        request = trial_request(person, first_day, last_day, near)
+    else:
+        request = build_request(learner_id, first_day, last_day, replacing, near)
     school = load_school(first_day, last_day, now=now)
     options, closest = engine.find_slots(request, school)
     offered = {}
@@ -187,7 +195,11 @@ def replacement_request(lesson, first_day, last_day, near=None):
     enrolment = lesson.enrolment
     hold = lesson.draft if lesson.status == LessonStatus.DRAFTED else None
     return engine.Request(
-        learner=_learner(lesson.person, enrolment, lesson.pk),
+        learner=(
+            _trial_learner(lesson.person, lesson.pk)
+            if lesson.kind == LessonKind.TRIAL
+            else _learner(lesson.person, enrolment, lesson.pk)
+        ),
         vehicle_type=lesson.vehicle.type,
         licence_kind="full" if enrolment and enrolment.course.is_refresher else "learners",
         minutes=(lesson.ends_at - lesson.starts_at) // timedelta(minutes=1),
@@ -242,6 +254,32 @@ def course_request(person, enrolment, first_day, last_day, near=None):
         near=near,
         ideal_day=_ideal_day(learner, enrolment),
     )
+
+
+def trial_request(person, first_day, last_day, near=None):
+    if person.lessons.filter(kind=LessonKind.TRIAL).exists():
+        raise ApiError(409, "ALREADY_EXISTS", "A Trial Lesson is already on this person's record.")
+    if person.enrolments.exists():
+        raise invalid("Only an Enquiry can book a Trial Lesson.")
+    if person.wants not in TRIAL_MINUTES:
+        raise invalid("Record the vehicle wanted before booking a Trial Lesson.")
+    return engine.Request(
+        learner=_trial_learner(person),
+        vehicle_type=person.wants,
+        licence_kind="learners",
+        minutes=TRIAL_MINUTES[person.wants],
+        has_pickup=bool(person.pickup_address),
+        first_day=first_day,
+        last_day=last_day,
+        near=near,
+    )
+
+
+def _trial_learner(person, replacing=None):
+    # Use the same recorded licence as the booking guard and the Office licence screen.
+    licence = current_licence(person, refresher=False)
+    licences = [engine.Licence(licence.kind, licence.issued_on, licence.expires_on)] if licence else []
+    return replace(_learner(person, None, replacing), licences=licences)
 
 
 def test_request(person, enrolment, day, starts_at, *, adding_test_reservation=None):

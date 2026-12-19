@@ -12,6 +12,7 @@ from common.errors import ApiError, invalid, not_allowed, not_found
 from fleet import services as fleet
 from instructors import services as instructors
 from learners.models import Person
+from licensing.services import require_road_licence
 from scheduling import engine, services
 from scheduling.models import UPCOMING, Lesson, LessonChange, LessonKind, LessonStatus
 
@@ -100,30 +101,37 @@ def course_counts(enrolment, now):
     return left, max(0, left - counts["reserved"])
 
 
-def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
+def book_lesson(learner_id, instructor_id, vehicle_id, starts_at, kind):
     day = starts_at.astimezone(services.IST).date()
     now = clock.now()
     release_expired_drafts(now)
     try:
         with transaction.atomic():
-            # Serialize this learner's allowance across dates, then the day's timetable.
+            # Serialize this person's lesson allowance across dates, then the day's timetable.
             person = get_object_or_404(Person.objects.select_for_update(), pk=learner_id)
             # A valid slot, including any pick-up, always fits on its local date.
             lock_days([day])
-            enrolment = services.active_enrolment(person)
-            if enrolment is None:
-                raise not_found()
-            request = services.course_request(person, enrolment, day, day)
-            school = services.load_school(day, day)
-            left, still_to_schedule = course_counts(enrolment, school.now)
-            if not still_to_schedule:
-                raise ApiError(
-                    409, "NO_LESSONS_LEFT", "You have no course lessons left to schedule."
-                )
-            if not engine.has_valid_licence(request, day):
-                raise ApiError(
-                    409, "NEEDS_LICENCE", "You need a valid licence to book for this date."
-                )
+            now = clock.now()
+            enrolment, number = None, None
+            if kind == LessonKind.TRIAL:
+                request = services.trial_request(person, day, day)
+                require_road_licence(person, day)
+            else:
+                enrolment = services.active_enrolment(person)
+                if enrolment is None:
+                    raise not_found()
+                request = services.course_request(person, enrolment, day, day)
+                left, still_to_schedule = course_counts(enrolment, now)
+                if not still_to_schedule:
+                    raise ApiError(
+                        409, "NO_LESSONS_LEFT", "You have no course lessons left to schedule."
+                    )
+                if not engine.has_valid_licence(request, day):
+                    raise ApiError(
+                        409, "NEEDS_LICENCE", "You need a valid licence to book for this date."
+                    )
+                number = enrolment.included_lessons - left + 1
+            school = services.load_school(day, day, now=now)
             option = engine.check_slot(
                 engine.Slot(request, instructor_id, vehicle_id, starts_at), school
             )
@@ -134,13 +142,13 @@ def book_course_lesson(learner_id, instructor_id, vehicle_id, starts_at):
                 enrolment=enrolment,
                 instructor_id=instructor_id,
                 vehicle_id=vehicle_id,
-                kind=LessonKind.COURSE,
+                kind=kind,
                 status=LessonStatus.CONFIRMED,
                 starts_at=option.starts_at,
                 ends_at=option.ends_at,
                 has_pickup=request.has_pickup,
             )
-            return lesson_data(lesson, school.now, enrolment.included_lessons - left + 1)
+            return lesson_data(lesson, school.now, number)
     except IntegrityError as exc:
         if not is_overlap(exc):
             raise
