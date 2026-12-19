@@ -774,9 +774,10 @@ export interface components {
         };
         /**
          * @description * `course` - course
+         *     * `trial` - trial
          * @enum {string}
          */
-        BookLessonKindEnum: "course";
+        BookLessonKindEnum: "course" | "trial";
         BookTest: {
             kind: components["schemas"]["Kind46fEnum"];
             /** Format: date-time */
@@ -918,6 +919,9 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             follow_ups: components["schemas"]["FollowUp"][];
+            /** Format: date */
+            today: string;
+            trial_lesson: components["schemas"]["LearnerLesson"] | null;
         };
         EnquiryInput: {
             name: string;
@@ -3005,6 +3009,11 @@ export interface operations {
         parameters: {
             query: {
                 from: string;
+                /**
+                 * @description * `course` - course
+                 *     * `trial` - trial
+                 */
+                kind?: "course" | "trial";
                 learner_id: string;
                 /** @description Put the times closest to this one first, whatever times the learner prefers. */
                 near?: string;
@@ -3025,6 +3034,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Slots"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {

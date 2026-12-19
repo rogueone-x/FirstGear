@@ -2125,6 +2125,20 @@
                     },
                     {
                         "in": "query",
+                        "name": "kind",
+                        "schema": {
+                            "enum": [
+                                "course",
+                                "trial"
+                            ],
+                            "type": "string",
+                            "default": "course",
+                            "minLength": 1
+                        },
+                        "description": "* `course` - course\n* `trial` - trial"
+                    },
+                    {
+                        "in": "query",
                         "name": "learner_id",
                         "schema": {
                             "type": "string"
@@ -2173,6 +2187,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Slots"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
                                 }
                             }
                         },
@@ -2696,10 +2720,11 @@
             },
             "BookLessonKindEnum": {
                 "enum": [
-                    "course"
+                    "course",
+                    "trial"
                 ],
                 "type": "string",
-                "description": "* `course` - course"
+                "description": "* `course` - course\n* `trial` - trial"
             },
             "BookTest": {
                 "type": "object",
@@ -3165,6 +3190,18 @@
                         "items": {
                             "$ref": "#/components/schemas/FollowUp"
                         }
+                    },
+                    "today": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "trial_lesson": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LearnerLesson"
+                            }
+                        ],
+                        "nullable": true
                     }
                 },
                 "required": [
@@ -3178,6 +3215,8 @@
                     "pickup_address",
                     "self_reported_licence_status",
                     "source",
+                    "today",
+                    "trial_lesson",
                     "wants"
                 ]
             },
