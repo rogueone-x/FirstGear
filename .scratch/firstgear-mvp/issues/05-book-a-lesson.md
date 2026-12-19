@@ -8,10 +8,10 @@
 
 **Source:** build plan W02, W04; stories 13, 15, 24
 
-- [ ] Lessons shows upcoming, then past, with date, time, instructor, vehicle and pick-up
-- [ ] Home shows the next lesson and lessons left
-- [ ] Booking locks the dates it touches and checks every Need again in the same transaction
-- [ ] Two simultaneous requests for one slot give one success and one `SLOT_TAKEN` with options, with a test
-- [ ] A learner with no lessons still to schedule gets `NO_LESSONS_LEFT`
-- [ ] The server supplies `can_move` and `cancel_uses_lesson`; the screen never works out the Cutoff
-- [ ] Works at 360 px wide, with loading, empty and error states
+- [x] Lessons shows upcoming, then past, with date, time, instructor, vehicle and pick-up
+- [x] Home shows the next lesson and lessons left
+- [x] Booking locks the dates it touches and checks every Need again in the same transaction
+- [x] Two simultaneous requests for one slot give one success and one `SLOT_TAKEN` with options, with a test
+- [x] A learner with no lessons still to schedule gets `NO_LESSONS_LEFT`
+- [x] The server supplies `can_move` and `cancel_uses_lesson`; the screen never works out the Cutoff
+- [x] Works at 360 px wide, with loading, empty and error states
