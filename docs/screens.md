@@ -117,6 +117,9 @@ Based on prototype variant C, with parts of B.
 
 ### Business
 
+Office can download the selected figures as CSV or print to PDF. The print
+layout hides navigation and controls, keeps table rows together and retains dates.
+
 The period applies to vehicle costs and breakdowns and both outcome ratios.
 Each ratio shows the count, denominator and percentage, or “Not enough data yet”.
 - **Switch:** today, this week, this month.

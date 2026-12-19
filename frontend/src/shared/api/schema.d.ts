@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/business/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["business_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/courses": {
         parameters: {
             query?: never;
@@ -982,6 +998,7 @@ export interface components {
             can_override: boolean;
         };
         Business: {
+            instructors: components["schemas"]["InstructorFigures"][];
             vehicles: components["schemas"]["VehicleFigures"][];
             first_try: components["schemas"]["Ratio"];
             conversion: components["schemas"]["Ratio"];
@@ -1288,6 +1305,11 @@ export interface components {
             shifts: components["schemas"]["Shift"][];
             leave: components["schemas"]["Leave"][];
             affected_lessons: components["schemas"]["AffectedLesson"][];
+        };
+        InstructorFigures: {
+            name: string;
+            minutes: number;
+            pay_paise: number;
         };
         InstructorHours: {
             month: string;
@@ -2001,6 +2023,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Business"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    business_export_retrieve: {
+        parameters: {
+            query?: {
+                period?: "month" | "today" | "week";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             default: {

@@ -93,6 +93,56 @@
                 }
             }
         },
+        "/api/business/export": {
+            "get": {
+                "operationId": "business_export_retrieve",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "period",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "month",
+                                "today",
+                                "week"
+                            ]
+                        }
+                    }
+                ],
+                "tags": [
+                    "business"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/courses": {
             "get": {
                 "operationId": "courses_list",
@@ -3375,6 +3425,12 @@
             "Business": {
                 "type": "object",
                 "properties": {
+                    "instructors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InstructorFigures"
+                        }
+                    },
                     "vehicles": {
                         "type": "array",
                         "items": {
@@ -3447,6 +3503,7 @@
                     "from_date",
                     "government_fees_paise",
                     "has_data",
+                    "instructors",
                     "licence_services_paise",
                     "period",
                     "receipts_by_method_paise",
@@ -4433,6 +4490,25 @@
                     "shifts",
                     "todays_lessons",
                     "vehicle_types"
+                ]
+            },
+            "InstructorFigures": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "minutes": {
+                        "type": "integer"
+                    },
+                    "pay_paise": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "minutes",
+                    "name",
+                    "pay_paise"
                 ]
             },
             "InstructorHours": {

@@ -453,7 +453,14 @@ command in the same process as the replaced Clock.
 | `POST /fines` | O | Vehicle and time → suggested lesson |
 | `POST /fines/{id}/confirm` | O | Confirm or correct who was responsible |
 | `GET /business?period=` | O | `today`, `week` or `month` |
-| `GET /business/export?period=` | O | CSV (ticket 44; not implemented yet) |
+| `GET /business/export?period=` | O | CSV attachment for the same period as Business |
+
+Business includes `instructors: [{name,minutes,pay_paise}]` using the teaching
+hours rules below, clipping completed time to period start through now and
+rounding pay once per instructor. Export uses the same figures, defaults and
+validation. UTF-8 CSV with BOM, period and dates on each row, decimal INR,
+breakdown counts, outcome counts/totals/percent and teaching minutes. Balances
+are live. Formula-like names are prefixed with an apostrophe for spreadsheet safety.
 
 ### Business outcomes
 

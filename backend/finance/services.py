@@ -8,6 +8,7 @@ from common import clock
 from courses.models import Enrolment
 from finance.models import Charge, Payment
 from fleet.models import Breakdown, Vehicle, VehicleExpense
+from instructors.services import period_pay
 from learners.models import Person
 from licensing.models import RTOTest
 
@@ -156,5 +157,6 @@ def business(period):
         "receipts_by_method_paise": by_method,
         "receipts_paise": sum(by_method.values()),
         "dues": dues,
+        "instructors": list(period_pay(start, now)),
         **outcomes(start, now),
     }

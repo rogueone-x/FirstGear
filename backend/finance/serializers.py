@@ -60,7 +60,14 @@ class RatioSerializer(serializers.Serializer):
     percent = serializers.FloatField(allow_null=True)
 
 
+class InstructorFiguresSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    minutes = serializers.IntegerField()
+    pay_paise = serializers.IntegerField()
+
+
 class BusinessSerializer(serializers.Serializer):
+    instructors = InstructorFiguresSerializer(many=True)
     vehicles = VehicleFiguresSerializer(many=True)
     first_try = RatioSerializer()
     conversion = RatioSerializer()
