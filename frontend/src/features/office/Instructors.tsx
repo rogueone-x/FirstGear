@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { useToken } from '@/shared/session'
 
 type Instructor = components['schemas']['Instructor']
+type LeaveRecorded = components['schemas']['LeaveRecorded']
 type Shift = components['schemas']['ShiftInput']
 type VehicleType = components['schemas']['InstructorInput']['vehicle_types'][number]
 
@@ -44,6 +46,17 @@ function Editor({ instructor, onSaved }: {
   const [busy, setBusy] = useState(false)
   const [affected, setAffected] = useState<Instructor['affected_lessons']>([])
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  /** Leave that affects today's lessons opens their Recovery Plan. */
+  async function saveLeave(save: () => Promise<LeaveRecorded>) {
+    const { recovery_plan_id: planId, ...result } = await save()
+    if (planId) {
+      await queryClient.invalidateQueries({ queryKey: ['recovery-plan', planId] })
+      void navigate(`/office/recovery-plans/${planId}`)
+    }
+    return result
+  }
 
   async function run(action: () => Promise<Instructor>) {
     setBusy(true)
@@ -140,13 +153,13 @@ function Editor({ instructor, onSaved }: {
         const body = {
           starts_at: `${leaveStart}:00+05:30`, ends_at: `${leaveEnd}:00+05:30`, reason,
         }
-        void run(() => editingLeave
+        void run(() => saveLeave(() => editingLeave
           ? unwrap(api.PUT('/api/instructors/{id}/leave/{leave_id}', {
             params: { path: { id: instructor.id, leave_id: editingLeave } }, body,
           }))
           : unwrap(api.POST('/api/instructors/{id}/leave', {
             params: { path: { id: instructor.id } }, body,
-          })))
+          }))))
       }}>
         <h3 className="font-semibold">Leave</h3>
         {instructor.leave.length ? <ul>{instructor.leave.map((item) =>

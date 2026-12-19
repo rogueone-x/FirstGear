@@ -135,7 +135,7 @@ Covers the affected lessons for the rest of that day.
 
 3. Choose the best option and treat it as taken before placing the next lesson. Keep up to 3 alternatives.
 4. Leave `chosen` empty, with a reason, when:
-   - it is a driving test in a reserved car, or
+   - it is a driving test in a reserved car, whether the car or the instructor is lost, or
    - nothing meets every Need.
 5. If it is too late for a replacement to arrive on time (start minus the pick-up buffer has passed), skip rounds 1 and 2. Look for the earliest time from now, plus the buffer. That is why Rohan's 6:15 lesson becomes 6:30.
 
@@ -145,7 +145,7 @@ A driving test keeps its time, because the RTO sets it, so only rounds 1 and 2 a
 
 **Reason:** compares the fix with the lesson it replaces, such as "Same instructor, same time", "The earliest time today" or "Another day". It doesn't give Preferences, because those compare with the learner's last lesson, which may have been with someone else.
 
-This is `repair_breakdown` in `backend/scheduling/engine.py`. It only proposes: every affected lesson also keeps its old slot until Office approves.
+This is `repair_lessons` in `backend/scheduling/engine.py`. It only proposes: every affected lesson also keeps its old slot until Office approves.
 
 When Office changes one choice, the fixes not yet applied are checked again (`fixes_that_hold`): all of them must be possible at once, with every moving lesson's old slot free, so two lessons can swap. On approval, see [Recovery Plans in the API](api-contract.md#recovery-plans).
 

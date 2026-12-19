@@ -7,16 +7,35 @@ from scheduling.models import UPCOMING
 class RecoveryPlan(Record):
     class Cause(models.TextChoices):
         BREAKDOWN = "breakdown"
+        ABSENCE = "absence"
 
     cause = models.CharField(max_length=9, choices=Cause.choices)
-    # One to one, so that a breakdown can never have two plans.
+    # One to one, so that a breakdown or an absence can never have two plans.
     breakdown = models.OneToOneField(
-        "fleet.Breakdown", on_delete=models.CASCADE, related_name="recovery_plan"
+        "fleet.Breakdown",
+        on_delete=models.CASCADE,
+        related_name="recovery_plan",
+        null=True,
+        blank=True,
+    )
+    leave = models.OneToOneField(
+        "instructors.Leave",
+        on_delete=models.CASCADE,
+        related_name="recovery_plan",
+        null=True,
+        blank=True,
     )
     closed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "recovery_plans"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(cause="breakdown", breakdown__isnull=False, leave=None)
+                | models.Q(cause="absence", breakdown=None, leave__isnull=False),
+                name="recovery_plan_one_cause",
+            )
+        ]
 
 
 class RecoveryItem(Record):

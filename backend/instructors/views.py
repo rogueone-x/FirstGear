@@ -9,7 +9,6 @@ from instructors.serializers import (
     InstructorInputSerializer,
     InstructorSerializer,
     InstructorTodaySerializer,
-    LeaveInputSerializer,
 )
 
 
@@ -53,27 +52,3 @@ class InstructorDetailView(APIView):
         form = InstructorInputSerializer(data=request.data, partial=True)
         form.is_valid(raise_exception=True)
         return Response(InstructorSerializer(services.save_instructor(form.validated_data, id)).data)
-
-
-class InstructorLeaveView(APIView):
-    permission_classes = [only(Role.OFFICE)]
-
-    @extend_schema(request=LeaveInputSerializer, responses={201: InstructorSerializer})
-    def post(self, request, id):
-        form = LeaveInputSerializer(data=request.data)
-        form.is_valid(raise_exception=True)
-        return Response(
-            InstructorSerializer(services.add_leave(id, form.validated_data)).data, status=201
-        )
-
-
-class InstructorLeaveDetailView(APIView):
-    permission_classes = [only(Role.OFFICE)]
-
-    @extend_schema(request=LeaveInputSerializer, responses=InstructorSerializer)
-    def put(self, request, id, leave_id):
-        form = LeaveInputSerializer(data=request.data)
-        form.is_valid(raise_exception=True)
-        return Response(
-            InstructorSerializer(services.update_leave(id, leave_id, form.validated_data)).data
-        )

@@ -165,6 +165,7 @@ Office enters the vehicle and time. The app finds the matching lesson and sugges
 | Trigger | Default timing | Suggested fix |
 |---|---|---|
 | Breakdown or absent instructor | At once | Review the Recovery Plan |
+| Lessons on later days of an instructor's leave | At once | Review the instructor, then save the leave again on the day to plan them |
 | Lesson with no valid slot | At once | Pick from the closest options |
 | Enquiry not followed up | After 24 hours | Call them |
 | Learner's licence running out | 30 days before | Book a driving test |
