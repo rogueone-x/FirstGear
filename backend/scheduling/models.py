@@ -121,6 +121,34 @@ class Lesson(Record):
         ]
 
 
+class UnplacedLesson(Record):
+    """A course lesson that drafting found no slot for, until Office places it by hand.
+
+    It has no lesson of its own yet: placing it creates one. Its item stays on Office Today for as
+    long as it waits, which `scheduling.unplaced.outstanding` works out.
+    """
+
+    draft = models.ForeignKey(CourseDraft, on_delete=models.CASCADE, related_name="unplaced")
+    # The days drafting searched. Office's options come from the same days, from today on.
+    first_day = models.DateField()
+    last_day = models.DateField()
+    ideal_day = models.DateField(help_text="Where even spacing would have put it.")
+    placed_at = models.DateTimeField(null=True, blank=True)
+    placed_by = models.ForeignKey(
+        "accounts.User", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    lesson = models.OneToOneField(
+        Lesson, on_delete=models.SET_NULL, related_name="placed_from", null=True, blank=True
+    )
+    reason = models.TextField(blank=True)
+    overridden = models.JSONField(
+        default=list, help_text="The Needs that Office broke, once agreed with the learner."
+    )
+
+    class Meta:
+        db_table = "unplaced_lessons"
+
+
 class LessonChange(Record):
     """One change the school made to a lesson: what it was, what it became, who did it and why.
 

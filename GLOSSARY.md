@@ -96,6 +96,10 @@ _Avoid_: Ready, theory-ready
 
 ### Disruption
 
+**Unplaced Lesson**:
+A course lesson that drafting found no slot for, which waits for Office to place it at the closest slot, once any **Need** it breaks is agreed with the **Learner**. It is not a **Lesson** until it is placed.
+_Avoid_: Failed lesson, orphan lesson
+
 **Attention Item**:
 Something that has broken, or will soon break, a **Journey** or a **Day**, with someone responsible for it, a deadline and a suggested fix.
 _Avoid_: Alert, notification, ticket

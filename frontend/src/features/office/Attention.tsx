@@ -2,11 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, unwrap } from '@/shared/api/client'
+import { PlaceLesson } from '@/features/office/PlaceLesson'
 import { useToken } from '@/shared/session'
 
 export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) {
   const token = useToken()
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  // Kept here, because a lesson that has been placed takes its item, and the form, away.
+  const [placed, setPlaced] = useState('')
   const attention = useQuery({
     queryKey: ['attention', token],
     queryFn: () => unwrap(api.GET('/api/attention')),
@@ -34,6 +37,7 @@ export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) 
                aria-pressed={selected?.key === item.key}
                onClick={() => {
                  setSelectedKey(item.key)
+                 setPlaced('')
                  onPlan?.(item.kind === 'breakdown'
                    ? item.action.target.split('/').at(-1) ?? null : null)
                }}
@@ -45,6 +49,7 @@ export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) 
           ))}
         </div>
       )}
+      {placed && <p role="status" className="rounded-lg border bg-card p-4">{placed}</p>}
        {selected && selected.kind !== 'breakdown' && (
         <article className="space-y-2 rounded-lg border bg-card p-4">
           <h3 className="font-semibold">{selected.title}</h3>
@@ -58,9 +63,13 @@ export function Attention({ onPlan }: { onPlan?: (id: string | null) => void }) 
               }).format(new Date(selected.due_at))}
             </p>
           )}
-          <Link className="inline-block font-medium text-primary underline" to={selected.action.target}>
-            {selected.action.label}
-          </Link>
+          {selected.kind === 'unplaced-lesson'
+            ? <PlaceLesson key={selected.key} unplacedId={selected.action.target.split('/').at(-1)} onPlaced={setPlaced} />
+            : (
+                <Link className="inline-block font-medium text-primary underline" to={selected.action.target}>
+                  {selected.action.label}
+                </Link>
+              )}
         </article>
       )}
     </section>

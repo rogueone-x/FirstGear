@@ -104,6 +104,7 @@ SPECTACULAR_SETTINGS = {
         "LessonKindEnum": "scheduling.models.LessonKind",
         "StatusEnum": "scheduling.models.LessonStatus",
         "OverridableNeedEnum": ["LEARNER_AVAILABLE", "ONE_A_DAY", "WOMAN_INSTRUCTOR"],
+        "NeedEnum": "scheduling.engine.Need",
     },
 }
 

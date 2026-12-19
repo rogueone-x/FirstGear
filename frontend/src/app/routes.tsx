@@ -23,6 +23,7 @@ import { Enquiries, EnquiryDetail } from '@/features/office/Enquiries'
 import { Instructors as OfficeInstructors } from '@/features/office/Instructors'
 import { Learner as OfficeLearner } from '@/features/office/Learner'
 import { Learners as OfficeLearners } from '@/features/office/Learners'
+import { PlaceLesson as OfficePlaceLesson } from '@/features/office/PlaceLesson'
 import { RecoveryPlan as OfficeRecoveryPlan } from '@/features/office/RecoveryPlan'
 import { Today as OfficeToday } from '@/features/office/Today'
 import { VehiclePage, Vehicles as OfficeVehicles } from '@/features/office/Vehicles'
@@ -95,6 +96,7 @@ export const router = createBrowserRouter([
       { path: 'learners/enquiries/:id', element: <EnquiryDetail /> },
       { path: 'instructors', element: <OfficeInstructors /> },
       { path: 'recovery-plans/:planId', element: <OfficeRecoveryPlan /> },
+      { path: 'unplaced-lessons/:unplacedId', element: <OfficePlaceLesson /> },
       { path: 'vehicles', element: <OfficeVehicles /> },
       { path: 'vehicles/:vehicleId', element: <VehiclePage /> },
       {

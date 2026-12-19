@@ -106,7 +106,7 @@ Starts when a learner's licence is recorded, or on enrolment if they already hav
 3. Place each in date order, searching 3 days either side of its ideal date within the drafting window. The held lesson or pick-up must start at or after the draft expires.
 4. If the target is too close to fit them all at one a day, continue past it, up to the licence's expiry.
 5. Save as `drafted`. They hold their slots for 24 hours.
-6. Lessons that can't be placed stay unscheduled and are shown in the learner's draft and Office's draft results.
+6. Lessons that can't be placed stay unscheduled, are shown in the learner's draft and Office's draft results, and each raises an Attention Item. That includes lessons for which no day is left before the licence expires, which are tried on the last day. Office sees the [closest options](api-contract.md#unplaced-lessons) with the Need each breaks, and may place one after agreeing any overridable Need with the learner.
 
 The learner accepts all of them in one tap. They can move a drafted lesson before accepting, or move a confirmed lesson after acceptance.
 

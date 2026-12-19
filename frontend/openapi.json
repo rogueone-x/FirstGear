@@ -1961,6 +1961,126 @@
                 }
             }
         },
+        "/api/unplaced-lessons/{unplaced_id}": {
+            "get": {
+                "operationId": "unplaced_lessons_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "unplaced_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "unplaced-lessons"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnplacedLesson"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/unplaced-lessons/{unplaced_id}/place": {
+            "post": {
+                "operationId": "unplaced_lessons_place_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "unplaced_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "unplaced-lessons"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlaceLesson"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LearnerLesson"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/vehicles": {
             "get": {
                 "operationId": "vehicles_list",
@@ -2423,6 +2543,27 @@
                     "affected_lessons",
                     "recovery_plan_id",
                     "vehicle"
+                ]
+            },
+            "BrokenNeed": {
+                "type": "object",
+                "properties": {
+                    "need": {
+                        "$ref": "#/components/schemas/NeedEnum"
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "In plain words, for Office to explain."
+                    },
+                    "can_override": {
+                        "type": "boolean",
+                        "description": "Whether Office may break it, once agreed with the learner."
+                    }
+                },
+                "required": [
+                    "can_override",
+                    "need",
+                    "text"
                 ]
             },
             "CancelLesson": {
@@ -4061,7 +4202,7 @@
                     "breaks": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/NearMissBreaksEnum"
+                            "$ref": "#/components/schemas/NeedEnum"
                         },
                         "description": "The Needs this slot would break."
                     }
@@ -4074,7 +4215,7 @@
                     "vehicle"
                 ]
             },
-            "NearMissBreaksEnum": {
+            "NeedEnum": {
                 "enum": [
                     "INSTRUCTOR_FREE",
                     "VEHICLE_FREE",
@@ -4132,6 +4273,76 @@
                 ],
                 "type": "string",
                 "description": "* `LEARNER_AVAILABLE` - LEARNER_AVAILABLE\n* `ONE_A_DAY` - ONE_A_DAY\n* `WOMAN_INSTRUCTOR` - WOMAN_INSTRUCTOR"
+            },
+            "PlaceLesson": {
+                "type": "object",
+                "properties": {
+                    "instructor_id": {
+                        "type": "string"
+                    },
+                    "vehicle_id": {
+                        "type": "string"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the school is placing the lesson. Kept in its records.",
+                        "maxLength": 500
+                    },
+                    "override": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OverridableNeedEnum"
+                        },
+                        "description": "Office only: Needs to break, once agreed with the learner."
+                    }
+                },
+                "required": [
+                    "instructor_id",
+                    "reason",
+                    "starts_at",
+                    "vehicle_id"
+                ]
+            },
+            "PlacingOption": {
+                "type": "object",
+                "properties": {
+                    "instructor": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "vehicle": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "breaks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BrokenNeed"
+                        }
+                    },
+                    "can_choose": {
+                        "type": "boolean",
+                        "description": "False if it breaks a Need that Office may not override. It is shown, not offered."
+                    }
+                },
+                "required": [
+                    "breaks",
+                    "can_choose",
+                    "ends_at",
+                    "instructor",
+                    "starts_at",
+                    "vehicle"
+                ]
             },
             "Profile": {
                 "type": "object",
@@ -4520,6 +4731,40 @@
                 ],
                 "type": "string",
                 "description": "* `drafted` - Drafted\n* `confirmed` - Confirmed\n* `completed` - Completed\n* `no_show` - No Show\n* `cancelled_by_learner` - Cancelled By Learner\n* `cancelled_by_school` - Cancelled By School"
+            },
+            "UnplacedLesson": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "learner": {
+                        "$ref": "#/components/schemas/Ref"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "description": "To call the learner and agree a change."
+                    },
+                    "ideal_day": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Where even spacing would have put the lesson."
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlacingOption"
+                        },
+                        "description": "The closest slots, those Office may agree to first."
+                    }
+                },
+                "required": [
+                    "id",
+                    "ideal_day",
+                    "learner",
+                    "options",
+                    "phone"
+                ]
             },
             "UrgencyEnum": {
                 "enum": [

@@ -77,6 +77,8 @@ The statement doesn't say how many theory classes there are. Three is our defaul
 
 A **driving test** is stored as a lesson of kind `test`, because it also occupies an instructor, a vehicle and a learner. It never uses up a course lesson.
 
+`unplaced_lessons` has a row for each lesson that drafting couldn't place: its draft, the days that drafting searched (`first_day`, `last_day`), the day it was meant for (`ideal_day`), and, once Office places it, the lesson, who placed it and when, why, and which Needs it broke. Rows whose draft has lapsed or been replaced are kept, but no longer raise an Attention Item.
+
 `lesson_changes` keeps each change the school makes, and each time a learner moves a drafted lesson: lesson_id, old and new instructor, vehicle and start, who made it, and why. The new place is empty when the school cancelled the lesson.
 
 ### Lesson states

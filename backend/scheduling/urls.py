@@ -7,6 +7,8 @@ urlpatterns = [
     path("day", views.DayView.as_view()),
     path("lessons", views.BookLessonView.as_view()),
     path("drafts", views.DraftBatchView.as_view()),
+    path("unplaced-lessons/<int:unplaced_id>", views.UnplacedLessonView.as_view()),
+    path("unplaced-lessons/<int:unplaced_id>/place", views.PlaceUnplacedLessonView.as_view()),
     path("learners/<int:learner_id>/draft", views.DraftView.as_view()),
     path("learners/<int:learner_id>/draft/accept", views.AcceptDraftView.as_view()),
     path("learners/<int:learner_id>/lessons", views.LearnerScheduleView.as_view()),

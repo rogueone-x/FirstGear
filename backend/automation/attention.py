@@ -18,6 +18,7 @@ from instructors.models import Leave
 from instructors.services import lessons_during
 from learners.models import Person
 from licensing.models import Licence, RTOTest
+from scheduling import unplaced
 from scheduling.models import UPCOMING, Lesson
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -255,6 +256,26 @@ def unplanned_lessons_during_leave():
             )
         )
     return items
+
+
+@attention_rule
+def unplaced_lessons():
+    """A lesson that drafting couldn't place waits for Office until it is placed."""
+    return [
+        AttentionItem(
+            key=f"unplaced-lesson:{row.pk}",
+            kind="unplaced-lesson",
+            urgency="now",
+            title=(
+                f"{row.draft.enrolment.person.name}'s lesson around "
+                f"{row.ideal_day:%-d %b} couldn't be placed"
+            ),
+            detail="Drafting found no time that meets every Need. See the closest options.",
+            due_at=unplaced.deadline(row),
+            action={"label": "Place lesson", "target": f"/office/unplaced-lessons/{row.pk}"},
+        )
+        for row in unplaced.outstanding(clock.now())
+    ]
 
 
 @attention_rule

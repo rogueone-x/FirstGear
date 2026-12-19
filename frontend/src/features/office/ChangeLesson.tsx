@@ -36,7 +36,9 @@ function useLessonChange<T>(change: (input: T) => Promise<unknown>, onDone: (inp
   })
 }
 
-function Reason({ value, onChange, disabled }: {
+/** Why the school is making a change by hand, which every such change needs. */
+export function Reason({ label = 'Why is the school changing this lesson?', value, onChange, disabled }: {
+  label?: string
   value: string
   onChange: (value: string) => void
   disabled: boolean
@@ -44,7 +46,7 @@ function Reason({ value, onChange, disabled }: {
   const id = useId()
   return (
     <div className="grid max-w-xl gap-1">
-      <label htmlFor={id} className="text-sm font-medium">Why is the school changing this lesson?</label>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <Input id={id} className="h-11" required maxLength={500} value={value} disabled={disabled}
         aria-describedby={`${id}-help`} onChange={(event) => onChange(event.target.value)} />
       <p id={`${id}-help`} className="text-sm text-muted-foreground">Kept in the school’s records. The learner doesn’t see it.</p>

@@ -12,7 +12,7 @@ from config.school import DRAFT_HOLD
 from learners.models import Person
 from licensing.services import current_licence
 from scheduling import engine, lessons, services
-from scheduling.models import UPCOMING, Lesson, LessonKind, LessonStatus
+from scheduling.models import UPCOMING, Lesson, LessonKind, LessonStatus, UnplacedLesson
 from scheduling.serializers import OptionSerializer
 
 
@@ -124,12 +124,20 @@ def draft_locked_people(people, now):
     }
     lessons.lock_days(days)
     school = services.load_school(min(days), max(days), now=now)
-    reserved = []
+    reserved, unplaced = [], []
     for placement in engine.place_together(requests, school, best_only=True):
-        if placement.chosen is None:
-            continue
         request, option = placement.request, placement.chosen
         draft = drafts[request.learner.id]
+        if option is None:
+            unplaced.append(
+                UnplacedLesson(
+                    draft=draft,
+                    first_day=request.first_day,
+                    last_day=request.last_day,
+                    ideal_day=request.ideal_day,
+                )
+            )
+            continue
         reserved.append(Lesson(
             person_id=request.learner.id,
             enrolment_id=draft.enrolment_id,
@@ -143,6 +151,7 @@ def draft_locked_people(people, now):
             has_pickup=request.has_pickup,
         ))
     Lesson.objects.bulk_create(reserved)
+    UnplacedLesson.objects.bulk_create(unplaced)
 
 
 def draft_batch(learner_ids):
@@ -197,11 +206,16 @@ def accept(learner_id, draft_id=None):
     if not scheduled:
         raise invalid("There are no drafted lessons to accept.")
     school = services.load_school(min(days), max(days), now=now)
+    # Office may have agreed with the learner that its own lesson shares a day with another.
+    shared_days = {_local_day(lesson.starts_at) for lesson in scheduled if lesson.changed_by_school}
     for lesson, day in zip(scheduled, days, strict=True):
         request = services.replacement_request(lesson, day, day)
         picked = engine.Slot(request, lesson.instructor_id, lesson.vehicle_id, lesson.starts_at)
         # Office has already agreed with the learner any Need that its own move breaks.
-        agreed = engine.OVERRIDABLE if lesson.changed_by_school else frozenset()
+        if lesson.changed_by_school:
+            agreed = engine.OVERRIDABLE
+        else:
+            agreed = {engine.Need.ONE_A_DAY} if day in shared_days else frozenset()
         if not engine.check_slot(picked, school, agreed):
             raise _slot_taken(lesson, lesson.starts_at)
     draft.lessons.filter(pk__in=[lesson.pk for lesson in scheduled]).update(

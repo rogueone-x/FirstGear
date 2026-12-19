@@ -93,6 +93,7 @@ Based on prototype variant C, with parts of B.
 - **After approving (ticket 10):** "4 lessons moved. 1 lesson still needs you."
   Ticket 11 adds learner notifications and names any email failures, with a Call button.
 - **Nothing wrong:** "Nothing needs fixing", with the day board.
+- **Unplaced lesson:** an Attention Item that opens the closest slots, each with the Need it breaks in plain words. Slots that break a Need Office can't override are shown, but can't be chosen. To place one that breaks a Need, Office confirms the learner has agreed, gives a reason, and is reminded to call them.
 - **Moving by hand:** select a lesson, then choose a slot. Dragging isn't needed.
 
 ### Learners

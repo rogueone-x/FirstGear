@@ -446,7 +446,11 @@ def priority(request: Request, today: date) -> float:
 
 
 def draft_requests(request: Request, count: int, today: date, expiry: date, occupied: set[date]):
-    """Spread ideal dates over the available days, extending only if the target is too close."""
+    """Spread ideal dates over the available days, extending only if the target is too close.
+
+    A lesson for which no day is left still gets a request, for the last day. Placing it there
+    breaks Needs such as one lesson a day, and fails if none can be broken.
+    """
     tomorrow = today + timedelta(days=1)
     finish_by = deadline(request.learner, today) if request.licence_kind == "learners" else None
     target = min(expiry, finish_by - timedelta(days=1)) if finish_by else expiry
@@ -465,15 +469,20 @@ def draft_requests(request: Request, count: int, today: date, expiry: date, occu
                 days.append(next_day)
             next_day += timedelta(days=1)
 
-    placeable = min(count, len(days))
-    for index in range(placeable):
-        ideal = days[round(index * (len(days) - 1) / max(1, placeable - 1))]
-        yield replace(
-            request,
-            first_day=max(tomorrow, ideal - DRAFT_SEARCH_DAYS),
-            last_day=min(last_day, ideal + DRAFT_SEARCH_DAYS),
+    def window(ideal):
+        first = max(tomorrow, ideal - DRAFT_SEARCH_DAYS)
+        # At least a day wide, even past the licence's expiry, so that the search can still run.
+        return replace(
+            request, first_day=first, last_day=max(first, min(last_day, ideal + DRAFT_SEARCH_DAYS)),
             ideal_day=ideal,
         )
+
+    placeable = min(count, len(days))
+    for index in range(placeable):
+        yield window(days[round(index * (len(days) - 1) / max(1, placeable - 1))])
+    # No day is left for the rest. They are tried on the last one, so that Office hears of them.
+    for _ in range(count - placeable):
+        yield window(days[-1] if days else tomorrow)
 
 
 def place_together(

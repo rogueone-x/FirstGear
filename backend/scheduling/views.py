@@ -10,7 +10,7 @@ from accounts.permissions import only
 from common import clock
 from common.errors import ApiError, ErrorSerializer, invalid, not_allowed
 from learners.models import Person
-from scheduling import drafts, lessons, services
+from scheduling import drafts, lessons, services, unplaced
 from scheduling.models import LessonStatus
 from scheduling.serializers import (
     AcceptDraftSerializer,
@@ -31,8 +31,11 @@ from scheduling.serializers import (
     MoveOptionsQuerySerializer,
     MoveOptionsSerializer,
     OptionSerializer,
+    PlaceLessonSerializer,
+    PlacingOptionSerializer,
     SlotsQuerySerializer,
     SlotsSerializer,
+    UnplacedLessonSerializer,
 )
 from scheduling.services import IST, day_board
 
@@ -235,6 +238,37 @@ class DraftBatchView(APIView):
         data.is_valid(raise_exception=True)
         schedules = drafts.draft_batch(data.validated_data["learner_ids"])
         return Response(DraftSerializer(schedules, many=True).data)
+
+
+class UnplacedLessonView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(responses=UnplacedLessonSerializer)
+    def get(self, request, unplaced_id):
+        return Response(UnplacedLessonSerializer(unplaced.details(unplaced_id, clock.now())).data)
+
+
+class PlaceUnplacedLessonView(APIView):
+    permission_classes = [only(Role.OFFICE)]
+
+    @extend_schema(
+        request=PlaceLessonSerializer,
+        responses={201: LearnerLessonSerializer, 409: ErrorSerializer, 422: ErrorSerializer},
+    )
+    def post(self, request, unplaced_id):
+        data = PlaceLessonSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            lesson = unplaced.place(unplaced_id, user=request.user, **data.validated_data)
+        except lessons.SlotTaken:
+            fresh = unplaced.details(unplaced_id, clock.now())["options"]
+            raise ApiError(
+                409,
+                "SLOT_TAKEN",
+                "That slot is no longer available. The lesson hasn't been placed.",
+                options=PlacingOptionSerializer(fresh, many=True).data,
+            ) from None
+        return Response(LearnerLessonSerializer(lesson).data, status=201)
 
 
 class LearnerScheduleView(APIView):

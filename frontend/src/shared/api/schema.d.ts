@@ -583,6 +583,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/unplaced-lessons/{unplaced_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unplaced_lessons_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/unplaced-lessons/{unplaced_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unplaced_lessons_place_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vehicles": {
         parameters: {
             query?: never;
@@ -717,6 +749,13 @@ export interface components {
             vehicle: components["schemas"]["Ref"];
             recovery_plan_id: string;
             affected_lessons: number;
+        };
+        BrokenNeed: {
+            need: components["schemas"]["NeedEnum"];
+            /** @description In plain words, for Office to explain. */
+            text: string;
+            /** @description Whether Office may break it, once agreed with the learner. */
+            can_override: boolean;
         };
         CancelLesson: {
             /** @description Why the school is changing the lesson. Required from Office. */
@@ -1198,7 +1237,7 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
             /** @description The Needs this slot would break. */
-            breaks: components["schemas"]["NearMissBreaksEnum"][];
+            breaks: components["schemas"]["NeedEnum"][];
         };
         /**
          * @description * `INSTRUCTOR_FREE` - INSTRUCTOR_FREE
@@ -1213,7 +1252,7 @@ export interface components {
          *     * `LICENCE_VALID` - LICENCE_VALID
          * @enum {string}
          */
-        NearMissBreaksEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
+        NeedEnum: "INSTRUCTOR_FREE" | "VEHICLE_FREE" | "LEARNER_FREE" | "ONE_A_DAY" | "VEHICLE_FIT" | "INSTRUCTOR_QUALIFIED" | "INSTRUCTOR_ON_SHIFT" | "WOMAN_INSTRUCTOR" | "LEARNER_AVAILABLE" | "LICENCE_VALID";
         /** @enum {unknown} */
         NullEnum: null;
         Option: {
@@ -1232,6 +1271,27 @@ export interface components {
          * @enum {string}
          */
         OverridableNeedEnum: "LEARNER_AVAILABLE" | "ONE_A_DAY" | "WOMAN_INSTRUCTOR";
+        PlaceLesson: {
+            instructor_id: string;
+            vehicle_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** @description Why the school is placing the lesson. Kept in its records. */
+            reason: string;
+            /** @description Office only: Needs to break, once agreed with the learner. */
+            override?: components["schemas"]["OverridableNeedEnum"][];
+        };
+        PlacingOption: {
+            instructor: components["schemas"]["Ref"];
+            vehicle: components["schemas"]["Ref"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            breaks: components["schemas"]["BrokenNeed"][];
+            /** @description False if it breaks a Need that Office may not override. It is shown, not offered. */
+            can_choose: boolean;
+        };
         Profile: {
             id: string;
             name: string;
@@ -1362,6 +1422,19 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "drafted" | "confirmed" | "completed" | "no_show" | "cancelled_by_learner" | "cancelled_by_school";
+        UnplacedLesson: {
+            id: string;
+            learner: components["schemas"]["Ref"];
+            /** @description To call the learner and agree a change. */
+            phone: string;
+            /**
+             * Format: date
+             * @description Where even spacing would have put the lesson.
+             */
+            ideal_day: string;
+            /** @description The closest slots, those Office may agree to first. */
+            options: components["schemas"]["PlacingOption"][];
+        };
         /**
          * @description * `now` - now
          *     * `soon` - soon
@@ -2690,6 +2763,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Slots"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unplaced_lessons_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unplaced_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnplacedLesson"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unplaced_lessons_place_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unplaced_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceLesson"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerLesson"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             default: {

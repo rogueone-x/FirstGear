@@ -109,6 +109,12 @@ class MoveLessonSerializer(ChosenSlotSerializer, OfficeReasonSerializer):
     )
 
 
+class PlaceLessonSerializer(MoveLessonSerializer):
+    reason = serializers.CharField(
+        max_length=500, help_text="Why the school is placing the lesson. Kept in its records."
+    )
+
+
 class MoveOptionSerializer(OptionSerializer):
     breaks = serializers.ListField(
         child=serializers.ChoiceField(choices=sorted(OVERRIDABLE)),
@@ -187,6 +193,35 @@ class DraftSerializer(serializers.Serializer):
     lessons = LearnerLessonSerializer(many=True)
     still_to_schedule = serializers.IntegerField(allow_null=True)
     road_lesson_notice = serializers.CharField(allow_null=True)
+
+
+class BrokenNeedSerializer(serializers.Serializer):
+    need = serializers.ChoiceField(choices=[need.value for need in Need])
+    text = serializers.CharField(help_text="In plain words, for Office to explain.")
+    can_override = serializers.BooleanField(
+        help_text="Whether Office may break it, once agreed with the learner."
+    )
+
+
+class PlacingOptionSerializer(serializers.Serializer):
+    instructor = RefSerializer()
+    vehicle = RefSerializer()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    breaks = BrokenNeedSerializer(many=True)
+    can_choose = serializers.BooleanField(
+        help_text="False if it breaks a Need that Office may not override. It is shown, not offered."
+    )
+
+
+class UnplacedLessonSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    learner = RefSerializer()
+    phone = serializers.CharField(help_text="To call the learner and agree a change.")
+    ideal_day = serializers.DateField(help_text="Where even spacing would have put the lesson.")
+    options = PlacingOptionSerializer(
+        many=True, help_text="The closest slots, those Office may agree to first."
+    )
 
 
 class DraftBatchSerializer(serializers.Serializer):

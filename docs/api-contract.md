@@ -40,6 +40,14 @@ type NearMiss = {
   breaks: string[]               // Needs, for example ["WOMAN_INSTRUCTOR"]
 }
 
+// An option for a lesson that drafting couldn't place. Its `breaks` are in plain words.
+type PlacingOption = {
+  instructor: Ref; vehicle: Ref
+  starts_at: string; ends_at: string
+  breaks: { need: string; text: string; can_override: boolean }[]   // empty when nothing is broken
+  can_choose: boolean            // false if any broken Need is not overridable
+}
+
 type Lesson = {
   id: string
   kind: "trial" | "course" | "extra" | "test"
@@ -152,6 +160,8 @@ lesson.
 | `GET /slots` | L O | Free times: `learner_id`, `from`, `to`, optional `near` and `replacing` |
 | `POST /lessons` | L O | Book a course lesson (trial and extra bookings come in later tickets) |
 | `GET`, `POST /lessons/{id}/move` | L O | Get ranked replacement times or move to a chosen option |
+| `GET /unplaced-lessons/{id}` | O | The closest places for a lesson that drafting couldn't place |
+| `POST /unplaced-lessons/{id}/place` | O | Place it in one of them, with a `reason` and any agreed `override`; returns the Lesson, 201 |
 | `POST /lessons/{id}/cancel` | L O | Cancel an upcoming lesson, which must be confirmed if a learner asks; returns `{ id, status, uses_lesson }` |
 | `POST /lessons/{id}/complete` | I | Complete own lesson with optional ratings and a lesson note |
 | `POST /lessons/{id}/no-show` | I | |
@@ -192,6 +202,14 @@ Report breakdown calls
 - Office can move or cancel any drafted or confirmed lesson that hasn't started, at any time, and must send a `reason`. It is recorded with who made the change, and the learner doesn't see it. A move marks the lesson `changed_by_school`.
 - For Office, `GET /lessons/{id}/move` looks at one `day`, by default the lesson's own. Options that break an overridable Need come last. At the lesson's own time, every free vehicle is offered, so that Office can change only the vehicle. A driving test keeps its time, so only its vehicle and instructor can change.
 - Only Office may send `override: ["LEARNER_AVAILABLE"]` when moving, after agreeing it with the learner. See the [allowed overrides](scheduling-engine.md#needs-never-broken). Any other Need is refused with `INVALID`, and a learner gets `NOT_ALLOWED`. A slot that breaks a Need not listed gets `SLOT_TAKEN`, with that day's options.
+
+### Unplaced lessons
+
+- A lesson that drafting can't place is the Attention Item `unplaced-lesson:{id}`, urgency `now`. It is due when the draft lapses or, once the learner has accepted, at the end of the day the lesson was meant for. Its action opens `/office/unplaced-lessons/{id}`.
+- The item goes once the lesson is placed, its draft lapses or is replaced by a new one, or the learner has no lessons left to schedule.
+- `GET /unplaced-lessons/{id}` returns `{ id, learner, phone, ideal_day, options }`. Each option is `{ instructor, vehicle, starts_at, ends_at, breaks, can_choose }`, and each of its `breaks` is `{ need, text, can_override }`, with `text` in plain words for Office to explain. Options that meet every Need, because something came free after drafting, have no `breaks` and come first. The rest are the closest near misses, up to three. `can_choose` is false when any broken Need is not overridable. Such an option is shown, but can't be placed.
+- `POST /unplaced-lessons/{id}/place` takes an option's `instructor_id`, `vehicle_id` and `starts_at`, a required `reason` and `override`, the broken Needs that Office has agreed with the learner. Only `LEARNER_AVAILABLE`, `ONE_A_DAY` and `WOMAN_INSTRUCTOR` may be named; any other name is a 422. The server checks the slot again, and `SLOT_TAKEN` offers fresh options if it fails. The lesson is `drafted` in the learner's draft, or `confirmed` if the learner has accepted it, and is marked `changed_by_school`. Who placed it and why is kept, and the learner doesn't see it.
+- A lesson that has been placed is `ALREADY_EXISTS`. A draft that has lapsed or been replaced is `DRAFT_LAPSED`. A learner with nothing left to schedule gets `NO_LESSONS_LEFT`.
 
 ```json
 POST /lessons/812/complete
