@@ -5,7 +5,7 @@ import { lessonTime } from '@/features/learner/lessonTime'
 import type { LicenceDates } from '@/features/learner/licenceDates'
 import type { Bill } from '@/features/learner/bill'
 import type { components } from '@/shared/api/schema'
-import { dateText, dayAndTime, isoDay, money } from '@/shared/format'
+import { capital, dateText, dayAndTime, isoDay, money } from '@/shared/format'
 import { Facts, Notice, Tag, type Fact } from '@/shared/ui/page'
 
 export type RtoTest = components['schemas']['RTOTest']
@@ -76,10 +76,11 @@ function reservation(test: RtoTest | undefined) {
   }
 }
 
-export function balanceText(bill: Bill) {
-  if (bill.balance_paise < 0) return `${money(-bill.balance_paise)} in credit`
+export function balanceText(bill: Bill, { includeAmount = true } = {}) {
   if (bill.balance_paise === 0) return 'Paid in full'
-  return `${money(bill.balance_paise)} ${bill.reminder_due_on ? `due by the test on ${dateText(bill.reminder_due_on)}` : 'outstanding'} · pay at Office`
+  const detail = bill.balance_paise < 0 ? 'in credit'
+    : `${bill.reminder_due_on ? `due by the test on ${dateText(bill.reminder_due_on)}` : 'outstanding'} · pay at Office`
+  return includeAmount ? `${money(Math.abs(bill.balance_paise))} ${detail}` : capital(detail)
 }
 
 /** Every fact about licence and test, kept apart, so that none of them can pass for another. */

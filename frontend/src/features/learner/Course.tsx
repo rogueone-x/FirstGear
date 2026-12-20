@@ -2,7 +2,7 @@ import { Car, Check, ClipboardList, CreditCard, IdCard } from 'lucide-react'
 import { Navigate, useLocation } from 'react-router'
 import { BackLink, TaskLink } from '@/app/navigation'
 import { Attempts, balanceText, nextTestStep, TestState } from '@/features/TestState'
-import { useBill } from '@/features/learner/bill'
+import { money, useBill } from '@/features/learner/bill'
 import { BillCard } from '@/features/learner/BillCard'
 import { useDraft } from '@/features/learner/courseDraft'
 import { Documents } from '@/features/learner/Documents'
@@ -88,10 +88,19 @@ export function Test() {
 export function BillPage() {
   const bill = useBill(useId())
   return <div className="grid gap-4">
-    <div className="print:hidden"><PageHeader back={back} title="Bill" context={bill.data && balanceText(bill.data)} /></div>
+    <div className="print:hidden"><PageHeader back={back} title="Bill" /></div>
     <Loaded query={bill} what="your bill">{(data) => <>
-      {data.balance_paise > 0 && <p className="print:hidden"><b>How to pay:</b> pay at Office by cash, card or UPI.</p>}
-      <BillCard bill={data} />
+      <section aria-label="Bill summary" className="grid gap-2 rounded-lg border bg-card p-3 sm:p-4 print:hidden">
+        <p className="text-2xl font-semibold tabular-nums">
+          {data.balance_paise === 0 ? balanceText(data) : money(Math.abs(data.balance_paise))}
+        </p>
+        {data.balance_paise !== 0 && <p className="text-muted-foreground">{balanceText(data, { includeAmount: false })}</p>}
+        {data.balance_paise > 0 && <p className="flex items-start gap-2">
+          <CreditCard aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <span><b>How to pay:</b> pay at Office by cash, card or UPI.</span>
+        </p>}
+      </section>
+      <BillCard bill={data} learner />
     </>}</Loaded>
   </div>
 }
