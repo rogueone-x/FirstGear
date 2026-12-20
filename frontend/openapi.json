@@ -647,6 +647,68 @@
                 }
             }
         },
+        "/api/enquiries/{person_id}/repeats/{repeat_id}/handled": {
+            "post": {
+                "operationId": "enquiries_repeats_handled_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "person_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "repeat_id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "enquiries"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HandleRepeatInput"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RepeatEnquiry"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/fines": {
             "post": {
                 "operationId": "fines_create",
@@ -1294,6 +1356,40 @@
                             }
                         },
                         "description": ""
+                    },
+                    "default": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/join": {
+            "post": {
+                "operationId": "join_create",
+                "description": "The public form. Its answer never depends on whether the person is already known.",
+                "tags": [
+                    "join"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/JoinInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No response body"
                     },
                     "default": {
                         "content": {
@@ -5387,7 +5483,7 @@
                         "type": "string"
                     },
                     "self_reported_licence_status": {
-                        "$ref": "#/components/schemas/EnquirySelfReportedLicenceStatusEnum"
+                        "$ref": "#/components/schemas/SelfReportedLicenceStatusC97Enum"
                     },
                     "pickup_address": {
                         "type": "string"
@@ -5406,6 +5502,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/FollowUp"
+                        }
+                    },
+                    "repeats": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RepeatEnquiry"
                         }
                     },
                     "today": {
@@ -5431,6 +5533,7 @@
                     "name",
                     "phone",
                     "pickup_address",
+                    "repeats",
                     "self_reported_licence_status",
                     "source",
                     "today",
@@ -5468,7 +5571,7 @@
                         "$ref": "#/components/schemas/VehicleTypeEnum"
                     },
                     "self_reported_licence_status": {
-                        "$ref": "#/components/schemas/EnquiryInputSelfReportedLicenceStatusEnum"
+                        "$ref": "#/components/schemas/SelfReportedLicenceStatus09aEnum"
                     },
                     "pickup_address": {
                         "type": "string"
@@ -5481,25 +5584,6 @@
                     "source",
                     "wants"
                 ]
-            },
-            "EnquiryInputSelfReportedLicenceStatusEnum": {
-                "enum": [
-                    "none",
-                    "learners",
-                    "full"
-                ],
-                "type": "string",
-                "description": "* `none` - No licence\n* `learners` - Learner's licence\n* `full` - Full driving licence"
-            },
-            "EnquirySelfReportedLicenceStatusEnum": {
-                "enum": [
-                    "unknown",
-                    "none",
-                    "learners",
-                    "full"
-                ],
-                "type": "string",
-                "description": "* `unknown` - Unknown\n* `none` - No licence\n* `learners` - Learner's licence\n* `full` - Full driving licence"
             },
             "EnrolInput": {
                 "type": "object",
@@ -5764,6 +5848,15 @@
                     "email",
                     "id"
                 ]
+            },
+            "HandleRepeatInput": {
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": "string",
+                        "default": ""
+                    }
+                }
             },
             "HoursLesson": {
                 "type": "object",
@@ -6145,6 +6238,48 @@
                 ],
                 "type": "string",
                 "description": "* `pending` - Pending\n* `sent` - Sent\n* `failed` - Failed"
+            },
+            "JoinInput": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 32
+                    },
+                    "email": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "email",
+                                "maxLength": 254
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "wants": {
+                        "$ref": "#/components/schemas/VehicleTypeEnum"
+                    },
+                    "self_reported_licence_status": {
+                        "$ref": "#/components/schemas/SelfReportedLicenceStatus09aEnum"
+                    },
+                    "homepage": {
+                        "type": "string",
+                        "description": "Hidden from people. Only bots fill it in."
+                    }
+                },
+                "required": [
+                    "name",
+                    "phone",
+                    "self_reported_licence_status",
+                    "wants"
+                ]
             },
             "Joining": {
                 "type": "object",
@@ -7929,6 +8064,55 @@
                     "name"
                 ]
             },
+            "RepeatEnquiry": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "wants": {
+                        "$ref": "#/components/schemas/VehicleTypeEnum"
+                    },
+                    "self_reported_licence_status": {
+                        "$ref": "#/components/schemas/SelfReportedLicenceStatusC97Enum"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When they began waiting for an answer."
+                    },
+                    "handled_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "handled_by": {
+                        "type": "string",
+                        "format": "email",
+                        "nullable": true
+                    },
+                    "note": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "email",
+                    "handled_at",
+                    "handled_by",
+                    "id",
+                    "name",
+                    "note",
+                    "self_reported_licence_status",
+                    "wants"
+                ]
+            },
             "ReservationEnum": {
                 "enum": [
                     "none",
@@ -8002,6 +8186,25 @@
                 "required": [
                     "email"
                 ]
+            },
+            "SelfReportedLicenceStatus09aEnum": {
+                "enum": [
+                    "none",
+                    "learners",
+                    "full"
+                ],
+                "type": "string",
+                "description": "* `none` - No licence\n* `learners` - Learner's licence\n* `full` - Full driving licence"
+            },
+            "SelfReportedLicenceStatusC97Enum": {
+                "enum": [
+                    "unknown",
+                    "none",
+                    "learners",
+                    "full"
+                ],
+                "type": "string",
+                "description": "* `unknown` - Unknown\n* `none` - No licence\n* `learners` - Learner's licence\n* `full` - Full driving licence"
             },
             "SetPassword": {
                 "type": "object",

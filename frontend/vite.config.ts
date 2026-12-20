@@ -11,8 +11,9 @@ export default defineConfig({
   },
   server: {
     // The browser only talks to this server, so phones on the same network work too.
+    // xfwd passes on their address, which the API limits public enquiries by.
     proxy: {
-      '/api': { target: process.env.API_URL ?? 'http://localhost:8000', changeOrigin: true },
+      '/api': { target: process.env.API_URL ?? 'http://localhost:8000', changeOrigin: true, xfwd: true },
     },
   },
 })

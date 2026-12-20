@@ -88,6 +88,8 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_SCHEMA_CLASS": "common.schema.ApiSchema",
+    # How many proxies in front of the API add to X-Forwarded-For. The rate limit trusts only those.
+    "NUM_PROXIES": int(os.environ.get("TRUSTED_PROXIES", "1")),
     "EXCEPTION_HANDLER": "common.errors.exception_handler",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }

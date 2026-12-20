@@ -1,6 +1,7 @@
 import { CalendarCheck, CalendarDays, Car, ChartColumn, CircleGauge, Clock, GraduationCap, TrendingUp, Users } from 'lucide-react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { GoHome, NotFound, RoleSection } from '@/app/guards'
+import { JoinPage } from '@/app/JoinPage'
 import { LoginPage } from '@/app/LoginPage'
 import { SetPassword } from '@/app/SetPassword'
 import { DesktopShell, type NavItem, PhoneShell } from '@/app/shells'
@@ -51,6 +52,7 @@ const officeNav: NavItem[] = [
 export const router = createBrowserRouter([
   { path: '/', element: <GoHome /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/join', element: <JoinPage /> },
   { path: '/set-password', element: <SetPassword /> },
   { path: '/p/:token', element: <SharedProgress /> },
   {

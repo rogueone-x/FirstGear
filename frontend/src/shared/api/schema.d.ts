@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enquiries/{person_id}/repeats/{repeat_id}/handled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enquiries_repeats_handled_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fines": {
         parameters: {
             query?: never;
@@ -416,6 +432,23 @@ export interface paths {
         get: operations["instructors_me_today_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The public form. Its answer never depends on whether the person is already known. */
+        post: operations["join_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1563,13 +1596,14 @@ export interface components {
             email: string;
             source: string;
             wants: string;
-            self_reported_licence_status: components["schemas"]["EnquirySelfReportedLicenceStatusEnum"];
+            self_reported_licence_status: components["schemas"]["SelfReportedLicenceStatusC97Enum"];
             pickup_address: string;
             is_enquiry: boolean;
             has_full_licence: boolean;
             /** Format: date-time */
             created_at: string;
             follow_ups: components["schemas"]["FollowUp"][];
+            repeats: components["schemas"]["RepeatEnquiry"][];
             /** Format: date */
             today: string;
             trial_lesson: components["schemas"]["LearnerLesson"] | null;
@@ -1580,24 +1614,9 @@ export interface components {
             email?: string;
             source: components["schemas"]["SourceEnum"];
             wants: components["schemas"]["VehicleTypeEnum"];
-            self_reported_licence_status: components["schemas"]["EnquiryInputSelfReportedLicenceStatusEnum"];
+            self_reported_licence_status: components["schemas"]["SelfReportedLicenceStatus09aEnum"];
             pickup_address?: string;
         };
-        /**
-         * @description * `none` - No licence
-         *     * `learners` - Learner's licence
-         *     * `full` - Full driving licence
-         * @enum {string}
-         */
-        EnquiryInputSelfReportedLicenceStatusEnum: "none" | "learners" | "full";
-        /**
-         * @description * `unknown` - Unknown
-         *     * `none` - No licence
-         *     * `learners` - Learner's licence
-         *     * `full` - Full driving licence
-         * @enum {string}
-         */
-        EnquirySelfReportedLicenceStatusEnum: "unknown" | "none" | "learners" | "full";
         EnrolInput: {
             course: string;
             /** Format: email */
@@ -1676,6 +1695,10 @@ export interface components {
             id: string;
             /** Format: email */
             email: string;
+        };
+        HandleRepeatInput: {
+            /** @default  */
+            note: string;
         };
         HoursLesson: {
             id: string;
@@ -1786,6 +1809,15 @@ export interface components {
          * @enum {string}
          */
         InvitationEmailStatusEnum: "pending" | "sent" | "failed";
+        JoinInput: {
+            name: string;
+            phone: string;
+            email?: string;
+            wants: components["schemas"]["VehicleTypeEnum"];
+            self_reported_licence_status: components["schemas"]["SelfReportedLicenceStatus09aEnum"];
+            /** @description Hidden from people. Only bots fill it in. */
+            homepage?: string;
+        };
         Joining: {
             course: string | null;
             /** Format: date-time */
@@ -2328,6 +2360,23 @@ export interface components {
             id: string;
             name: string;
         };
+        RepeatEnquiry: {
+            id: string;
+            name: string;
+            email: string;
+            wants: components["schemas"]["VehicleTypeEnum"];
+            self_reported_licence_status: components["schemas"]["SelfReportedLicenceStatusC97Enum"];
+            /**
+             * Format: date-time
+             * @description When they began waiting for an answer.
+             */
+            created_at: string;
+            /** Format: date-time */
+            handled_at: string | null;
+            /** Format: email */
+            handled_by: string | null;
+            note: string;
+        };
         /** @enum {string} */
         ReservationEnum: "none" | "reserved" | "replacement_pending" | "cancelled";
         /**
@@ -2357,6 +2406,21 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        /**
+         * @description * `none` - No licence
+         *     * `learners` - Learner's licence
+         *     * `full` - Full driving licence
+         * @enum {string}
+         */
+        SelfReportedLicenceStatus09aEnum: "none" | "learners" | "full";
+        /**
+         * @description * `unknown` - Unknown
+         *     * `none` - No licence
+         *     * `learners` - Learner's licence
+         *     * `full` - Full driving licence
+         * @enum {string}
+         */
+        SelfReportedLicenceStatusC97Enum: "unknown" | "none" | "learners" | "full";
         SetPassword: {
             token: string;
             password: string;
@@ -3053,6 +3117,40 @@ export interface operations {
             };
         };
     };
+    enquiries_repeats_handled_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                repeat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HandleRepeatInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepeatEnquiry"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     fines_create: {
         parameters: {
             query?: never;
@@ -3464,6 +3562,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InstructorToday"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    join_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinInput"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {

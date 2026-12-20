@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { BackLink, oneOf, UnsavedChanges, useQueryState, useTaskState } from '@/app/navigation'
@@ -7,8 +6,10 @@ import { kindText, statusText } from '@/features/learner/LessonDetails'
 import { lessonTime } from '@/features/learner/lessonTime'
 import { useLicenceDates } from '@/features/learner/licenceDates'
 import { Enrol } from '@/features/office/Enrol'
+import { licences, vehicles } from '@/features/office/enquiryText'
 import { lessonPath } from '@/features/office/queries'
 import { RecordLicence } from '@/features/office/RecordLicence'
+import { HandledRepeats, RepeatEnquiry, useEnquiry } from '@/features/office/RepeatEnquiry'
 import { api, ApiError, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { count, dateText, dayAndTime, isoDay } from '@/shared/format'
@@ -21,9 +22,9 @@ import { Textarea } from '@/shared/ui/textarea'
 
 type Person = components['schemas']['Enquiry']
 type Intake = components['schemas']['EnquiryInput']
-const licences = { none: 'No licence', learners: 'Learner’s Licence', full: 'Full licence', unknown: 'Unknown' }
-const sources: Record<string, string> = { call: 'Call', walk_in: 'Walk-in', whatsapp: 'WhatsApp' }
-const vehicles: Record<string, string> = { car: 'Car', scooter: 'Scooter' }
+const sources = { call: 'Call', walk_in: 'Walk-in', whatsapp: 'WhatsApp' }
+// Only the public form sets the last one.
+const allSources: Record<string, string> = { ...sources, website: 'Website' }
 const back = <BackLink to="/office/people?view=enquiries" label="People" />
 
 export function NewEnquiry() {
@@ -115,10 +116,7 @@ export function EnquiryDetail() {
   const arrived = useTaskState()?.done
   const [done, setDone] = useState('')
   const asked = oneOf(params.get('task'), [...tasks, 'history'], '')
-  const person = useQuery({
-    queryKey: ['enquiry', id],
-    queryFn: () => unwrap(api.GET('/api/enquiries/{person_id}', { params: { path: { person_id: id } } })),
-  })
+  const person = useEnquiry(id)
   const licence = useLicenceDates(asked === 'licence' ? id : undefined)
   return <div className="mx-auto grid max-w-4xl gap-5">
     {person.data === undefined && <PageHeader back={back} title="Enquiry" />}
@@ -129,11 +127,12 @@ export function EnquiryDetail() {
       const latest = data.follow_ups.at(-1)
       return <>
         <PageHeader back={data.is_enquiry ? back : <BackLink to={`/office/learners/${id}`} label={data.name} />} title={data.name}
-          context={data.is_enquiry ? `Enquiry · ${sources[data.source] ?? 'Source not recorded'}, ${dayAndTime(data.created_at)}` : 'Previous enquiry'}
+          context={data.is_enquiry ? `Enquiry · ${allSources[data.source] ?? 'Source not recorded'}, ${dayAndTime(data.created_at)}` : 'Previous enquiry'}
           actions={<CallLink name={data.name} phone={data.phone} primary={asked === 'follow-up'} />} />
         {arrived === 'existing' && !done && <Notice role="status"><p><b>This phone number is already on record</b>, so no second enquiry was made.</p></Notice>}
         {arrived === 'created' && !done && <Outcome title="Enquiry saved" />}
         {done && <Outcome title={done} />}
+        <RepeatEnquiry person={data} />
         {data.is_enquiry && asked && asked !== 'history' ? <>
           {asked === 'follow-up' && <FollowUp person={data} onDone={() => { setDone('Follow-up saved'); update({ task: null }) }} />}
           {asked === 'trial' && <Trial person={data} onDone={(text) => { setDone(text); update({ task: null }) }} />}
@@ -149,7 +148,7 @@ export function EnquiryDetail() {
           ['Email', data.email || 'Not recorded'], ['Pick-up', data.pickup_address || 'Not recorded'],
           ['Trial', <TrialFacts key="trial" person={data} />],
         ]} />
-        {asked !== 'follow-up' && asked !== 'enrol' && asked !== 'trial' && <History person={data} />}
+        {asked !== 'follow-up' && asked !== 'enrol' && asked !== 'trial' && <><HandledRepeats person={data} /><History person={data} /></>}
       </>
     }}</Loaded>
   </div>

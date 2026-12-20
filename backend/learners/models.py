@@ -17,7 +17,12 @@ class Person(Record):
     email = models.EmailField(blank=True)
     source = models.CharField(
         max_length=10,
-        choices=[("call", "Call"), ("walk_in", "Walk-in"), ("whatsapp", "WhatsApp")],
+        choices=[
+            ("call", "Call"),
+            ("walk_in", "Walk-in"),
+            ("whatsapp", "WhatsApp"),
+            ("website", "Website"),  # Set by the public form only
+        ],
         blank=True,
     )
     wants = models.CharField(max_length=7, choices=VehicleType.choices, blank=True)

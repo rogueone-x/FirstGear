@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { z } from 'zod'
 import { api, unwrap } from '@/shared/api/client'
 import { setToken, useToken } from '@/shared/session'
@@ -78,7 +78,10 @@ export function LoginPage() {
           {login.isPending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
-      <p className="text-sm text-muted-foreground">Need help? Contact your driving school.</p>
+      <div className="grid gap-1 text-sm text-muted-foreground">
+        <p>New to FirstGear? <Link className="text-primary underline" to="/join">Join us</Link></p>
+        <p>Need help? Contact your driving school.</p>
+      </div>
     </AuthPage>
   )
 }
