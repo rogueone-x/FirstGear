@@ -1,20 +1,34 @@
-import { TriangleAlert } from 'lucide-react'
+import { Car, Check, ClipboardCheck, ListChecks, MapPin, MessageSquareText, TriangleAlert, UserX } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { TaskLink } from '@/app/navigation'
-import { kindText } from '@/features/learner/LessonDetails'
+import { kindText, statusText } from '@/features/learner/LessonDetails'
 import type { Lesson } from '@/features/instructor/queries'
 import { labels, weakest } from '@/features/skillLevels'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
-import { clockTime, timeRange } from '@/shared/format'
+import { clockTime } from '@/shared/format'
 import { Button } from '@/shared/ui/button'
-import { CallLink, Facts, Notice, Outcome, Refusal, Tag, useChange } from '@/shared/ui/page'
+import { CallLink, Notice, Outcome, Refusal, Tag, useChange } from '@/shared/ui/page'
 
 export function When({ lesson }: { lesson: Lesson }) {
-  return <p className="text-[1.0625rem] font-semibold tabular-nums">
-    {timeRange(lesson.starts_at, lesson.ends_at)} · {lesson.learner.name} · {lesson.vehicle.name}
-  </p>
+  return <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
+    <div className="grid gap-0.5 tabular-nums">
+      <time dateTime={lesson.starts_at} className="text-xl font-semibold">{clockTime(lesson.starts_at)}</time>
+      <p className="text-[.8125rem] text-muted-foreground">Ends {clockTime(lesson.ends_at)}</p>
+    </div>
+    <div className="grid gap-1 border-l pl-3">
+      <h3 className="text-[1.0625rem]">{lesson.learner.name}</h3>
+      <Tag><LessonStatus lesson={lesson} /></Tag>
+    </div>
+  </div>
+}
+
+export function LessonStatus({ lesson, unrecorded }: { lesson: Lesson; unrecorded?: boolean }) {
+  return <span className="inline-flex items-center gap-1.5">
+    {lesson.status === 'confirmed' && !unrecorded && <Check aria-hidden className="size-3.5 shrink-0" />}
+    {unrecorded ? 'Not recorded yet' : statusText(lesson.status)}
+  </span>
 }
 
 export function Marks({ lesson }: { lesson: Lesson }) {
@@ -27,14 +41,23 @@ export function Marks({ lesson }: { lesson: Lesson }) {
 }
 
 /** Who to meet, where, and what to work on. */
-export function Meet({ lesson }: { lesson: Lesson }) {
+export function Meet({ lesson, showVehicle = false }: { lesson: Lesson; showVehicle?: boolean }) {
   const focus = weakest(lesson.skills)
+  const facts = [
+    { label: 'Pick-up', icon: MapPin, text: lesson.pickup_address || 'Not arranged. Meet at the school' },
+    { label: 'Vehicle', icon: Car, text: showVehicle ? lesson.vehicle.name : null },
+    { label: 'Last note', icon: MessageSquareText, text: lesson.last_note },
+    { label: 'Focus', icon: ListChecks, text: focus.map((skill) => `${skill.name} · ${labels[skill.rating!].toLowerCase()}`).join(', ') },
+  ]
   return <>
-    <Facts facts={[
-      ['Pick-up', lesson.pickup_address || 'Not arranged. Meet at the school'],
-      ['Last note', lesson.last_note || null],
-      ['Focus', focus.length > 0 ? focus.map((skill) => `${skill.name} · ${labels[skill.rating!].toLowerCase()}`).join(', ') : null],
-    ]} />
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2">
+      {facts.map(({ label, icon: Icon, text }) => text && <div key={label} className="col-span-2 grid grid-cols-subgrid">
+        <dt className="flex items-start gap-2 text-[.8125rem] text-muted-foreground">
+          <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />{label}
+        </dt>
+        <dd className="whitespace-pre-wrap">{text}</dd>
+      </div>)}
+    </dl>
     <div><CallLink name={lesson.learner.name} phone={lesson.phone} /></div>
   </>
 }
@@ -68,7 +91,7 @@ export function RecordActions({ lesson, started, back }: { lesson: Lesson; start
   if (lesson.status !== 'confirmed') return null
   if (!started) return <p className="text-[.8125rem] text-muted-foreground">You can record this lesson once it starts at {clockTime(lesson.starts_at)}.</p>
   return <>
-    <Button asChild><TaskLink back={back} id={`complete-${lesson.id}`} to={`/instructor/lessons/${lesson.id}?task=complete`}>Complete lesson</TaskLink></Button>
-    <Button asChild variant="outline"><TaskLink back={back} id={`no-show-${lesson.id}`} to={`/instructor/lessons/${lesson.id}?task=no-show`}>Mark no-show</TaskLink></Button>
+    <Button asChild><TaskLink back={back} id={`complete-${lesson.id}`} to={`/instructor/lessons/${lesson.id}?task=complete`}><ClipboardCheck aria-hidden />Complete lesson</TaskLink></Button>
+    <Button asChild variant="outline"><TaskLink back={back} id={`no-show-${lesson.id}`} to={`/instructor/lessons/${lesson.id}?task=no-show`}><UserX aria-hidden />Mark no-show</TaskLink></Button>
   </>
 }
