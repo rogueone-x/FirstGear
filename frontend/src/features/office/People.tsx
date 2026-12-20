@@ -3,6 +3,7 @@ import { UserPlus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { oneOf, TaskLink, UnsavedChanges, useEntryState, useQueryState } from '@/app/navigation'
+import { vehicles } from '@/features/office/enquiryText'
 import { api, unwrap } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
 import { count, dateText } from '@/shared/format'
@@ -112,8 +113,6 @@ function LicenceCell({ person: { tracks, licence_dates: { expiry_warning: warnin
     {warning && licence && <Tag tone={warning === 'expired' ? 'urgent' : 'warning'}>{warning === 'expired' ? 'Expired' : 'Expires'} {dateText(licence.expires_on)}</Tag>}</span>
 }
 
-const interest = { car: 'Car', scooter: 'Scooter' } as Record<string, string>
-
 function Enquiries() {
   const [q, setQ] = useEntryState('find')
   const people = usePeople('enquiries')
@@ -127,7 +126,7 @@ function Enquiries() {
           : <DataTable label="Enquiries" columns={[{ name: 'Name', plain: true }, { name: 'Phone' }, { name: 'Wants to learn' }, { name: 'Licence on record' }]}
             rows={rows.map((row) => ({ key: row.id, cells: [
               <TaskLink key="name" back="People" id={`person-${row.id}`} className={recordLink} to={`/office/learners/enquiries/${row.id}`}>{row.name}</TaskLink>,
-              row.phone, interest[row.wants] ?? 'Not recorded', row.licence_dates.licence ? `Valid until ${dateText(row.licence_dates.licence.expires_on)}` : 'None recorded',
+              row.phone, vehicles[row.wants] ?? 'Not recorded', row.licence_dates.licence ? `Valid until ${dateText(row.licence_dates.licence.expires_on)}` : 'None recorded',
             ] }))} />}
       </>
     }}</Loaded>

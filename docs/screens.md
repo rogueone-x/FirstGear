@@ -108,8 +108,8 @@ Emails and notices already sent keep working: `/learner/licence` with `#joining`
 
 ## Join FirstGear
 
-`/join` opens without login and is linked from the login page. It asks for name, phone, car or
-scooter, licence and optionally email, then says when the school will call. It makes an Enquiry,
+`/join` opens without login and is linked from the login page. It asks for name, phone, car,
+scooter or both, licence and optionally email, then says when the school will call. It makes an Enquiry,
 not a login. If the number is already known the page looks the same, and Office sees what was
 sent beside the person's record, with **Mark as handled**.
 

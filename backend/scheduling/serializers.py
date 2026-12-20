@@ -3,6 +3,7 @@ from datetime import timedelta
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from common.models import VehicleType
 from common.serializers import OffsetDateTimeField, RefSerializer
 from learners.serializers import NextStepSerializer, TracksSerializer
 from learning.models import Level
@@ -40,6 +41,11 @@ BOOKABLE_KINDS = [LessonKind.COURSE, LessonKind.TRIAL, LessonKind.EXTRA]
 class SlotsQuerySerializer(serializers.Serializer):
     learner_id = IdField()
     kind = serializers.ChoiceField(choices=BOOKABLE_KINDS, required=False, default=LessonKind.COURSE)
+    vehicle_type = serializers.ChoiceField(
+        choices=VehicleType.choices,
+        required=False,
+        help_text="For a trial: which kind. Required when the person wants to learn both.",
+    )
     to = serializers.DateField(help_text="Included. At most 14 days after `from`.")
     replacing = IdField(required=False, help_text="The learner's lesson that is being moved.")
     near = OffsetDateTimeField(
@@ -55,6 +61,8 @@ class SlotsQuerySerializer(serializers.Serializer):
     def validate(self, asked):
         if asked["kind"] != LessonKind.COURSE and "replacing" in asked:
             raise serializers.ValidationError({"replacing": "Omit kind when moving a lesson."})
+        if asked["kind"] != LessonKind.TRIAL and "vehicle_type" in asked:
+            raise serializers.ValidationError({"vehicle_type": "Only a trial can choose this."})
         if asked["to"] < asked["from"]:
             raise serializers.ValidationError(
                 {"to": "The end date can't be before the start date."}

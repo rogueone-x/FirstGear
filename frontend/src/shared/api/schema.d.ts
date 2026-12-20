@@ -1613,7 +1613,7 @@ export interface components {
             phone: string;
             email?: string;
             source: components["schemas"]["SourceEnum"];
-            wants: components["schemas"]["VehicleTypeEnum"];
+            wants: components["schemas"]["WantsEnum"];
             self_reported_licence_status: components["schemas"]["SelfReportedLicenceStatus09aEnum"];
             pickup_address?: string;
         };
@@ -1813,7 +1813,7 @@ export interface components {
             name: string;
             phone: string;
             email?: string;
-            wants: components["schemas"]["VehicleTypeEnum"];
+            wants: components["schemas"]["WantsEnum"];
             self_reported_licence_status: components["schemas"]["SelfReportedLicenceStatus09aEnum"];
             /** @description Hidden from people. Only bots fill it in. */
             homepage?: string;
@@ -2364,7 +2364,7 @@ export interface components {
             id: string;
             name: string;
             email: string;
-            wants: components["schemas"]["VehicleTypeEnum"];
+            wants: components["schemas"]["WantsEnum"];
             self_reported_licence_status: components["schemas"]["SelfReportedLicenceStatusC97Enum"];
             /**
              * Format: date-time
@@ -2674,6 +2674,13 @@ export interface components {
             /** @description The latest call that Office recorded. */
             call: components["schemas"]["Call"] | null;
         };
+        /**
+         * @description * `car` - Car
+         *     * `scooter` - Scooter
+         *     * `both` - Car and scooter
+         * @enum {string}
+         */
+        WantsEnum: "car" | "scooter" | "both";
         WeeklyAvailability: {
             weekday: number;
             /** Format: time */
@@ -5086,6 +5093,13 @@ export interface operations {
                 replacing?: string;
                 /** @description Included. At most 14 days after `from`. */
                 to: string;
+                /**
+                 * @description For a trial: which kind. Required when the person wants to learn both.
+                 *
+                 *     * `car` - Car
+                 *     * `scooter` - Scooter
+                 */
+                vehicle_type?: "car" | "scooter";
             };
             header?: never;
             path?: never;

@@ -17,7 +17,7 @@ import { Button } from '@/shared/ui/button'
 import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { NativeSelect } from '@/shared/ui/native-select'
-import { CallLink, Facts, Loaded, Notice, Outcome, PageHeader, Refusal, Section, useChange } from '@/shared/ui/page'
+import { CallLink, Choices, Facts, Loaded, Notice, Outcome, PageHeader, Refusal, Section, useChange } from '@/shared/ui/page'
 import { Textarea } from '@/shared/ui/textarea'
 
 type Person = components['schemas']['Enquiry']
@@ -91,10 +91,16 @@ function TrialFacts({ person: { trial_lesson: trial } }: { person: Person }) {
 /** The one free trial, which needs a licence that Office has seen. */
 function Trial({ person, onDone }: { person: Person; onDone: (text: string) => void }) {
   const licence = useLicenceDates(person.trial_lesson ? undefined : person.id)
+  const [type, setType] = useState<'car' | 'scooter' | ''>('')
+  const both = person.wants === 'both'
   if (person.trial_lesson) return <Section id="trial" title="Trial lesson"><TrialFacts person={person} /><p>Each person has one free trial lesson.</p></Section>
   return <Section id="trial" title="Book the free trial lesson">
     <Loaded query={licence} what="the recorded licence">{(dates) => dates.road_lessons_bookable
-      ? <BookLesson learnerId={person.id} today={person.today} kind="trial" onBooked={(text) => onDone(`Trial lesson confirmed: ${text}`)} />
+      ? <>
+        {both && <><p>They want to learn both, and have one free trial. Choose what it is for.</p>
+          <Choices label="Trial lesson in" value={type} onChange={setType} options={[['car', 'Car, 45 minutes'], ['scooter', 'Scooter, 30 minutes']]} /></>}
+        {(!both || type) && <BookLesson key={type} learnerId={person.id} today={person.today} kind="trial" vehicleType={type || undefined} onBooked={(text) => onDone(`Trial lesson confirmed: ${text}`)} />}
+      </>
       : <><p>A trial is on the road, so a valid licence has to be recorded first.</p><RecordLicence learnerId={person.id} dates={dates} /></>}</Loaded>
   </Section>
 }

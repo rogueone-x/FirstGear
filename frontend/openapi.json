@@ -3681,6 +3681,19 @@
                         },
                         "description": "Included. At most 14 days after `from`.",
                         "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "vehicle_type",
+                        "schema": {
+                            "enum": [
+                                "car",
+                                "scooter"
+                            ],
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "description": "For a trial: which kind. Required when the person wants to learn both.\n\n* `car` - Car\n* `scooter` - Scooter"
                     }
                 ],
                 "tags": [
@@ -5568,7 +5581,7 @@
                         "$ref": "#/components/schemas/SourceEnum"
                     },
                     "wants": {
-                        "$ref": "#/components/schemas/VehicleTypeEnum"
+                        "$ref": "#/components/schemas/WantsEnum"
                     },
                     "self_reported_licence_status": {
                         "$ref": "#/components/schemas/SelfReportedLicenceStatus09aEnum"
@@ -6264,7 +6277,7 @@
                         ]
                     },
                     "wants": {
-                        "$ref": "#/components/schemas/VehicleTypeEnum"
+                        "$ref": "#/components/schemas/WantsEnum"
                     },
                     "self_reported_licence_status": {
                         "$ref": "#/components/schemas/SelfReportedLicenceStatus09aEnum"
@@ -8077,7 +8090,7 @@
                         "type": "string"
                     },
                     "wants": {
-                        "$ref": "#/components/schemas/VehicleTypeEnum"
+                        "$ref": "#/components/schemas/WantsEnum"
                     },
                     "self_reported_licence_status": {
                         "$ref": "#/components/schemas/SelfReportedLicenceStatusC97Enum"
@@ -8953,6 +8966,15 @@
                     "phone",
                     "starts_at"
                 ]
+            },
+            "WantsEnum": {
+                "enum": [
+                    "car",
+                    "scooter",
+                    "both"
+                ],
+                "type": "string",
+                "description": "* `car` - Car\n* `scooter` - Scooter\n* `both` - Car and scooter"
             },
             "WeeklyAvailability": {
                 "type": "object",

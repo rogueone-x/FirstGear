@@ -15,7 +15,7 @@ import { AuthPage } from './Brand'
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter your name.').max(100, 'Use 100 characters or fewer.'),
   phone: z.string().trim().min(1, 'Enter your phone number.').max(32, 'Enter a valid Indian phone number.'),
-  wants: z.enum(['car', 'scooter'], 'Choose a car or a scooter.'),
+  wants: z.enum(['car', 'scooter', 'both'], 'Choose a car, a scooter or both.'),
   self_reported_licence_status: z.enum(['none', 'learners', 'full'], 'Choose the licence you have now.'),
   email: z.union([z.literal(''), z.email('Enter an email like name@example.com, or leave this empty.')]),
   homepage: z.string(),
@@ -67,6 +67,7 @@ export function JoinPage() {
             <option value="" disabled>Choose</option>
             <option value="car">Car</option>
             <option value="scooter">Scooter</option>
+            <option value="both">Both</option>
           </NativeSelect>}</Field>
         <Field label="Licence you have now" error={errors.self_reported_licence_status?.message}>{(control) =>
           <NativeSelect {...control} className="[&_select]:h-11" defaultValue="" {...register('self_reported_licence_status')}>

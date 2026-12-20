@@ -8,6 +8,14 @@ class VehicleType(models.TextChoices):
     SCOOTER = "scooter", "Scooter"
 
 
+class VehicleWanted(models.TextChoices):
+    """What someone wants to learn. Every course and lesson is still for one VehicleType."""
+
+    CAR = "car", "Car"
+    SCOOTER = "scooter", "Scooter"
+    BOTH = "both", "Car and scooter"
+
+
 class Record(models.Model):
     """Base for every table. Don't use auto_now or auto_now_add: they skip the clock."""
 

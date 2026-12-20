@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from common.models import VehicleType
+from common.models import VehicleWanted
 from learners.models import Person
 from scheduling.serializers import LearnerLessonSerializer
 
@@ -16,7 +16,7 @@ class EnquiryInputSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=32)
     email = serializers.EmailField(required=False, allow_blank=True)
     source = serializers.ChoiceField(choices=["call", "walk_in", "whatsapp"])
-    wants = serializers.ChoiceField(choices=VehicleType.choices)
+    wants = serializers.ChoiceField(choices=VehicleWanted.choices)
     self_reported_licence_status = serializers.ChoiceField(choices=REPORTED_LICENCES)
     pickup_address = serializers.CharField(required=False, allow_blank=True)
 
@@ -25,7 +25,7 @@ class JoinInputSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100)
     phone = serializers.CharField(max_length=32)
     email = serializers.EmailField(required=False, allow_blank=True, max_length=254)
-    wants = serializers.ChoiceField(choices=VehicleType.choices)
+    wants = serializers.ChoiceField(choices=VehicleWanted.choices)
     self_reported_licence_status = serializers.ChoiceField(choices=REPORTED_LICENCES)
     homepage = serializers.CharField(
         required=False, allow_blank=True, help_text="Hidden from people. Only bots fill it in."
@@ -40,7 +40,7 @@ class RepeatEnquirySerializer(serializers.Serializer):
     id = serializers.CharField()
     name = serializers.CharField()
     email = serializers.CharField(allow_blank=True)
-    wants = serializers.ChoiceField(choices=VehicleType.choices)
+    wants = serializers.ChoiceField(choices=VehicleWanted.choices)
     self_reported_licence_status = serializers.ChoiceField(
         choices=Person.ReportedLicenceStatus.choices
     )

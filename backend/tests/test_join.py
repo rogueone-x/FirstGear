@@ -181,3 +181,10 @@ def test_only_office_handles_repeats(api, log_in, priya, suresh):
     assert api.post(path, {}).status_code == 401
     for user in (priya, suresh):
         assert log_in(user).post(path, {}).status_code == 403
+
+
+def test_someone_can_ask_to_learn_both(api, office_api):
+    api.post("/api/join", {**DATA, "wants": "both"})
+    api.post("/api/join", {**DATA, "wants": "both"})
+    shown = detail(office_api, Person.objects.get())
+    assert shown["wants"] == shown["repeats"][0]["wants"] == "both"

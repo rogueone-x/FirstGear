@@ -102,6 +102,7 @@ class SlotsView(APIView):
             asked.get("replacing"),
             asked.get("near"),
             kind=asked["kind"],
+            vehicle_type=asked.get("vehicle_type"),
         )
         return Response(SlotsSerializer(slots).data)
 
@@ -128,7 +129,13 @@ class BookLessonView(APIView):
             )
         except lessons.SlotTaken:
             day = max(asked["starts_at"], clock.now()).astimezone(IST).date()
-            fresh = services.free_times(learner_id, day, day + timedelta(days=6), kind=kind)
+            trial_type = None
+            if kind == LessonKind.TRIAL:
+                person = get_object_or_404(Person, pk=learner_id)
+                trial_type = services.chosen_trial_type(person, asked["vehicle_id"])
+            fresh = services.free_times(
+                learner_id, day, day + timedelta(days=6), kind=kind, vehicle_type=trial_type
+            )
             raise ApiError(
                 409,
                 "SLOT_TAKEN",

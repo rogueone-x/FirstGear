@@ -26,10 +26,12 @@ function distinct(options: Option[]) {
 }
 
 /** Valid times over the next week, by day. Nothing is booked until one is confirmed. */
-export function BookLesson({ learnerId, today, kind = 'course', price, onBooked }: {
+export function BookLesson({ learnerId, today, kind = 'course', vehicleType, price, onBooked }: {
   learnerId: string
   today: string
   kind?: 'course' | 'trial' | 'extra'
+  /** For a trial, when the person wants to learn both. */
+  vehicleType?: 'car' | 'scooter'
   price?: number | null
   onBooked: (what: string) => void
 }) {
@@ -41,9 +43,9 @@ export function BookLesson({ learnerId, today, kind = 'course', price, onBooked 
   const [fresh, setFresh] = useState<Option[] | null>(null)
   const [first, last] = day ? [day, day] : [from, addDays(from, WEEK)]
   const slots = useQuery({
-    queryKey: ['slots', kind, learnerId, first, last],
+    queryKey: ['slots', kind, vehicleType, learnerId, first, last],
     queryFn: ({ signal }) => unwrap(api.GET('/api/slots', {
-      params: { query: { learner_id: learnerId, kind, from: first, to: last } }, signal,
+      params: { query: { learner_id: learnerId, kind, vehicle_type: vehicleType, from: first, to: last } }, signal,
     })),
     enabled: fresh === null,
   })

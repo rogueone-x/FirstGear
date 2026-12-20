@@ -122,7 +122,10 @@ def book_lesson(learner_id, instructor_id, vehicle_id, starts_at, kind):
             now = clock.now()
             enrolment, number = None, None
             if kind == LessonKind.TRIAL:
-                request = services.trial_request(person, day, day)
+                request = services.trial_request(
+                    person, day, day,
+                    vehicle_type=services.chosen_trial_type(person, vehicle_id),
+                )
                 require_road_licence(person, day)
             else:
                 enrolment = services.active_enrolment(person)

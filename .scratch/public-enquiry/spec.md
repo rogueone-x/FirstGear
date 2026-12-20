@@ -15,7 +15,7 @@ A public page at `/join`, "Join FirstGear", that records an **Enquiry**. It does
 ## Decisions
 
 **The form**
-- Asks for name, phone, car or scooter, licence status and, optionally, email. Pick-up address and course are left for Office's call.
+- Asks for name, phone, car, scooter or both, licence status and, optionally, email. Pick-up address and course are left for Office's call.
 - Says "We'll use these details only to contact you about driving lessons." There is no checkbox. Have this checked against India's data protection rules before real use.
 - Afterwards the page says "Thanks, Priya. We'll call you within 24 hours on the number you gave." No email is sent, as anyone could type a stranger's address.
 - Login links to `/join` and back. Someone logged in goes to their own home instead.
@@ -33,6 +33,9 @@ A public page at `/join`, "Join FirstGear", that records an **Enquiry**. It does
 
 **Enrolment**
 - Office can correct the email when enrolling, because a typo would send the login link to a stranger.
+
+**Wanting both**
+- Office's form offers both too. Office chooses the vehicle for the one free trial, and enrols the person in one course at a time.
 
 **Abuse**
 - 10 accepted submissions an hour from one IP address, then 429 "Too many requests. Please try again in an hour."

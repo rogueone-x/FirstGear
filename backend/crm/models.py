@@ -1,6 +1,6 @@
 from django.db import models
 
-from common.models import Record, VehicleType
+from common.models import Record, VehicleWanted
 from learners.models import Person
 
 
@@ -23,7 +23,7 @@ class RepeatEnquiry(Record):
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="repeat_enquiries")
     name = models.CharField(max_length=100)
     email = models.EmailField(blank=True)
-    wants = models.CharField(max_length=7, choices=VehicleType.choices)
+    wants = models.CharField(max_length=7, choices=VehicleWanted.choices)
     self_reported_licence_status = models.CharField(
         max_length=8, choices=Person.ReportedLicenceStatus.choices
     )

@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from common import clock
 from common.errors import ApiError, invalid, not_allowed, not_found
-from common.models import VehicleType
+from common.models import VehicleType, VehicleWanted
 from config.school import DRIVING_TEST_MINUTES
 from fleet.models import Breakdown, Vehicle
 from instructors.models import Instructor, Leave, Shift
@@ -152,7 +152,8 @@ def day_board(date, now):
     }
 
 
-def free_times(learner_id, first_day, last_day, replacing=None, near=None, *, kind=LessonKind.COURSE):
+def free_times(learner_id, first_day, last_day, replacing=None, near=None, *, kind=LessonKind.COURSE,
+               vehicle_type=None):
     """The times a learner can have, best first, or the closest to it.
 
     Each time is offered once for each instructor who is free. Vehicles of one type are much
@@ -162,7 +163,7 @@ def free_times(learner_id, first_day, last_day, replacing=None, near=None, *, ki
     first_day = max(first_day, timezone.localtime(now).date())
     if kind == LessonKind.TRIAL:
         person = get_object_or_404(Person, pk=learner_id)
-        request = trial_request(person, first_day, last_day, near)
+        request = trial_request(person, first_day, last_day, near, vehicle_type=vehicle_type)
     else:
         request = build_request(learner_id, first_day, last_day, replacing, near)
         if kind == LessonKind.EXTRA:
@@ -261,18 +262,36 @@ def course_request(person, enrolment, first_day, last_day, near=None):
     )
 
 
-def trial_request(person, first_day, last_day, near=None):
+def chosen_trial_type(person, vehicle_id):
+    """For someone who wants both, the vehicle Office picked says which kind the trial is for."""
+    if person.wants != VehicleWanted.BOTH:
+        return None
+    return Vehicle.objects.filter(pk=vehicle_id).values_list("type", flat=True).first()
+
+
+def _trial_type(person, asked):
+    if person.wants == VehicleWanted.BOTH:
+        if asked is None:
+            raise invalid("Choose a car or a scooter for the Trial Lesson.", field="vehicle_type")
+        return asked
+    if person.wants not in TRIAL_MINUTES:
+        raise invalid("Record the vehicle wanted before booking a Trial Lesson.")
+    if asked not in (None, person.wants):
+        raise invalid("They asked to learn the other vehicle.", field="vehicle_type")
+    return person.wants
+
+
+def trial_request(person, first_day, last_day, near=None, *, vehicle_type=None):
     if person.lessons.filter(kind=LessonKind.TRIAL).exists():
         raise ApiError(409, "ALREADY_EXISTS", "A Trial Lesson is already on this person's record.")
     if person.enrolments.exists():
         raise invalid("Only an Enquiry can book a Trial Lesson.")
-    if person.wants not in TRIAL_MINUTES:
-        raise invalid("Record the vehicle wanted before booking a Trial Lesson.")
+    vehicle_type = _trial_type(person, vehicle_type)
     return engine.Request(
         learner=_trial_learner(person),
-        vehicle_type=person.wants,
+        vehicle_type=vehicle_type,
         licence_kind="learners",
-        minutes=TRIAL_MINUTES[person.wants],
+        minutes=TRIAL_MINUTES[vehicle_type],
         has_pickup=bool(person.pickup_address),
         first_day=first_day,
         last_day=last_day,

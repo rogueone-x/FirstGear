@@ -199,6 +199,39 @@ def test_trial_stays_in_history_with_no_impact_on_course(
     assert mailoutbox == []
 
 
+@pytest.mark.parametrize(("chosen", "minutes"), [("car", 45), ("scooter", 30)])
+def test_someone_who_wants_both_has_the_trial_office_chooses(office_api, chosen, minutes):
+    person = enquiry(office_api, wants="both", pickup_address="")
+    assert office_api.get(f"/api/enquiries/{person}").json()["wants"] == "both"
+    vehicles = {kind: add_vehicle(kind, name=kind) for kind in ("car", "scooter")}
+    instructor = add_instructor(types=("car", "scooter"))
+    assert record_licence(office_api, person).status_code == 201
+
+    unsaid = slots(office_api, person)
+    assert (unsaid.status_code, unsaid.json()["field"]) == (422, "vehicle_type")
+    query = {"learner_id": person, "kind": "trial", "from": TUESDAY, "to": TUESDAY}
+    options = office_api.get("/api/slots", {**query, "vehicle_type": chosen}).json()["options"]
+    assert {option["vehicle"]["id"] for option in options} == {str(vehicles[chosen].pk)}
+
+    choice = selection(person, instructor.pk, vehicles[chosen].pk, at("10:00"))
+    taken = office_api.post("/api/lessons", {**choice, "starts_at": at("05:00").isoformat()})
+    assert taken.json()["code"] == "SLOT_TAKEN"
+    assert {row["vehicle"]["id"] for row in taken.json()["options"]} == {str(vehicles[chosen].pk)}
+    trial = office_api.post("/api/lessons", choice)
+    assert trial.status_code == 201
+    assert datetime.fromisoformat(trial.json()["ends_at"]) - at("10:00") == timedelta(
+        minutes=minutes
+    )
+
+
+def test_trial_type_must_match_the_one_vehicle_wanted(office_api):
+    person = enquiry(office_api, wants="car")
+    query = {"learner_id": person, "from": TUESDAY, "to": TUESDAY, "vehicle_type": "scooter"}
+    for kind in ("trial", "course"):
+        refused = office_api.get("/api/slots", {**query, "kind": kind})
+        assert (refused.status_code, refused.json()["field"]) == (422, "vehicle_type")
+
+
 def test_an_enrolled_person_without_a_trial_cannot_book_one(office_api, priya):
     enrol(priya.person)
     assert slots(office_api, priya.person_id).status_code == 422

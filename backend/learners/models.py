@@ -1,6 +1,6 @@
 from django.db import models
 
-from common.models import Record, VehicleType
+from common.models import Record, VehicleWanted
 
 
 class Person(Record):
@@ -25,7 +25,7 @@ class Person(Record):
         ],
         blank=True,
     )
-    wants = models.CharField(max_length=7, choices=VehicleType.choices, blank=True)
+    wants = models.CharField(max_length=7, choices=VehicleWanted.choices, blank=True)
     self_reported_licence_status = models.CharField(
         max_length=8,
         choices=ReportedLicenceStatus.choices,

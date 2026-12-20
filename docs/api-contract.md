@@ -229,7 +229,8 @@ Report breakdown calls
 Office uses `GET /slots?kind=trial` with the Enquiry's person ID as `learner_id`
 and the usual date range. `kind` defaults to `course`; when moving an existing
 trial, use `replacing` without `kind=trial`. Trial searches use the vehicle
-wanted on the Enquiry: 30 minutes for a scooter or 45 minutes for a car, with
+wanted on the Enquiry. If that is `both`, send `vehicle_type` (`car` or `scooter`), or get 422
+INVALID on it; booking takes the type from the chosen vehicle. A trial is 30 minutes for a scooter or 45 minutes for a car, with
 the normal 15-minute busy buffer if there's a pick-up. The same Needs apply.
 `LICENCE_VALID` in `closest` explains a search blocked by the licence.
 
@@ -424,7 +425,7 @@ link to the school address from `MAIL_FROM`.
 `POST /enquiries` requires `name`, `phone`, `source`, `wants` and
 `self_reported_licence_status` (`none`, `learners` or `full`). `email` and
 `pickup_address` are optional. It returns the person's details with status 201.
-Existing records may return `unknown`. The self-reported status does not
+Existing records may return `unknown`. `wants` is `car`, `scooter` or `both`. The self-reported status does not
 create a verified licence or affect licence dates.
 Phone accepts an Indian 10-digit number, optionally prefixed by `0`, `91`,
 `+91`, or `0091` (including an optional trunk `0` after the country code),
