@@ -60,6 +60,7 @@ export function SkillSummary({ data: { skills, notes }, learner = false }: { dat
   const focus = weakest(skills)
   const allSkills = skills.length > focus.length
   const olderNotes = notes.length > 1
+  const detailsClass = cn('group', learner && 'rounded-lg border bg-card')
   const summaryClass = cn('min-h-11 cursor-pointer py-2 font-semibold', learner &&
     'flex list-none items-center gap-2 px-3 [&::-webkit-details-marker]:hidden')
   return <>
@@ -74,15 +75,15 @@ export function SkillSummary({ data: { skills, notes }, learner = false }: { dat
         </span>
         <span className="whitespace-pre-wrap">{notes[0].note}</span></p>}
     </Section>
-    {(allSkills || olderNotes) && <div className={learner ? 'divide-y rounded-lg border bg-card' : 'contents'}>
-      {allSkills && <details className="group">
+    {(allSkills || olderNotes) && <div className={learner ? 'grid gap-3' : 'contents'}>
+      {allSkills && <details className={detailsClass}>
         <summary className={summaryClass}>
           All skills ({skills.length})
           {learner && <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground group-open:rotate-90" />}
         </summary>
         <div className={learner ? 'px-3 pb-2' : undefined}><SkillList skills={skills} learner={learner} showVehicle /></div>
       </details>}
-      {olderNotes && <details className="group">
+      {olderNotes && <details className={detailsClass}>
         <summary className={summaryClass}>
           Older notes ({notes.length - 1})
           {learner && <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground group-open:rotate-90" />}

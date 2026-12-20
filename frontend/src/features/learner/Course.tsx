@@ -78,9 +78,9 @@ export function Test() {
   return <div className="grid gap-5">
     <PageHeader back={back} title={licence.data?.has_licence_track === false ? 'Licence' : 'Licence and tests'} />
     <Loaded query={licence} what="your licence and tests">{(dates) => <>
-      <TestState dates={dates} bill={bill} readiness={{ data: progress.data && progress.data.test_ready, isError: progress.isError }} />
-      <LicenceDatesCard dates={dates} />
-      {dates.has_licence_track && <Section id="attempts-title" title="Attempts"><Attempts tests={dates.tests} /></Section>}
+      <TestState dates={dates} bill={bill} readiness={{ data: progress.data && progress.data.test_ready, isError: progress.isError }} learner />
+      <LicenceDatesCard dates={dates} learner />
+      {dates.has_licence_track && <Section id="attempts-title" title="Attempts"><Attempts tests={dates.tests} learner /></Section>}
     </>}</Loaded>
   </div>
 }

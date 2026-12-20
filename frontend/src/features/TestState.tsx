@@ -1,10 +1,12 @@
+import { ArrowRight, CalendarDays } from 'lucide-react'
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { lessonTime } from '@/features/learner/lessonTime'
 import type { LicenceDates } from '@/features/learner/licenceDates'
 import type { Bill } from '@/features/learner/bill'
 import type { components } from '@/shared/api/schema'
 import { dateText, dayAndTime, isoDay, money } from '@/shared/format'
-import { Facts, type Fact } from '@/shared/ui/page'
+import { Facts, Notice, Tag, type Fact } from '@/shared/ui/page'
 
 export type RtoTest = components['schemas']['RTOTest']
 type Readiness = components['schemas']['Progress']['test_ready']
@@ -81,10 +83,11 @@ export function balanceText(bill: Bill) {
 }
 
 /** Every fact about licence and test, kept apart, so that none of them can pass for another. */
-export function TestState({ dates, readiness, bill }: {
+export function TestState({ dates, readiness, bill, learner = false }: {
   dates: LicenceDates
   readiness: Known<Readiness>
   bill: Known<Bill>
+  learner?: boolean
 }) {
   if (!dates.has_licence_track) return null
   const test = latestDriving(dates)
@@ -97,15 +100,41 @@ export function TestState({ dates, readiness, bill }: {
     ['RTO appointment', appointment(test)],
     ['Vehicle and instructor', reservation(test)],
     ['Payment', couldNot(bill, balanceText)],
-    ['Next', <><b>{next.title}</b>{next.detail && <span className="block text-muted-foreground">{next.detail}</span>}</>],
   ]
+  if (learner) return <>
+    <Notice className="grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+      <div className="flex items-center self-stretch border-r pr-3">
+        <Tag><ArrowRight aria-hidden className="mr-1 inline size-3.5 align-text-bottom" />Next</Tag>
+      </div>
+      <div className="grid min-w-0 gap-1">
+        <h2>{next.title}</h2>
+        {next.detail && <p className="text-muted-foreground">{next.detail}</p>}
+      </div>
+    </Notice>
+    <Facts facts={facts} className="gap-y-0 divide-y border-y [&>div]:gap-y-1 [&>div]:py-2" />
+  </>
+
+  facts.push(['Next', <><b>{next.title}</b>{next.detail && <span className="block text-muted-foreground">{next.detail}</span>}</>])
   return <Facts facts={facts} />
 }
 
-export function Attempts({ tests }: { tests: RtoTest[] }) {
+export function Attempts({ tests, learner = false }: { tests: RtoTest[]; learner?: boolean }) {
   if (tests.length === 0) return <p className="text-muted-foreground">No tests recorded yet.</p>
-  return <ul className="divide-y border-y">{tests.map((test) => <li key={test.id} className="py-2">
-    {test.kind === 'driving' ? 'Driving test' : 'Learner’s Licence test'} · {dateText(testDate(test))} · attempt {test.attempt} ·{' '}
-    <b>{{ pending: 'Result pending', passed: 'Passed', failed: 'Failed' }[test.result]}</b>
-  </li>)}</ul>
+  return <ul className={cn('divide-y', learner ? 'rounded-lg border bg-card px-3' : 'border-y')}>{tests.map((test) => {
+    const title = test.kind === 'driving' ? 'Driving test' : 'Learner’s Licence test'
+    const detail = `${dateText(testDate(test))} · attempt ${test.attempt}`
+    const result = { pending: 'Result pending', passed: 'Passed', failed: 'Failed' }[test.result]
+    return <li key={test.id} className={cn('py-2', learner && 'flex items-start gap-3')}>
+      {learner ? <>
+        <span aria-hidden className="flex shrink-0 items-center self-stretch border-r pr-3"><CalendarDays className="size-5 text-muted-foreground" /></span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <div className="grid gap-0.5">
+            <span className="font-medium">{title}</span>
+            <span className="text-[.8125rem] text-muted-foreground">{detail}</span>
+          </div>
+          <b className="text-[.8125rem]">{result}</b>
+        </div>
+      </> : <>{title} · {detail} · <b>{result}</b></>}
+    </li>
+  })}</ul>
 }
