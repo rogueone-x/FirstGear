@@ -20,7 +20,7 @@ export function Enrol({ person }: { person: components['schemas']['Enquiry'] }) 
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [lessons, setLessons] = useState('1')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(person.email)
   const [method, setMethod] = useState('')
   const courses = useQuery({ queryKey: ['courses'], queryFn: () => unwrap(api.GET('/api/courses')) })
   const refresher = code === 'refresher'
@@ -32,14 +32,14 @@ export function Enrol({ person }: { person: components['schemas']['Enquiry'] }) 
     onSuccess: () => void navigate(`/office/learners/${person.id}`, { replace: true, state: { committed: true, done: 'enrolled' } }),
   })
   return <Section id="enrol" title={`Enrol ${person.name}`}>
-    <UnsavedChanges when={(code !== '' || email !== '' || method !== '') && !enrol.isPending && !enrol.isSuccess} />
+    <UnsavedChanges when={(code !== '' || email !== person.email || method !== '') && !enrol.isPending && !enrol.isSuccess} />
     <Loaded query={courses} what="courses">{(all) => {
       const selected = all.find((row) => row.code === code)
       const half = selected && Math.floor(selected.price_paise * (refresher ? Number(lessons) : 1) / 2)
       return <form className="grid max-w-xl gap-3" onSubmit={(event) => {
         event.preventDefault()
         enrol.mutate({
-          course: code, ...(!person.email && { email }), ...(refresher && { lessons: Number(lessons) }),
+          course: code, email, ...(refresher && { lessons: Number(lessons) }),
           ...(method && { payment_method: method as InputData['payment_method'] }),
         })
       }}>
@@ -48,8 +48,7 @@ export function Enrol({ person }: { person: components['schemas']['Enquiry'] }) 
           {all.map((row) => <option key={row.code} value={row.code}>{row.name} · {money(row.price_paise)}{row.included_lessons ? ` for ${count(row.included_lessons, 'lesson')}` : ' per lesson'}</option>)}
         </NativeSelect>}</Field>
         {refresher && <Field label="Number of lessons">{(control) => <Input {...control} type="number" required min={1} value={lessons} onChange={(event) => setLessons(event.target.value)} />}</Field>}
-        {person.email ? <p>The invitation goes to <b>{person.email}</b>.</p>
-          : <Field label="Email" help="The invitation to set a password goes here.">{(control) => <Input {...control} type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />}</Field>}
+        <Field label="Email" help={person.email ? 'Check this with them. The invitation to set a password goes here.' : 'The invitation to set a password goes here.'}>{(control) => <Input {...control} type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />}</Field>
         <Field label="First payment (optional)" help={half ? `Half of the course price: ${money(half)}. Choose a method only if it has been received.` : 'Choose a course first.'}>
           {(control) => <NativeSelect {...control} disabled={!selected} value={method} onChange={(event) => setMethod(event.target.value)}>
             <option value="">Nothing received yet</option>

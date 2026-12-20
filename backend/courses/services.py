@@ -5,6 +5,7 @@ from accounts import invitations
 from common import clock
 from common.errors import ApiError, invalid
 from courses.models import Course, Enrolment
+from crm.services import settle_first_call
 from finance.services import joining_payment
 from learners.models import Person
 from learning.checklist import create_checklists
@@ -20,9 +21,9 @@ def enrol(person_id, office, course, email=None, lessons=None, payment_method=No
         person = get_object_or_404(Person.objects.select_for_update(), pk=person_id)
         if person.enrolments.exists():
             raise ApiError(409, "ALREADY_EXISTS", "Already enrolled.")
-        if not person.email:
-            if not email:
-                raise invalid("Enter an email address.", field="email")
+        if not person.email and not email:
+            raise invalid("Enter an email address.", field="email")
+        if email:
             person.email = email
             person.save(update_fields=["email"])
         selected = Course.objects.filter(code=course).first()
@@ -37,6 +38,7 @@ def enrol(person_id, office, course, email=None, lessons=None, payment_method=No
         ).exists():
             raise invalid("Record a valid full licence first.", field="course")
         user = invitations.create_login(person)
+        settle_first_call(person, office)
         row = Enrolment.objects.create(
             person=person, course=selected, price_paise=selected.price_paise * (lessons or 1),
             included_lessons=lessons or selected.included_lessons,

@@ -12,6 +12,7 @@ const kindNames: Record<string, string> = {
   breakdown: 'Breakdown', 'breakdown-later': 'Later lessons after a breakdown', absence: 'Absence',
   'absence-later': 'Later lessons during leave', 'plan-contact': 'Calls to make',
   'unplaced-lesson': 'Unscheduled lesson', 'enquiry-follow-up': 'Enquiry follow-up',
+  'repeat-enquiry': 'Got in touch again',
   'licence-expiry': 'Licence expiry', 'driving-test-open': 'Driving test to arrange', 'unpaid-balance': 'Payment',
   'vehicle-insurance': 'Vehicle insurance', 'vehicle-rc': 'Vehicle RC', 'vehicle-puc': 'Vehicle PUC',
   'vehicle-permit': 'Vehicle permit', 'vehicle-service': 'Vehicle service',
@@ -27,8 +28,11 @@ export function destination({ context, action }: AttentionItem) {
   switch (subject) {
     case 'recovery_plan': return `/office/recovery-plans/${id}${task === 'contact' ? '#contact' : ''}`
     case 'unplaced_lesson': return `/office/unplaced-lessons/${id}`
-    case 'enquiry': return `/office/learners/enquiries/${id}?${query}`
+    case 'enquiry':
+      if (task === 'repeat') return `/office/learners/enquiries/${id}`
+      return `/office/learners/enquiries/${id}?${query}`
     case 'learner':
+      if (task === 'repeat') return `/office/learners/${id}`
       add('test', test_id)
       return `/office/learners/${id}/${task === 'remind' ? 'bill' : 'tests'}?${query}`
     case 'instructor':

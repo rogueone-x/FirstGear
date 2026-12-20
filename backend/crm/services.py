@@ -1,15 +1,19 @@
 import re
+from datetime import timedelta
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
 from common import clock
 from common.errors import ApiError, invalid
-from crm.models import FollowUp
+from crm.models import FollowUp, RepeatEnquiry
 from learners.models import Person
 from scheduling.lessons import lesson_data
 from scheduling.models import LessonKind
 from scheduling.services import IST
+
+CALL_WITHIN = timedelta(hours=24)
 
 
 def normalise_phone(phone):
@@ -59,6 +63,24 @@ def person_details(person):
             follow_up_details(row)
             for row in person.follow_ups.select_related("by_user").order_by("created_at", "pk")
         ],
+        "repeats": [
+            repeat_details(row)
+            for row in person.repeat_enquiries.select_related("handled_by").order_by("pk")
+        ],
+    }
+
+
+def repeat_details(row):
+    return {
+        "id": str(row.pk),
+        "name": row.name,
+        "email": row.email,
+        "wants": row.wants,
+        "self_reported_licence_status": row.self_reported_licence_status,
+        "created_at": row.created_at,
+        "handled_at": row.handled_at,
+        "handled_by": row.handled_by.email if row.handled_by else None,
+        "note": row.note,
     }
 
 
@@ -103,5 +125,57 @@ def get_person(person_id):
 
 
 def follow_up(person_id, user, note):
-    person = get_person(person_id)
-    return follow_up_details(FollowUp.objects.create(person=person, by_user=user, note=note))
+    with transaction.atomic():
+        person = get_object_or_404(Person.objects.select_for_update(), pk=person_id)
+        settle_first_call(person, user)
+        row = FollowUp.objects.create(person=person, by_user=user, note=note)
+    return follow_up_details(row)
+
+
+def first_call_due():
+    """People whose first call is an Attention Item. From the website, nobody has spoken to them."""
+    return Person.objects.filter(
+        Q(source="website") | Q(created_at__lte=clock.now() - CALL_WITHIN),
+        enrolments__isnull=True,
+        follow_ups__isnull=True,
+    )
+
+
+def settle_first_call(person, user):
+    """The first call also answers anything sent again while waiting for it. Call it beforehand."""
+    if first_call_due().filter(pk=person.pk).exists():
+        person.repeat_enquiries.filter(handled_at=None).update(
+            handled_at=clock.now(), handled_by=user
+        )
+
+
+def receive_from_website(data):
+    """Record a public enquiry. Says nothing about whether the phone number was already known."""
+    with transaction.atomic():
+        person, created = Person.objects.get_or_create(
+            phone=data["phone"], defaults={**data, "source": "website"}
+        )
+        if created:
+            return
+        Person.objects.select_for_update().get(pk=person.pk)
+        waiting = person.repeat_enquiries.filter(handled_at=None).first()
+        since = waiting.created_at if waiting else clock.now()
+        if waiting:
+            # A new row, so that Office can't handle details it hasn't seen.
+            waiting.delete()
+        details = {key: value for key, value in data.items() if key != "phone"}
+        RepeatEnquiry.objects.create(person=person, created_at=since, **details)
+
+
+def handle_repeat(person_id, repeat_id, user, note):
+    with transaction.atomic():
+        person = get_object_or_404(Person.objects.select_for_update(), pk=person_id)
+        row = person.repeat_enquiries.select_related("handled_by").filter(pk=repeat_id).first()
+        if row is None:
+            raise ApiError(
+                409, "CHANGED", "They have been in touch again since. Check the new details."
+            )
+        if row.handled_at is None:
+            row.handled_at, row.handled_by, row.note = clock.now(), user, note
+            row.save(update_fields=["handled_at", "handled_by", "note"])
+    return repeat_details(row)

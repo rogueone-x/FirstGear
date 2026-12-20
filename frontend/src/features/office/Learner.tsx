@@ -15,6 +15,7 @@ import { Checklist, SkillSummary } from '@/features/learner/Progress'
 import { joiningState, useJoining } from '@/features/learner/queries'
 import { useProgress } from '@/features/learner/useProgress'
 import { Invitation } from '@/features/office/Invitation'
+import { LearnerRepeatEnquiry } from '@/features/office/RepeatEnquiry'
 import { lessonPath, useLearnerLessons, useLearnerSummary } from '@/features/office/queries'
 import { TestReady } from '@/features/TestReady'
 import { labels, weakest } from '@/features/skillLevels'
@@ -72,6 +73,7 @@ function Overview({ learner: { id, name } }: { learner: Summary }) {
   return <>
     {arrived === 'enrolled' && <Outcome title={`${name} is enrolled`} />}
     {arrived === 'existing' && <Notice role="status"><p><b>This phone number is already on record</b> as {name}, so no enquiry was made.</p></Notice>}
+    <LearnerRepeatEnquiry learnerId={id} />
     <Invitation learnerId={id} />
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <div className="grid gap-5">

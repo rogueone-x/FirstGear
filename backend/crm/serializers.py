@@ -4,6 +4,12 @@ from common.models import VehicleType
 from learners.models import Person
 from scheduling.serializers import LearnerLessonSerializer
 
+REPORTED_LICENCES = [
+    choice
+    for choice in Person.ReportedLicenceStatus.choices
+    if choice[0] != Person.ReportedLicenceStatus.UNKNOWN
+]
+
 
 class EnquiryInputSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100)
@@ -11,14 +17,37 @@ class EnquiryInputSerializer(serializers.Serializer):
     email = serializers.EmailField(required=False, allow_blank=True)
     source = serializers.ChoiceField(choices=["call", "walk_in", "whatsapp"])
     wants = serializers.ChoiceField(choices=VehicleType.choices)
-    self_reported_licence_status = serializers.ChoiceField(
-        choices=[
-            choice
-            for choice in Person.ReportedLicenceStatus.choices
-            if choice[0] != Person.ReportedLicenceStatus.UNKNOWN
-        ]
-    )
+    self_reported_licence_status = serializers.ChoiceField(choices=REPORTED_LICENCES)
     pickup_address = serializers.CharField(required=False, allow_blank=True)
+
+
+class JoinInputSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    phone = serializers.CharField(max_length=32)
+    email = serializers.EmailField(required=False, allow_blank=True, max_length=254)
+    wants = serializers.ChoiceField(choices=VehicleType.choices)
+    self_reported_licence_status = serializers.ChoiceField(choices=REPORTED_LICENCES)
+    homepage = serializers.CharField(
+        required=False, allow_blank=True, help_text="Hidden from people. Only bots fill it in."
+    )
+
+
+class HandleRepeatInputSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class RepeatEnquirySerializer(serializers.Serializer):
+    id = serializers.CharField()
+    name = serializers.CharField()
+    email = serializers.CharField(allow_blank=True)
+    wants = serializers.ChoiceField(choices=VehicleType.choices)
+    self_reported_licence_status = serializers.ChoiceField(
+        choices=Person.ReportedLicenceStatus.choices
+    )
+    created_at = serializers.DateTimeField(help_text="When they began waiting for an answer.")
+    handled_at = serializers.DateTimeField(allow_null=True)
+    handled_by = serializers.EmailField(allow_null=True)
+    note = serializers.CharField(allow_blank=True)
 
 
 class FollowUpInputSerializer(serializers.Serializer):
@@ -52,5 +81,6 @@ class EnquirySerializer(serializers.Serializer):
     has_full_licence = serializers.BooleanField()
     created_at = serializers.DateTimeField()
     follow_ups = FollowUpSerializer(many=True)
+    repeats = RepeatEnquirySerializer(many=True)
     today = serializers.DateField()
     trial_lesson = LearnerLessonSerializer(allow_null=True)

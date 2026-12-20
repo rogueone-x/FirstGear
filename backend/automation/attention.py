@@ -12,6 +12,9 @@ from automation import recovery
 from automation.models import RecoveryItem, RecoveryPlan
 from common import clock
 from config.school import VEHICLE_NOTICE_DAYS
+from courses.models import Enrolment
+from crm.models import RepeatEnquiry
+from crm.services import CALL_WITHIN, first_call_due
 from finance import services as finance
 from fleet.models import Breakdown, Vehicle, VehicleDueDate
 from fleet.services import affected_lessons, latest_dates
@@ -414,29 +417,66 @@ def vehicle_due_dates():
     return items
 
 
+def _to_call(since):
+    """When Office has to have called someone who is waiting to hear from us, and how urgent it is."""
+    due_at = since + CALL_WITHIN
+    return {"due_at": due_at, "urgency": "now" if due_at <= clock.now() else "soon"}
+
+
 @attention_rule
 def unfollowed_enquiries():
-    now = clock.now()
-    people = Person.objects.filter(
-        enrolments__isnull=True,
-        follow_ups__isnull=True,
-        created_at__lte=now - timedelta(hours=24),
+    items = []
+    for person in first_call_due():
+        call = _to_call(person.created_at)
+        late = call["urgency"] == "now"
+        items.append(
+            AttentionItem(
+                key=f"enquiry-follow-up:{person.pk}",
+                kind="enquiry-follow-up",
+                title=(
+                    f"{person.name}'s enquiry needs a follow-up"
+                    if late
+                    else f"New website enquiry from {person.name}"
+                ),
+                detail=(
+                    "Nobody has followed up within 24 hours."
+                    if late
+                    else "Nobody has spoken to them yet. Call them."
+                ),
+                action={
+                    "label": "Record follow-up",
+                    "target": f"/office/learners/enquiries/{person.pk}",
+                },
+                context=about("enquiry", person.pk, "follow-up"),
+                **call,
+            )
+        )
+    return items
+
+
+@attention_rule
+def repeat_enquiries():
+    """Someone on record got in touch again. Left out while their first call is an item already."""
+    rows = (
+        RepeatEnquiry.objects.filter(handled_at=None)
+        .exclude(person__in=first_call_due())
+        .select_related("person")
+        .annotate(enrolled=Exists(Enrolment.objects.filter(person=OuterRef("person"))))
     )
     return [
         AttentionItem(
-            key=f"enquiry-follow-up:{person.pk}",
-            kind="enquiry-follow-up",
-            urgency="now",
-            title=f"{person.name}'s enquiry needs a follow-up",
-            detail="Nobody has followed up within 24 hours.",
-            due_at=person.created_at + timedelta(hours=24),
+            key=f"repeat-enquiry:{row.person_id}",
+            kind="repeat-enquiry",
+            title=f"{row.person.name} got in touch again",
+            detail="They sent the website form. Call them, then mark it as handled.",
             action={
-                "label": "Record follow-up",
-                "target": f"/office/learners/enquiries/{person.pk}",
+                "label": "Review and call",
+                "target": f"/office/learners/{'' if row.enrolled else 'enquiries/'}{row.person_id}",
             },
-            context=about("enquiry", person.pk, "follow-up"),
+            context=about("learner" if row.enrolled else "enquiry", row.person_id, "repeat"),
+            **_to_call(row.created_at),
         )
-        for person in people
+        for row in rows
     ]
 
 

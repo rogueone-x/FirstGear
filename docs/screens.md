@@ -106,6 +106,13 @@ Top navigation: **Today · People · Fleet · Business**, with search always vis
 
 Emails and notices already sent keep working: `/learner/licence` with `#joining`, `#tests` or `#bill`, `/learner/lessons#book` and `#lesson-…`, `/learner/progress#practice`, `/office/learners`, `/office/instructors` and `#book-test` all open the matching new screen.
 
+## Join FirstGear
+
+`/join` opens without login and is linked from the login page. It asks for name, phone, car or
+scooter, licence and optionally email, then says when the school will call. It makes an Enquiry,
+not a login. If the number is already known the page looks the same, and Office sees what was
+sent beside the person's record, with **Mark as handled**.
+
 ## Shared progress link
 
 Progress previews the exact read-only view and provides Create, Copy and Turn off.

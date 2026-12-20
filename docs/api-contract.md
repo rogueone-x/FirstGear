@@ -20,6 +20,7 @@ Errors always look like this:
 |---|---|
 | 401, 403, 404 | `NOT_LOGGED_IN`, `NOT_ALLOWED`, `NOT_FOUND` |
 | 409 | `SLOT_TAKEN`, `PAST_CUTOFF`, `NEEDS_LICENCE`, `NO_LESSONS_LEFT`, `ALREADY_EXISTS`, `DRAFT_LAPSED` |
+| 429 | `TOO_MANY_REQUESTS`, `TOO_MANY_INVITATIONS` |
 | 422 | `INVALID`, with the field at fault in `field` |
 | 500 | `SERVER_ERROR` |
 
@@ -350,6 +351,8 @@ right now; those items come first, then open Recovery Plans, then the rest.
 | `POST /enquiries` | O | `ALREADY_EXISTS` returns the matching person |
 | `GET /enquiries/{id}` | O | Open an existing person's enquiry details, follow-ups and Trial Lesson |
 | `POST /enquiries/{id}/follow-ups` | O | |
+| `POST /enquiries/{id}/repeats/{id}/handled` | O | Answered someone who got in touch again |
+| `POST /join` | anyone | The public form: becomes an Enquiry, or a Repeat Enquiry |
 | `GET /courses` | O | Catalogue: array of `{code,name,price_paise,included_lessons}`; null count means per lesson |
 | `POST /learners/{id}/enrol` | O | Enrol an Enquiry; signature is separate |
 | `POST /learners/{id}/documents` | L O | Multipart `kind` (id, address, photo or learner-only signature), `file` (JPEG/PNG ≤5 MiB and ≤30 MP); 201, or 422 with field for invalid or duplicate uploads |
@@ -431,7 +434,7 @@ with the existing person's complete details as the first element of `options`;
 it never overwrites that person.
 
 An enquiry detail is `{ id, name, phone, email, source, wants, self_reported_licence_status, pickup_address,
-is_enquiry, has_full_licence, created_at, follow_ups, today, trial_lesson }`. `today` is the school
+is_enquiry, has_full_licence, created_at, follow_ups, repeats, today, trial_lesson }`. `today` is the school
 date in Asia/Kolkata; `trial_lesson` is a Lesson or `null`. Follow-ups are `{ id, note, by, created_at }`
 and `by` as `{ id, email }`. `POST /enquiries/{id}/follow-ups` takes `{ "note": "..." }`
 and returns the new follow-up with status 201. An unfollowed person without an
@@ -439,6 +442,29 @@ enrolment raises a `now` Attention Item at exactly 24 hours after creation; its
 key is `enquiry-follow-up:<person id>`, deadline is creation plus 24 hours, and
 its action opens `/office/learners/enquiries/<person id>`. A follow-up or enrolment
 removes the item on the next read.
+
+### Public enquiries
+
+Public `POST /join` takes `{ name, phone, wants, self_reported_licence_status, email? }`, with
+the same rules as `POST /enquiries`, and always returns 204, so it never says whether a phone
+number is known. `homepage` is a hidden field: if it is filled in, the request is discarded
+with the same 204. Ten complete forms an hour are accepted from one address, then 429
+`TOO_MANY_REQUESTS`. The address comes from `X-Forwarded-For`, trusting only the last
+`TRUSTED_PROXIES` entries (1 by default), so a production proxy must append to that header.
+Counts are kept in each API process, so running several needs a shared Django cache.
+
+A new number creates an Enquiry with the source `website`, which Office can't choose. Its
+Attention Item appears at once as `soon`, and is `now` from 24 hours.
+
+A known number never changes the person. It saves a Repeat Enquiry, listed in `repeats` of
+the enquiry details as `{ id, name, email, wants, self_reported_licence_status, created_at,
+handled_at, handled_by, note }`. One can be open per person: a newer one replaces it under a
+new `id` but keeps `created_at`. It raises `repeat-enquiry:<person id>`, `soon` and then `now`
+from 24 hours, unless the person's first follow-up is an item already. In that case the
+follow-up, or enrolling them, also handles the repeat.
+
+`POST /enquiries/{id}/repeats/{repeat_id}/handled` takes `{ note? }` and returns the repeat.
+Doing it twice changes nothing. 409 `CHANGED` means a newer one has replaced it.
 
 ### Licence dates (ticket 18)
 
@@ -756,7 +782,7 @@ remove it. Extras never use or reserve a course lesson.
 
 Enquiry details include `has_full_licence` (valid today). Office posts
 `{course: code, email?, lessons?, payment_method?}` to `/learners/{id}/enrol`.
-Email is required if absent; a stored email is retained. Refresher alone requires
+Email is required if none is stored; one sent here replaces it. Refresher alone requires
 a positive integer `lessons` and a recorded valid full licence. Optional cash,
 card or upi records half the price (rounded down to paise). A valid recorded
 licence triggers drafting. Returns 201 `{id, price_paise, included_lessons, email_sent}`

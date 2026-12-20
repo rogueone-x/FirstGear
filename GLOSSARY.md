@@ -10,6 +10,10 @@ The operations of FirstGear Driving School, from a person's first contact to the
 A person who has contacted the school but not enrolled in a course, including anyone who has only taken a **Trial Lesson**. On enrolling, the same person becomes a **Learner**.
 _Avoid_: Lead, prospect
 
+**Repeat Enquiry**:
+What a person already on record, whether an **Enquiry** or a **Learner**, sends through the public form. It waits for **Office** to handle it and never changes their record.
+_Avoid_: Duplicate, second enquiry
+
 **Learner**:
 A person enrolled in a course.
 _Avoid_: Student, customer, applicant
